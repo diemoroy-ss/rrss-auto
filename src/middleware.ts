@@ -130,7 +130,12 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 7. Dominio principal (socialpilot.cl / localhost): rewrites limpios /panel y /panel/:path*
+  // 7. Redirect www.socialpilot.cl -> socialpilot.cl (301 Permanent Redirect to unify canonical domain in Google Search Console)
+  if (host === "www.socialpilot.cl" || host.startsWith("www.socialpilot.cl:")) {
+    return NextResponse.redirect(`https://socialpilot.cl${pathname}${search}`, 301);
+  }
+
+  // 8. Dominio principal (socialpilot.cl / localhost): rewrites limpios /panel y /panel/:path*
   if (isCleanPanelRequest(pathname)) {
     const url = req.nextUrl.clone();
     url.pathname = toLegacyPanelPath(pathname);

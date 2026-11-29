@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     type: 'website',
   },
   alternates: {
-    canonical: 'https://socialpilot.cl',
+    canonical: './',
   },
   robots: {
     index: true,
