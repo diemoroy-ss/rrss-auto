@@ -587,7 +587,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
               <div className={`pt-8 mt-6 border-t space-y-2.5 ${plan.isFeatured ? "border-slate-800/80" : "border-slate-200 dark:border-slate-800/80"}`}>
                 <Link
                   href={`${plan.ctaHref}&billing=${billingCycle}`}
-                  className={`w-full py-4 rounded-2xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-xl text-center ${
+                  className={`w-full py-4 rounded-2xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-xl text-center !text-white ${
                     plan.isFeatured
                       ? "bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-orange-500/30 hover:-translate-y-0.5"
                       : "bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white border border-slate-800 dark:border-slate-700"

@@ -24,24 +24,24 @@ const SCENARIOS: Scenario[] = [
         <p className="font-semibold text-slate-100">
           📅 <strong>Tus próximos posts en fila:</strong>
         </p>
-        <div className="bg-[#182229] p-2.5 rounded-lg text-xs space-y-1.5 border border-white/10 font-mono">
-          <div className="flex items-center justify-between text-slate-300">
+        <div className="bg-[#182229] p-2.5 rounded-lg text-xs space-y-1.5 border border-white/10 font-mono text-slate-100">
+          <div className="flex items-center justify-between text-slate-200">
             <span>• Mié 18:00 · IG/FB</span>
             <span className="text-amber-400 font-bold">Pendiente</span>
           </div>
-          <p className="text-slate-200 font-sans italic">
+          <p className="text-white font-sans italic">
             &quot;3 errores comunes al elegir software para tu negocio...&quot;
           </p>
-          <div className="flex items-center justify-between text-slate-300 pt-1 border-t border-white/10">
+          <div className="flex items-center justify-between text-slate-200 pt-1 border-t border-white/10">
             <span>• Vie 12:30 · TikTok/Reels</span>
             <span className="text-amber-400 font-bold">Pendiente</span>
           </div>
-          <p className="text-slate-200 font-sans italic">
+          <p className="text-white font-sans italic">
             &quot;Cómo ahorramos 15 horas semanales con agentes dedicados...&quot;
           </p>
         </div>
-        <p className="text-xs text-slate-300">
-          Responde <strong>6</strong> para aprobar todos y dejarlos agendados, o ingresa al panel para ajustar el arte.
+        <p className="text-xs text-slate-100">
+          Responde <strong className="text-white">6</strong> para aprobar todos y dejarlos agendados, o ingresa al panel para ajustar el arte.
         </p>
       </div>
     ),
@@ -427,82 +427,82 @@ export default function WhatsAppBotSection({ theme = "legacy" }: WhatsAppBotSect
 
           {/* Columna Derecha: Tarjetas de Beneficios Clave */}
           <div className="lg:col-span-5 flex flex-col gap-5">
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-emerald-500/40 transition-colors group">
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 transition-colors shadow-sm group">
               <div className="flex items-start gap-4">
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
                   ⚡
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-white mb-1">
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white mb-1">
                     Aprobación en 1 toque
                   </h4>
-                  <p className="text-sm text-slate-400 leading-relaxed">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     Nuestros agentes redactan y calendarizan tu mes. Te mandan el resumen a WhatsApp y con responder <strong>6</strong> autorizas las publicaciones. Cero fricción.
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-emerald-500/40 transition-colors group">
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 transition-colors shadow-sm group">
               <div className="flex items-start gap-4">
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
                   ✍️
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-white mb-1">
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white mb-1">
                     Crea publicaciones sobre la marcha
                   </h4>
-                  <p className="text-sm text-slate-400 leading-relaxed">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     ¿Se te ocurrió una promo o tienes una novedad urgente? Mándala por WhatsApp con la opción <strong>4</strong> y nuestros agentes te devuelven el copy listo para publicar.
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-emerald-500/40 transition-colors group">
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 transition-colors shadow-sm group">
               <div className="flex items-start gap-4">
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
                   📡
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-white mb-1">
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white mb-1">
                     Radar de Nicho en tu bolsillo
                   </h4>
-                  <p className="text-sm text-slate-400 leading-relaxed">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     ¿Te quedaste sin ideas? Opción <strong>3</strong> y recibes las tendencias y preguntas reales que tu audiencia está buscando en este momento.
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-emerald-500/40 transition-colors group">
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 transition-colors shadow-sm group">
               <div className="flex items-start gap-4">
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0 group-hover:scale-110 transition-transform">
                   🏢
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-white mb-1">
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white mb-1">
                     Multi-marca en el mismo chat
                   </h4>
-                  <p className="text-sm text-slate-400 leading-relaxed">
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     Si manejas dos o más marcas, saltas entre ellas con el comando <strong>7</strong>. Todo ordenado, sin cerrar sesión ni cambiar de ventana.
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 flex items-center justify-between gap-4">
+            <div className="p-4 rounded-xl bg-slate-900 border border-emerald-500/30 flex items-center justify-between gap-4">
               <div>
                 <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider block">
                   Diferenciador Exclusivo
                 </span>
-                <span className="text-xs text-slate-300 font-medium">
+                <span className="text-xs text-slate-200 font-medium">
                   Ninguna plataforma en LATAM te permite mandar en tus redes directo desde WhatsApp.
                 </span>
               </div>
               <Link
                 href="/registro?plan=free"
-                className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shrink-0 transition-colors"
+                className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 !text-slate-950 font-bold text-xs shrink-0 transition-colors"
               >
                 Pruébalo gratis
               </Link>

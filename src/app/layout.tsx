@@ -61,13 +61,72 @@ export const metadata: Metadata = {
     description: 'Herramientas digitales autónomas para negocios: automatización de contenido comercial, carta digital QR y fidelización de clientes.',
     url: 'https://socialpilot.cl',
     siteName: 'SocialPilot by Santisoft',
-    images: [{ url: '/favicon.svg?v=4' }],
+    images: [{ url: '/icon-512.png?v=7', width: 512, height: 512 }],
     locale: 'es_CL',
     type: 'website',
   },
+  alternates: {
+    canonical: 'https://socialpilot.cl',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? {
+        verification: {
+          google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+        },
+      }
+    : {}),
 }
 
 import { ThemeProvider } from '../contexts/ThemeContext'
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': 'https://socialpilot.cl/#organization',
+      name: 'SocialPilot by Santisoft',
+      legalName: 'LEZCOM SpA',
+      taxID: '76.581.893-1',
+      url: 'https://socialpilot.cl',
+      logo: 'https://socialpilot.cl/icon-512.png',
+      sameAs: [
+        'https://santisoft.cl',
+        'https://www.instagram.com/santisoftai/',
+        'https://www.facebook.com/santisoft',
+        'https://www.youtube.com/@Santisoftai',
+      ],
+    },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'SocialPilot',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      url: 'https://socialpilot.cl',
+      provider: {
+        '@id': 'https://socialpilot.cl/#organization',
+      },
+      description:
+        'Plataforma SaaS modular para empresas y comercios: SocialPilot Marketing (contenido y programación de redes), SocialPilot Carta QR (carta digital gastronómica) y SocialPilot Fideliza (programa de lealtad y sellos digitales).',
+      offers: {
+        '@type': 'AggregateOffer',
+        priceCurrency: 'CLP',
+        lowPrice: '14990',
+        highPrice: '149990',
+      },
+    },
+  ],
+}
 
 export default function RootLayout({
   children,
@@ -82,6 +141,10 @@ export default function RootLayout({
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Young+Serif&display=swap"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
       <body>
