@@ -25,6 +25,7 @@ import {
   FaIceCream
 } from "react-icons/fa";
 import { MENU_THEMES, DEFAULT_MENU_THEME, MenuThemeId } from "../../../lib/menu-themes";
+import type { GastroAttribute } from "../../../lib/catalog-gastro";
 
 interface MenuItem {
   id: string;
@@ -37,6 +38,8 @@ interface MenuItem {
   offerPrice: string | null;
   imageUrl: string | null;
   keepOriginalPhoto?: boolean;
+  available?: boolean;
+  gastroAttributes?: GastroAttribute[];
 }
 
 interface BusinessInfo {
@@ -54,6 +57,9 @@ interface BusinessInfo {
   fidelizacionProgramName?: string;
   fidelizacionRewardTitle?: string;
   fidelizacionTargetGoal?: number;
+  fidelizacionMode?: "visits" | "amount";
+  fidelizacionStampIcon?: string;
+  fidelizacionWelcomeBonus?: boolean;
 }
 
 function formatPrice(val: string | number | null | undefined): string {
@@ -380,13 +386,26 @@ export default function PublicMenuPage() {
             className="mb-4 flex items-center justify-between gap-3 p-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-sm hover:brightness-105 transition-all"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-xl shrink-0">🎁</span>
+              <span className="text-xl shrink-0">
+                {business.fidelizacionStampIcon && business.fidelizacionStampIcon !== "star"
+                  ? business.fidelizacionStampIcon
+                  : "🎁"}
+              </span>
               <div className="min-w-0">
-                <p className="text-[10px] font-black uppercase tracking-wider opacity-85">
-                  {business.fidelizacionProgramName || "Club VIP"} · Tarjeta de Sellos
-                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="text-[10px] font-black uppercase tracking-wider opacity-85">
+                    {business.fidelizacionProgramName || "Club VIP"} · Tarjeta de Sellos
+                  </p>
+                  {business.fidelizacionWelcomeBonus && (
+                    <span className="rounded bg-slate-950/15 px-1.5 py-0.5 text-[9px] font-black uppercase">
+                      +1 gratis al inscribirte
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs font-black truncate">
-                  Suma {business.fidelizacionTargetGoal || 5} visitas y gana: {business.fidelizacionRewardTitle}
+                  Suma {business.fidelizacionTargetGoal || 5}{" "}
+                  {business.fidelizacionMode === "amount" ? "puntos" : "visitas"} y gana:{" "}
+                  {business.fidelizacionRewardTitle}
                 </p>
               </div>
             </div>
@@ -589,22 +608,46 @@ export default function PublicMenuPage() {
                 <div className="space-y-3">
                   {group.items.map((item) => {
                     const hasOffer = Boolean(item.offerPrice);
+                    const isSoldOut = item.available === false;
                     return (
                       <div
                         key={item.id}
                         onClick={() => setSelectedItemForModal(item)}
-                        className="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all flex flex-row items-stretch overflow-hidden cursor-pointer group"
+                        className={`bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-all flex flex-row items-stretch overflow-hidden cursor-pointer group ${
+                          isSoldOut ? "opacity-65 grayscale-[30%]" : ""
+                        }`}
                       >
-                        {/* Columna Izquierda: Nombre, Descripción y Precio */}
+                        {/* Columna Izquierda: Nombre, Descripción, Atributos Gastronómicos y Precio */}
                         <div className="flex-1 p-3.5 sm:p-4 flex flex-col justify-between min-w-0 pr-2">
                           <div>
-                            <h3 className="text-sm sm:text-base font-black text-slate-800 tracking-tight leading-snug uppercase group-hover:text-[#E15338] transition-colors">
-                              {item.name}
-                            </h3>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="text-sm sm:text-base font-black text-slate-800 tracking-tight leading-snug uppercase group-hover:text-[#E15338] transition-colors">
+                                {item.name}
+                              </h3>
+                              {isSoldOut && (
+                                <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black uppercase tracking-wider">
+                                  Agotado
+                                </span>
+                              )}
+                            </div>
                             {item.description && (
                               <p className="text-xs text-slate-500 font-normal line-clamp-2 mt-1 leading-relaxed">
                                 {item.description}
                               </p>
+                            )}
+                            {Array.isArray(item.gastroAttributes) && item.gastroAttributes.length > 0 && (
+                              <div className="mt-2 flex flex-wrap gap-1">
+                                {item.gastroAttributes.map((attr) => (
+                                  <span
+                                    key={attr.id}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-[10px] font-bold text-amber-900"
+                                  >
+                                    {attr.icon && <span>{attr.icon}</span>}
+                                    <span>{attr.label}</span>
+                                    {attr.value && <span className="font-normal opacity-80">· {attr.value}</span>}
+                                  </span>
+                                ))}
+                              </div>
                             )}
                           </div>
 

@@ -210,8 +210,13 @@ export async function POST(req: Request) {
                         newP.tiktokToken_enc = "";
                         newP.iv_tt = "";
                         newP.tag_tt = "";
+                        newP.tiktokRefreshToken_enc = "";
+                        newP.iv_tt_refresh = "";
+                        newP.tag_tt_refresh = "";
                         newP.tiktokUsername = "";
                         newP.tiktokTokenExpiresAt = null;
+                        newP.tiktokRefreshExpiresAt = null;
+                        newP.tiktokTokenExpired = false;
                     }
                 }
 

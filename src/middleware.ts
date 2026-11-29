@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { toLegacyPanelPath } from "./lib/panel-routes";
 
 /**
  * Rutas transversales del ecosistema que nunca deben prefijarse con /menu o /fideliza
@@ -9,11 +10,13 @@ const SHARED_APP_PREFIXES = [
   "/registro",
   "/onboarding",
   "/confirmar-plan",
+  "/panel",
   "/automatizacion-rrss",
   "/marketing",
   "/menu",
   "/fideliza",
   "/demo-plan-mania",
+  "/lezcom",
   "/es",
 ];
 
@@ -21,6 +24,10 @@ function isSharedAppPath(pathname: string): boolean {
   return SHARED_APP_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
+}
+
+function isCleanPanelRequest(pathname: string): boolean {
+  return pathname === "/panel" || pathname.startsWith("/panel/");
 }
 
 export function middleware(req: NextRequest) {
@@ -37,7 +44,12 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2. Subdomain routing: fideliza.socialpilot.cl -> Landing SocialPilot Fideliza
+  // 2. Redirect legacy rrss.santisoft.cl -> socialpilot.cl
+  if (host.startsWith("rrss.santisoft.cl")) {
+    return NextResponse.redirect(`https://socialpilot.cl${pathname}${search}`, 301);
+  }
+
+  // 3. Subdomain routing: fideliza.socialpilot.cl -> Landing SocialPilot Fideliza
   if (host.startsWith("fideliza.")) {
     if (pathname === "/") {
       const url = req.nextUrl.clone();
@@ -49,6 +61,11 @@ export function middleware(req: NextRequest) {
       url.pathname = "/automatizacion-rrss/panel/fidelizacion";
       return NextResponse.rewrite(url);
     }
+    if (isCleanPanelRequest(pathname)) {
+      const url = req.nextUrl.clone();
+      url.pathname = toLegacyPanelPath(pathname);
+      return NextResponse.rewrite(url);
+    }
     if (!isSharedAppPath(pathname)) {
       const url = req.nextUrl.clone();
       url.pathname = `/fideliza${pathname}`;
@@ -57,7 +74,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 3. Subdomain routing: menu.socialpilot.cl -> Landing SocialPilot Carta QR + Rutas de restaurantes
+  // 4. Subdomain routing: menu.socialpilot.cl -> Landing SocialPilot Carta QR + Rutas de restaurantes
   if (host.startsWith("menu.")) {
     if (pathname === "/") {
       const url = req.nextUrl.clone();
@@ -69,6 +86,11 @@ export function middleware(req: NextRequest) {
       url.pathname = "/automatizacion-rrss/panel/menu-qr";
       return NextResponse.rewrite(url);
     }
+    if (isCleanPanelRequest(pathname)) {
+      const url = req.nextUrl.clone();
+      url.pathname = toLegacyPanelPath(pathname);
+      return NextResponse.rewrite(url);
+    }
     // Permite que menu.socialpilot.cl/AGdJLwdz0QNhBPcRp1FdWWMooAb2___default resuelva a /menu/[id]
     if (!isSharedAppPath(pathname)) {
       const url = req.nextUrl.clone();
@@ -78,34 +100,41 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 4. Subdomain routing: marketing.socialpilot.cl -> Landing SocialPilot Marketing
+  // 5. Subdomain routing: marketing.socialpilot.cl -> Landing SocialPilot Marketing
   if (host.startsWith("marketing.")) {
     if (pathname === "/") {
       const url = req.nextUrl.clone();
       url.pathname = "/marketing";
       return NextResponse.rewrite(url);
     }
-    if (pathname === "/panel") {
+    if (isCleanPanelRequest(pathname)) {
       const url = req.nextUrl.clone();
-      url.pathname = "/automatizacion-rrss/panel";
+      url.pathname = toLegacyPanelPath(pathname);
       return NextResponse.rewrite(url);
     }
     return NextResponse.next();
   }
 
-  // 5. Subdomain routing: app.socialpilot.cl -> Panel Central del Cliente
+  // 6. Subdomain routing: app.socialpilot.cl -> Panel Central del Cliente
   if (host.startsWith("app.")) {
     if (pathname === "/") {
       const url = req.nextUrl.clone();
       url.pathname = "/automatizacion-rrss/panel";
       return NextResponse.rewrite(url);
     }
+    if (isCleanPanelRequest(pathname)) {
+      const url = req.nextUrl.clone();
+      url.pathname = toLegacyPanelPath(pathname);
+      return NextResponse.rewrite(url);
+    }
     return NextResponse.next();
   }
 
-  // 6. Redirect legacy rrss.santisoft.cl -> socialpilot.cl
-  if (host.startsWith("rrss.santisoft.cl")) {
-    return NextResponse.redirect(`https://socialpilot.cl${pathname}${search}`, 301);
+  // 7. Dominio principal (socialpilot.cl / localhost): rewrites limpios /panel y /panel/:path*
+  if (isCleanPanelRequest(pathname)) {
+    const url = req.nextUrl.clone();
+    url.pathname = toLegacyPanelPath(pathname);
+    return NextResponse.rewrite(url);
   }
 
   return NextResponse.next();

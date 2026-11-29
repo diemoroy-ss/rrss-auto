@@ -1,4 +1,5 @@
 import { adminDb } from './firebase-admin';
+import { resolveContractedModules } from './saas-modules';
 
 export async function getQuotaUsageAdmin(userId: string, profileId: string = 'default'): Promise<number> {
     if (!adminDb) {
@@ -22,8 +23,9 @@ export async function getQuotaUsageAdmin(userId: string, profileId: string = 'de
             // In firebase-admin, Timestamp fields have a .toDate() method
             const dateObj = data.scheduledFor?.toDate ? data.scheduledFor.toDate() : (data.createdAt?.toDate ? data.createdAt.toDate() : new Date());
             
+            // Conteo transparente: 1 pieza publicada/programada = 1 posteo (sin multiplicar por redes)
             if (dateObj >= firstDayOfMonth && ['published', 'processing', 'confirmed'].includes(data.status)) {
-                used += (data.networks?.length || 1);
+                used += 1;
             }
         });
 
@@ -119,10 +121,15 @@ export async function getPlanLimitAdmin(plan: string, email?: string, userData?:
         if (trialStatus.isExpired) {
             return 0;
         }
+        const modules = resolveContractedModules(userData, undefined, isAdminAdmin(email || userData.email));
+        if (!modules.marketing) {
+            return 0;
+        }
         if (typeof userData.customLimits?.postsLimit === 'number' && userData.customLimits.postsLimit >= 0) {
             return userData.customLimits.postsLimit;
         }
     }
+    if (planId === 'carta_qr' || planId === 'menu_qr' || planId === 'fideliza' || planId === 'qr_fideliza') return 0;
     if (!adminDb) {
         return 3; // fallback
     }
@@ -130,7 +137,9 @@ export async function getPlanLimitAdmin(plan: string, email?: string, userData?:
         const plansDoc = await adminDb.collection("system_config").doc("plans").get();
         if (plansDoc.exists) {
             const config = plansDoc.data() as any;
-            return config[planId]?.postsLimit ?? (config['free']?.postsLimit || 3);
+            if (typeof config[planId]?.postsLimit === 'number') {
+                return config[planId].postsLimit;
+            }
         }
     } catch (e) {
         console.error("Error fetching plans config in admin:", e);
@@ -139,18 +148,23 @@ export async function getPlanLimitAdmin(plan: string, email?: string, userData?:
     // Fallback to hardcoded values if Firestore fails
     const fallbacks: Record<string, number> = {
         free:                5,   // 5 posts totales (prueba de 7 días)
-        esencial:            15,  // 15 posts/mes (~3 a 4 por semana)
-        starter:             15,  // alias legacy → esencial
-        crecimiento:         30,  // 30 posts/mes (grilla mensual completa)
+        carta_qr:            0,
+        fideliza:            0,
+        qr_fideliza:         0,
+        esencial:            12,  // 12 piezas/mes (3 por semana)
+        presencia:           12,  // alias → esencial
+        starter:             12,  // alias legacy → esencial
+        crecimiento:         30,  // 30 piezas/mes (1 diario)
         growth:              30,  // alias legacy → crecimiento
         pro:                 30,  // alias legacy → crecimiento
         elite:               30,  // alias legacy → crecimiento
-        "piloto-automatico": 60,  // 60 posts/mes
-        piloto_automatico:   60,  // 60 posts/mes
+        escala:              60,  // 60 piezas/mes (2 diarios)
+        "piloto-automatico": 60,  // 60 piezas/mes
+        piloto_automatico:   60,  // 60 piezas/mes
         business:            60,  // alias legacy → piloto automático
-        agency:              999  // 999 posts/mes (ilimitado)
+        agency:              999  // 999 piezas/mes (ilimitado)
     };
-    return fallbacks[planId] ?? 15;
+    return fallbacks[planId] ?? 12;
 }
 
 export async function getAiPlanLimitAdmin(plan: string, type: 'image' | 'video' | 'blog', email?: string, userData?: any): Promise<number> {
@@ -164,6 +178,10 @@ export async function getAiPlanLimitAdmin(plan: string, type: 'image' | 'video' 
         if (trialStatus.isExpired) {
             return 0;
         }
+        const modules = resolveContractedModules(userData, undefined, isAdminAdmin(email || userData.email));
+        if (!modules.marketing) {
+            return 0;
+        }
         if (type === 'image' && typeof userData.customLimits?.aiImagesLimit === 'number' && userData.customLimits.aiImagesLimit >= 0) {
             return userData.customLimits.aiImagesLimit;
         }
@@ -171,14 +189,17 @@ export async function getAiPlanLimitAdmin(plan: string, type: 'image' | 'video' 
             return userData.customLimits.videosLimit;
         }
     }
+    if (planId === 'carta_qr' || planId === 'menu_qr' || planId === 'fideliza' || planId === 'qr_fideliza') return 0;
     if (!adminDb) return type === 'image' ? 15 : 0;
     try {
         const plansDoc = await adminDb.collection("system_config").doc("plans").get();
         if (plansDoc.exists) {
             const config = plansDoc.data() as any;
-            if (type === 'image') return config[planId]?.aiImagesLimit ?? config[planId]?.postsLimit ?? 15;
-            if (type === 'video') return config[planId]?.aiVideosLimit ?? config[planId]?.videosLimit ?? 0;
-            if (type === 'blog') return config[planId]?.seoBlogsLimit ?? 0;
+            if (config[planId]) {
+                if (type === 'image' && typeof config[planId].aiImagesLimit === 'number') return config[planId].aiImagesLimit;
+                if (type === 'video' && typeof (config[planId].aiVideosLimit ?? config[planId].videosLimit) === 'number') return config[planId].aiVideosLimit ?? config[planId].videosLimit;
+                if (type === 'blog' && typeof config[planId].seoBlogsLimit === 'number') return config[planId].seoBlogsLimit;
+            }
         }
     } catch (e) {
         console.error("Error fetching AI plans config in admin:", e);
@@ -187,13 +208,18 @@ export async function getAiPlanLimitAdmin(plan: string, type: 'image' | 'video' 
     // video: videos (Reels/TikTok/Shorts)
     // blog: artículos SEO/GEO
     const fallbacks: Record<string, { image: number, video: number, blog: number }> = {
-        free:                { image: 5,   video: 0,   blog: 0  },
-        esencial:            { image: 15,  video: 8,   blog: 0  },
-        starter:             { image: 15,  video: 8,   blog: 0  },
-        crecimiento:         { image: 40,  video: 30,  blog: 4  },
-        growth:              { image: 40,  video: 30,  blog: 4  },
-        pro:                 { image: 40,  video: 30,  blog: 4  },
-        elite:               { image: 40,  video: 30,  blog: 4  },
+        free:                { image: 5,   video: 2,   blog: 0  },
+        carta_qr:            { image: 0,   video: 0,   blog: 0  },
+        fideliza:            { image: 0,   video: 0,   blog: 0  },
+        qr_fideliza:         { image: 0,   video: 0,   blog: 0  },
+        esencial:            { image: 15,  video: 4,   blog: 0  },
+        presencia:           { image: 15,  video: 4,   blog: 0  },
+        starter:             { image: 15,  video: 4,   blog: 0  },
+        crecimiento:         { image: 45,  video: 15,  blog: 0  },
+        growth:              { image: 45,  video: 15,  blog: 0  },
+        pro:                 { image: 45,  video: 15,  blog: 0  },
+        elite:               { image: 45,  video: 15,  blog: 0  },
+        escala:              { image: 100, video: 30,  blog: 8  },
         "piloto-automatico": { image: 120, video: 60,  blog: 20 },
         piloto_automatico:   { image: 120, video: 60,  blog: 20 },
         business:            { image: 120, video: 60,  blog: 20 },

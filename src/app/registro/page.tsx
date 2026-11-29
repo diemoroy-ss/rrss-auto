@@ -8,12 +8,22 @@ import Link from "next/link";
 import LogoMark from "../../components/LogoMark";
 import BrandHeader from "../../components/BrandHeader";
 import BrandFooter from "../../components/BrandFooter";
+import {
+  resolveInitialModulesFromParams,
+  getRegistrationSubtitle,
+} from "../../lib/module-onboarding";
+import { getPrimaryModuleRoute, resolveContractedModules } from "../../lib/saas-modules";
 
 function RegistroContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const plan = searchParams.get("plan") || "free";
   const billing = searchParams.get("billing") || "mensual";
+  const moduleParam = searchParams.get("module") || "";
+  const initialModules = resolveInitialModulesFromParams({
+    moduleParam,
+    planParam: plan,
+  });
 
   const [currentUser, setCurrentUser] = useState<any>(null);
   
@@ -40,21 +50,29 @@ function RegistroContent() {
           const userData = userDoc.data();
           if (userData.onboardingCompleted) {
             // Ya está registrado y completó onboarding, redirigir directo a MP o App
-            await handlePostRegistration(u.uid, u.email || "", plan, billing === "anual");
+            const resolvedMods = resolveContractedModules(userData, userData.profiles?.[0]);
+            await handlePostRegistration(u.uid, u.email || "", plan, billing === "anual", resolvedMods);
           } else {
             // No ha completado onboarding
-            router.push(`/onboarding?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billing)}`);
+            const modQuery = moduleParam ? `&module=${encodeURIComponent(moduleParam)}` : "";
+            router.push(`/onboarding?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billing)}${modQuery}`);
           }
         }
       }
       setAuthChecked(true);
     });
     return () => unsub();
-  }, [plan, billing]);
+  }, [plan, billing, moduleParam]);
 
-  const handlePostRegistration = async (uid: string, userEmail: string, selectedPlan: string, isAnnual: boolean) => {
+  const handlePostRegistration = async (
+    uid: string,
+    userEmail: string,
+    selectedPlan: string,
+    isAnnual: boolean,
+    resolvedMods = initialModules
+  ) => {
     if (selectedPlan === "free" || !selectedPlan) {
-      router.push("/automatizacion-rrss/panel");
+      router.push(getPrimaryModuleRoute(resolvedMods));
       return;
     }
     router.push(`/confirmar-plan?plan=${encodeURIComponent(selectedPlan)}&billing=${isAnnual ? "anual" : "mensual"}`);
@@ -92,6 +110,9 @@ function RegistroContent() {
         company: company,
         role: resolvedRole,
         plan: existingDoc.exists() && existingDoc.data()?.plan ? existingDoc.data()?.plan : "free", // MP webhook will upgrade this later if paid
+        contractedModules: existingDoc.exists() && existingDoc.data()?.contractedModules ? existingDoc.data()?.contractedModules : initialModules,
+        ...(initialModules.qr ? { menuDigitalEnabled: true } : {}),
+        ...(initialModules.fideliza ? { fidelizacionEnabled: true } : {}),
         categoriesAllowed: ["all"],
         createdAt: existingDoc.exists() && existingDoc.data()?.createdAt ? existingDoc.data()?.createdAt : serverTimestamp(),
         trialStartedAt: existingDoc.exists() && existingDoc.data()?.trialStartedAt ? existingDoc.data()?.trialStartedAt : serverTimestamp(),
@@ -100,8 +121,9 @@ function RegistroContent() {
         registeredApps: ["automatizacion"]
       }, { merge: true });
 
-      // Redirigir al wizard de onboarding para configurar la marca
-      router.push(`/onboarding?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billing)}`);
+      // Redirigir al wizard de onboarding para configurar la marca/local
+      const modQuery = moduleParam ? `&module=${encodeURIComponent(moduleParam)}` : "";
+      router.push(`/onboarding?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billing)}${modQuery}`);
 
     } catch (err: any) {
       console.error(err);
@@ -128,6 +150,9 @@ function RegistroContent() {
           company: "",
           role: resolvedRole,
           plan: "free",
+          contractedModules: initialModules,
+          ...(initialModules.qr ? { menuDigitalEnabled: true } : {}),
+          ...(initialModules.fideliza ? { fidelizacionEnabled: true } : {}),
           categoriesAllowed: ["all"],
           createdAt: serverTimestamp(),
           trialStartedAt: serverTimestamp(),
@@ -164,9 +189,7 @@ function RegistroContent() {
             {isPaidPlan ? "Completa tu registro para continuar" : "Crea tu cuenta gratis"}
           </h1>
           <p className="text-slate-500 text-sm mt-2">
-            {isPaidPlan 
-              ? `Estás a un paso de activar tu plan ${plan.toUpperCase()}.` 
-              : "Comienza a automatizar tus redes sociales en minutos."}
+            {getRegistrationSubtitle({ moduleParam, planParam: plan })}
           </p>
         </div>
 

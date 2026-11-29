@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '../../../lib/firebase-admin';
 import { decrypt, encrypt } from '../../../lib/encryption';
 import { getQuotaUsageAdmin, getPlanLimitAdmin, isAdminAdmin } from '../../../lib/quota-admin';
+import { evaluateUserModuleAccess, moduleAccessDeniedResponse } from '../../../lib/server-module-guard';
 import nodemailer from 'nodemailer';
 import { renderAndUploadReel } from '../../../lib/video-renderer';
 
@@ -109,6 +110,14 @@ export async function POST(req: Request) {
             targetProfile = userData.profiles.find((p: any) => p.id === targetProfileId);
         }
         if (!targetProfile) targetProfile = userData;
+
+        // 2.5. Validación de módulo SaaS contratado (Marketing requerido para publicar en RRSS)
+        if (!isCronAuthorized && !isCallerAdmin) {
+            const moduleCheck = evaluateUserModuleAccess(userData, 'marketing', targetProfileId);
+            if (!moduleCheck.allowed) {
+                return moduleAccessDeniedResponse('marketing');
+            }
+        }
 
         // Si es post de modo prueba, garantizar que use las cuentas y credenciales configuradas del usuario santisoftai@gmail.com
         // SEGURIDAD: Solo se permite testMode si la llamada viene de Cloud Tasks o de un administrador verificado
@@ -245,15 +254,22 @@ export async function POST(req: Request) {
 
         // Decrypt TikTok
         let plainTtToken = null;
+        let plainTtRefreshToken = null;
         if (post.networks?.includes('tiktok')) {
             const ttToken = targetProfile.tiktokToken_enc || userData.tiktokToken_enc;
             const ivTt = targetProfile.iv_tt || userData.iv_tt;
             const tagTt = targetProfile.tag_tt || userData.tag_tt;
+            const ttRefresh = targetProfile.tiktokRefreshToken_enc || userData.tiktokRefreshToken_enc;
+            const ivTtRef = targetProfile.iv_tt_refresh || userData.iv_tt_refresh;
+            const tagTtRef = targetProfile.tag_tt_refresh || userData.tag_tt_refresh;
             if (!ttToken) {
                 return await failPost("TikTok: Cuenta no vinculada o configuración faltante.", 400);
             }
             try {
                 plainTtToken = decrypt(ttToken, ivTt, tagTt);
+                if (ttRefresh && ivTtRef && tagTtRef) {
+                    plainTtRefreshToken = decrypt(ttRefresh, ivTtRef, tagTtRef);
+                }
             } catch (e: any) {
                 return await failPost("TikTok: Error al desencriptar el token de acceso.", 500);
             }
@@ -350,6 +366,7 @@ export async function POST(req: Request) {
             plainIgToken, igAccountId,
             plainLiToken, authorUrn,
             plainTtToken,
+            plainTtRefreshToken,
             plainGbToken,
             plainGbRefreshToken,
             plainYtToken,
@@ -374,6 +391,7 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
     plainIgToken: string | null; igAccountId: string | null;
     plainLiToken: string | null; authorUrn: string | null;
     plainTtToken: string | null;
+    plainTtRefreshToken?: string | null;
     plainGbToken: string | null;
     plainGbRefreshToken: string | null;
     plainYtToken: string | null;
@@ -1206,8 +1224,63 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
 
         // TIKTOK
         if (post.networks?.includes('tiktok') && creds.plainTtToken) {
-            const plainToken = creds.plainTtToken;
+            let plainToken = creds.plainTtToken;
             try {
+                // Auto-refresh TikTok token if expired and refresh_token is available
+                const isTtExpiredByClock = targetProfile?.tiktokTokenExpiresAt && targetProfile.tiktokTokenExpiresAt <= Date.now() + 60_000;
+                const tryRefreshTikTok = async (): Promise<string | null> => {
+                    if (!creds.plainTtRefreshToken || !process.env.TIKTOK_CLIENT_KEY || !process.env.TIKTOK_CLIENT_SECRET) {
+                        return null;
+                    }
+                    try {
+                        const refreshRes = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: new URLSearchParams({
+                                client_key: process.env.TIKTOK_CLIENT_KEY,
+                                client_secret: process.env.TIKTOK_CLIENT_SECRET,
+                                grant_type: 'refresh_token',
+                                refresh_token: creds.plainTtRefreshToken,
+                            }).toString(),
+                        });
+                        const refreshData = await refreshRes.json();
+                        if (!refreshData.access_token) return null;
+
+                        const encNewTt = encrypt(refreshData.access_token);
+                        const encNewRef = refreshData.refresh_token ? encrypt(refreshData.refresh_token) : null;
+                        const newExpiresAt = refreshData.expires_in ? Date.now() + refreshData.expires_in * 1000 : Date.now() + 86400 * 1000;
+
+                        const userRef = adminDb.collection('users').doc(creds.uid);
+                        const uDoc = await userRef.get();
+                        const profiles = uDoc.data()?.profiles || [];
+                        const pIdx = profiles.findIndex((p: any) => p.id === (creds.profileId || 'default'));
+                        if (pIdx !== -1) {
+                            profiles[pIdx].tiktokToken_enc = encNewTt.encryptedData;
+                            profiles[pIdx].iv_tt = encNewTt.iv;
+                            profiles[pIdx].tag_tt = encNewTt.authTag;
+                            profiles[pIdx].tiktokTokenExpiresAt = newExpiresAt;
+                            profiles[pIdx].tiktokTokenExpired = false;
+                            if (encNewRef) {
+                                profiles[pIdx].tiktokRefreshToken_enc = encNewRef.encryptedData;
+                                profiles[pIdx].iv_tt_refresh = encNewRef.iv;
+                                profiles[pIdx].tag_tt_refresh = encNewRef.authTag;
+                            }
+                            await userRef.update({ profiles });
+                        }
+                        return refreshData.access_token;
+                    } catch (e) {
+                        console.warn("[TikTok Publish] Auto-refresh error:", e);
+                        return null;
+                    }
+                };
+
+                if (isTtExpiredByClock) {
+                    const refreshed = await tryRefreshTikTok();
+                    if (refreshed) {
+                        plainToken = refreshed;
+                    }
+                }
+
                 const targetMediaUrl = videoUrl || post.videoUrl || imageUrl || post.imageUrl;
                 if (!targetMediaUrl) {
                     throw new Error("No se encontró ningún archivo de video MP4 generado para publicar en TikTok.");
@@ -1262,6 +1335,31 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
 
                 let initData = await initRes.json();
                 console.log('[TikTok Publish] First Init response:', JSON.stringify(initData));
+
+                // If TikTok says access_token_invalid, attempt refresh once
+                if (initData.error?.code === 'access_token_invalid' && creds.plainTtRefreshToken) {
+                    const refreshed = await tryRefreshTikTok();
+                    if (refreshed) {
+                        plainToken = refreshed;
+                        initRes = await fetch("https://open.tiktokapis.com/v2/post/publish/video/init/", {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${plainToken}`,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                post_info: postInfo,
+                                source_info: {
+                                    source: "FILE_UPLOAD",
+                                    video_size: videoSize,
+                                    chunk_size: videoSize,
+                                    total_chunk_count: 1
+                                }
+                            })
+                        });
+                        initData = await initRes.json();
+                    }
+                }
 
                 const isGuidelinesError = initData.error?.code !== 'ok' && (
                     initData.error?.message?.toLowerCase().includes('guidelines') || 
@@ -1374,7 +1472,7 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                     const accountName = accounts[0].name;
                     
                     // 2. Get Locations
-                    const locRes = await fetch(`https://mybusinessbusinessinformation.googleapis.com/v1/${accountName}/locations?readMask=name`, {
+                    const locRes = await fetch(`https://mybusinessbusinessinformation.googleapis.com/v1/${accountName}/locations?readMask=name,title`, {
                         headers: { 'Authorization': `Bearer ${token}` }
                     });
                     const locData = await locRes.json();
@@ -1384,7 +1482,7 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                     if (locations.length === 0) throw new Error("No verified locations found in this account");
                     
                     const locationName = locations[0].name;
-                    const parentPath = `${accountName}/${locationName}`;
+                    const parentPath = targetProfile?.googleBusinessLocationPath || `${accountName}/${locationName}`;
 
                     // 3. Post to mybusiness.googleapis.com v4
                     const rawWebsite = (targetProfile?.website || targetProfile?.websiteUrl || '').trim();
@@ -1393,6 +1491,7 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                         : '';
                     const postPayload: any = {
                        languageCode: "es",
+                       topicType: "STANDARD",
                        summary: caption,
                        ...(normalizedWebsite ? { callToAction: { actionType: "LEARN_MORE", url: normalizedWebsite } } : {})
                     };

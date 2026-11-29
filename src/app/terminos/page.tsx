@@ -41,10 +41,10 @@ export default function Terminos() {
       <section style={{ borderTop: 'none', paddingTop: '60px' }}>
         <div className="wrap">
           <div className="section-head" style={{ maxWidth: '800px', marginBottom: '40px' }}>
-            <span className="eyebrow">Marco Regulatorio</span>
+            <span className="eyebrow">Marco Regulatorio · Lezcom SpA</span>
             <h2>Términos de <em>Servicio.</em></h2>
             <p className="sub" style={{ margin: '12px 0 0 0' }}>
-              Al registrarte y utilizar las herramientas de automatización de Santisoft AI, aceptas regirte por el siguiente conjunto de condiciones de servicio, responsabilidades y cargos financieros.
+              <strong>SocialPilot</strong> (y su marca asociada <strong>Santisoft</strong>) es un producto de software como servicio (SaaS) desarrollado, de propiedad de y operado legalmente por <strong>Lezcom SpA</strong> (Chile). Al registrarte y utilizar nuestras herramientas digitales, aceptas regirte por las siguientes condiciones de servicio.
             </p>
           </div>
 

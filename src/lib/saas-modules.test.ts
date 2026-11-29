@@ -31,7 +31,7 @@ describe('SaaS Modular Ecosystem Architecture (saas-modules)', () => {
       expect(hasModuleAccess(modules, 'marketing')).toBe(false);
       expect(hasModuleAccess(modules, 'qr')).toBe(true);
       expect(hasModuleAccess(modules, 'fideliza')).toBe(false);
-      expect(getPrimaryModuleRoute(modules)).toBe('/automatizacion-rrss/panel/menu-qr');
+      expect(getPrimaryModuleRoute(modules)).toBe('/panel/menu-qr');
     });
 
     it('supports client with ONLY Fideliza contracted', () => {
@@ -40,7 +40,7 @@ describe('SaaS Modular Ecosystem Architecture (saas-modules)', () => {
         contractedModules: { marketing: false, qr: false, fideliza: true },
       });
       expect(modules).toEqual({ marketing: false, qr: false, fideliza: true });
-      expect(getPrimaryModuleRoute(modules)).toBe('/automatizacion-rrss/panel/fidelizacion');
+      expect(getPrimaryModuleRoute(modules)).toBe('/panel/fidelizacion');
     });
 
     it('supports client with ONLY Marketing contracted (Tienda Comercial case)', () => {
@@ -49,7 +49,7 @@ describe('SaaS Modular Ecosystem Architecture (saas-modules)', () => {
         contractedModules: { marketing: true, qr: false, fideliza: false },
       });
       expect(modules).toEqual({ marketing: true, qr: false, fideliza: false });
-      expect(getPrimaryModuleRoute(modules)).toBe('/automatizacion-rrss/panel');
+      expect(getPrimaryModuleRoute(modules)).toBe('/panel');
     });
 
     it('supports client with all 3 modules contracted (Restaurante Manía case)', () => {

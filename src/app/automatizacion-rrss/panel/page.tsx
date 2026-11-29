@@ -15,6 +15,8 @@ import { usePostActions } from "../../../hooks/usePostActions";
 // Componentes de UI
 import DashboardHeader from "../../../components/panel/DashboardHeader";
 import EcosystemClientHub from "../../../components/panel/EcosystemClientHub";
+import QrHomeWidget from "../../../components/panel/QrHomeWidget";
+import FidelizaHomeWidget from "../../../components/panel/FidelizaHomeWidget";
 import OnboardingChecklist from "../../../components/panel/OnboardingChecklist";
 import UpcomingTimeline from "../../../components/panel/UpcomingTimeline";
 import PublishedStatsHero from "../../../components/panel/PublishedStatsHero";
@@ -75,9 +77,9 @@ export default function RrssDashboard() {
 
   const { activeProfile, contractedModules } = useProfile();
 
-  // --- Hooks de datos ---
-  const quota = useQuota(activeProfile?.id);
-  const dashboard = useDashboardPosts(user?.uid, activeProfile?.id);
+  // --- Hooks de datos (solo ejecutan lecturas de Marketing cuando Marketing está contratado) ---
+  const quota = useQuota(activeProfile?.id, contractedModules.marketing);
+  const dashboard = useDashboardPosts(user?.uid, activeProfile?.id, "upcoming", contractedModules.marketing);
 
   // --- Estado de UI / modales ---
   const [message, setMessage] = useState<{ type: "success" | "error" | "info"; text: string } | null>(null);
@@ -143,7 +145,7 @@ export default function RrssDashboard() {
   }, [message]);
 
   // --- Loading ---
-  if (dashboard.loading) {
+  if (contractedModules.marketing && dashboard.loading) {
     return (
       <div className="animate-pulse space-y-4 max-w-4xl">
         <div className="h-10 bg-slate-200 rounded w-1/3" />
@@ -301,46 +303,13 @@ export default function RrssDashboard() {
           />
         </>
       ) : (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-slate-100 text-slate-700 mb-3">
-              Operación Independiente Activa
-            </span>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-              Todo tu negocio conectado a un solo Catálogo Central
-            </h2>
-            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-              Desde este panel puedes registrar tus productos, categorías, fotografías, precios y
-              promociones en{" "}
-              <strong className="text-slate-900">Productos y Promociones</strong>. Cada cambio se
-              refleja al instante en los módulos que tienes activos sin necesidad de cargar datos dos
-              veces.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a
-                href="/automatizacion-rrss/panel/catalogo"
-                className="bg-orange-600 hover:bg-orange-500 text-white font-black text-xs uppercase tracking-wider px-5 py-3 rounded-xl shadow-sm transition-all"
-              >
-                Ir a Productos y Promociones →
-              </a>
-              {contractedModules.qr && (
-                <a
-                  href="/automatizacion-rrss/panel/menu-qr"
-                  className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-black text-xs uppercase tracking-wider px-5 py-3 rounded-xl transition-all"
-                >
-                  Administrar Carta QR →
-                </a>
-              )}
-              {contractedModules.fideliza && (
-                <a
-                  href="/automatizacion-rrss/panel/fidelizacion"
-                  className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-black text-xs uppercase tracking-wider px-5 py-3 rounded-xl transition-all"
-                >
-                  Administrar Fideliza →
-                </a>
-              )}
-            </div>
-          </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {contractedModules.qr && (
+            <QrHomeWidget userUid={user?.uid} activeProfile={activeProfile} />
+          )}
+          {contractedModules.fideliza && (
+            <FidelizaHomeWidget userUid={user?.uid} activeProfile={activeProfile} />
+          )}
         </div>
       )}
 

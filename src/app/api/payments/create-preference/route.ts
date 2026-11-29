@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { MercadoPagoConfig, Preference } from "mercadopago";
+import { normalizePlanId, PLAN_CONFIGS, getModulesForPlan } from "../../../../lib/plans";
+import { PANEL_ROUTES } from "../../../../lib/panel-routes";
 
 export async function POST(req: Request) {
   try {
@@ -9,45 +11,45 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    const accessToken = process.env.MP_ACCESS_TOKEN;
-    if (!accessToken) {
-        console.error("Missing MP_ACCESS_TOKEN in env");
-        return NextResponse.json({ error: "Configuration error" }, { status: 500 });
-    }
-
-    // Configure Mercado Pago
-    const client = new MercadoPagoConfig({ accessToken, options: { timeout: 5000 } });
-    const preference = new Preference(client);
-
-    // Map plan IDs to prices and titles
-    let title = "";
-    let unitPrice = 0;
-
-    if (planId === "esencial" || planId === "starter") {
-      title = "Suscripción SocialPilot PyME Esencial - Santisoft";
-      unitPrice = 59990;
-    } else if (planId === "crecimiento" || planId === "pro" || planId === "growth") {
-      title = "Suscripción SocialPilot PyME Crecimiento - Santisoft";
-      unitPrice = 99990;
-    } else if (planId === "piloto-automatico" || planId === "business" || planId === "dwu") {
-      title = "Suscripción SocialPilot PyME Piloto Automático (VIP) - Santisoft";
-      unitPrice = 249990;
-    } else if (planId === "agency") {
-      title = "Suscripción SocialPilot Agency - Santisoft";
-      unitPrice = 399990;
-    } else {
+    const normalizedPlan = normalizePlanId(planId);
+    if (normalizedPlan === "free") {
       return NextResponse.json({ error: "Invalid plan ID" }, { status: 400 });
     }
 
-    // El base url en producción debería ser automatizacion.santisoft.cl
-    // En local es el origen de la request o hardcodeado para pruebas.
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3001";
+    const isTest = process.env.NEXT_PUBLIC_MP_ENV !== "prod";
+    const accessToken =
+      process.env.MP_ACCESS_TOKEN ||
+      (isTest ? process.env.MP_ACCESS_TOKEN_TEST : process.env.MP_ACCESS_TOKEN_PROD);
+
+    if (!accessToken) {
+      console.error("Missing MP_ACCESS_TOKEN in env");
+      return NextResponse.json({ error: "Configuration error" }, { status: 500 });
+    }
+
+    const { adminDb } = await import("../../../../lib/firebase-admin");
+    let dbPlanConfig: any = null;
+    if (adminDb) {
+      const plansSnap = await adminDb.collection("system_config").doc("plans").get();
+      if (plansSnap.exists) {
+        const plansData = plansSnap.data();
+        dbPlanConfig = plansData?.[normalizedPlan] || plansData?.[planId] || null;
+      }
+    }
+
+    const staticPlan = PLAN_CONFIGS[normalizedPlan];
+    const title = `Suscripción SocialPilot ${dbPlanConfig?.name || staticPlan.name} - Santisoft`;
+    const unitPrice = Number(dbPlanConfig?.price || staticPlan.priceClp);
+
+    const client = new MercadoPagoConfig({ accessToken, options: { timeout: 5000 } });
+    const preference = new Preference(client);
+
+    const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://socialpilot.cl").replace(/\/$/, "");
 
     const body = {
       items: [
         {
-          id: planId,
-          title: title,
+          id: normalizedPlan,
+          title,
           quantity: 1,
           unit_price: unitPrice,
           currency_id: "CLP",
@@ -57,23 +59,22 @@ export async function POST(req: Request) {
         email: userEmail || "usuario@ejemplo.com",
       },
       back_urls: {
-        success: `${baseUrl}/automatizacion-rrss/panel?payment=success`,
-        failure: `${baseUrl}/automatizacion-rrss/panel/planes?payment=failure`,
-        pending: `${baseUrl}/automatizacion-rrss/panel/planes?payment=pending`,
+        success: `${baseUrl}${PANEL_ROUTES.planesExito}?payment=success`,
+        failure: `${baseUrl}${PANEL_ROUTES.planesError}?payment=failure`,
+        pending: `${baseUrl}${PANEL_ROUTES.planes}?payment=pending`,
       },
       auto_return: "approved" as "approved" | "all" | undefined,
-      external_reference: userId, // Pasamos el uid del usuario como referencia
+      notification_url: `${baseUrl}/api/webhooks/mercadopago`,
+      external_reference: `${userId}|${normalizedPlan}|monthly`,
       metadata: {
         user_id: userId,
-        plan_id: planId
-      }
+        plan_id: normalizedPlan,
+        included_modules: getModulesForPlan(normalizedPlan),
+      },
     };
 
     const result = await preference.create({ body });
-
-    // init_point es la URL a la que debemos redirigir al usuario para pagar
-    return NextResponse.json({ initPoint: result.init_point });
-    
+    return NextResponse.json({ initPoint: result.init_point || result.sandbox_init_point });
   } catch (error) {
     console.error("Error creating preference:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

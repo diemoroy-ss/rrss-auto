@@ -12,6 +12,12 @@ import {
   isGeneralAdmin,
   ModuleResolutionUserInput,
 } from "../lib/saas-modules";
+import type { GastroAttribute } from "../lib/catalog-gastro";
+import {
+  type FidelizacionConfig,
+  computeShortMerchantCode,
+  DEFAULT_FIDELIZACION_CONFIG,
+} from "../lib/fideliza-helpers";
 
 export type BusinessProfile = {
   id: string;
@@ -52,9 +58,17 @@ export type BusinessProfile = {
   tiktokToken_enc?: string;
   iv_tt?: string;
   tag_tt?: string;
+  tiktokRefreshToken_enc?: string;
+  iv_tt_refresh?: string;
+  tag_tt_refresh?: string;
   tiktokUsername?: string;
+  tiktokRefreshExpiresAt?: number;
+  tiktokTokenExpired?: boolean;
+  metaTokenExpired?: boolean;
+  linkedinTokenExpired?: boolean;
   
   googleBusinessName?: string;
+  googleBusinessLocationPath?: string;
   googleBusinessToken_enc?: string;
   googleBusinessConnected?: boolean;
 
@@ -103,6 +117,8 @@ export type BusinessProfile = {
   // Carta Menú Digital & QR
   menuDigitalEnabled?: boolean;
   menuTheme?: 'dark_modern' | 'warm_cafe' | 'fresh_bistro' | 'vibrant_street' | 'minimal_clean';
+  /** Atributos/etiquetas gastronómicas reutilizables y editables por el dueño del local */
+  customGastroAttributes?: GastroAttribute[];
   // Programa de Fidelización & Club VIP
   fidelizacionEnabled?: boolean;
   fidelizacionConfig?: FidelizacionConfig;
@@ -146,69 +162,16 @@ export type CatalogoItem = {
   linkedProductIds?: string[];
   /** Modo de imagen preferido para la promoción: con texto, sin texto o ambos */
   promoImageMode?: 'with_text' | 'without_text' | 'both';
+  /** Disponibilidad en vivo para Carta QR (true = Disponible, false = Agotado) */
+  available?: boolean;
+  /** Atributos gastronómicos editables por el usuario (ej. Vegetariano, Sin Gluten, Porción: 350g) */
+  gastroAttributes?: GastroAttribute[];
 };
 
-export type FidelizacionConfig = {
-  enabled: boolean;
-  programName: string;
-  mode: 'visits' | 'amount';
-  targetGoal: number;
-  amountPerPoint?: number;
-  minPurchaseAmount?: number;
-  rewardTitle: string;
-  rewardDescription?: string;
-  rewardProductId?: string;
-  rewardCatalogItemId?: string;
-  rewardProductImage?: string;
-  welcomeBonus: boolean;
-  instagramBonus: boolean;
-  maxOnePerDay: boolean;
-  allowPinValidation: boolean;
-  cashierPin: string;
-  allowReceiptOcr: boolean;
-  allowWhatsappApproval: boolean;
-  primaryColor?: string;
-  stampIcon?: string;
-  merchantCode?: string;
-  whatsappSenderPhone?: string;
-  evolutionInstanceName?: string;
-  evolutionApiKey?: string;
-};
-
-export function computeShortMerchantCode(uid: string, profileId: string = "default"): string {
-  const input = `${uid}___${profileId}`;
-  let hash = 5381;
-  for (let i = 0; i < input.length; i++) {
-    hash = ((hash << 5) + hash + input.charCodeAt(i)) >>> 0;
-  }
-  const chars = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-  let code = "";
-  let num = hash;
-  for (let i = 0; i < 4; i++) {
-    code += chars[num % chars.length];
-    num = Math.floor(num / chars.length);
-  }
-  return `SP-${code}`;
-}
-
-export const DEFAULT_FIDELIZACION_CONFIG: FidelizacionConfig = {
-  enabled: false,
-  programName: "Club VIP",
-  mode: "visits",
-  targetGoal: 4,
-  amountPerPoint: 1000,
-  minPurchaseAmount: 0,
-  rewardTitle: "Producto o Descuento Gratis",
-  rewardDescription: "Presenta tu código al completar tus visitas en el local.",
-  welcomeBonus: true,
-  instagramBonus: true,
-  maxOnePerDay: true,
-  allowPinValidation: true,
-  cashierPin: "1234",
-  allowReceiptOcr: true,
-  allowWhatsappApproval: true,
-  primaryColor: "#FF6B00",
-  stampIcon: "star",
+export {
+  type FidelizacionConfig,
+  computeShortMerchantCode,
+  DEFAULT_FIDELIZACION_CONFIG,
 };
 
 

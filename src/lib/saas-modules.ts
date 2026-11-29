@@ -89,7 +89,7 @@ export const SAAS_MODULES_CATALOG: Record<SaasModuleId, SaasModuleMetadata> = {
     description:
       'Crea imágenes comerciales, textos persuasivos, Reels y promociones a partir de tu catálogo. Organiza tu calendario y programa en Instagram, Facebook, TikTok y LinkedIn con el apoyo de nuestros agentes especializados.',
     badge: 'Redes Sociales & Contenido',
-    primaryRoute: '/automatizacion-rrss/panel',
+    primaryRoute: '/panel',
     publicDemoUrl: '/demo-plan-mania',
     subdomain: 'marketing.socialpilot.cl',
     accentColor: 'orange',
@@ -109,7 +109,7 @@ export const SAAS_MODULES_CATALOG: Record<SaasModuleId, SaasModuleMetadata> = {
     description:
       'Publica tu menú digital con categorías, fotografías, precios y promociones en tiempo real. Funciona de forma 100% independiente o sincronizado con tu catálogo central.',
     badge: 'Gastronomía & Comercios',
-    primaryRoute: '/automatizacion-rrss/panel/menu-qr',
+    primaryRoute: '/panel/menu-qr',
     publicDemoUrl: '/menu/AGdJLwdz0QNhBPcRp1FdWWMooAb2___default',
     subdomain: 'menu.socialpilot.cl',
     accentColor: 'amber',
@@ -129,7 +129,7 @@ export const SAAS_MODULES_CATALOG: Record<SaasModuleId, SaasModuleMetadata> = {
     description:
       'Transforma visitas ocasionales en clientes frecuentes. Configura tarjetas digitales de sellos o puntos por compra, valida en caja con PIN o código QR y evita usos duplicados.',
     badge: 'Retención & Club VIP',
-    primaryRoute: '/automatizacion-rrss/panel/fidelizacion',
+    primaryRoute: '/panel/fidelizacion',
     publicDemoUrl: '/fideliza',
     subdomain: 'fideliza.socialpilot.cl',
     accentColor: 'emerald',
@@ -339,7 +339,7 @@ export function getPrimaryModuleRoute(modules: ContractedModules): string {
   if (modules.marketing) return SAAS_MODULES_CATALOG.marketing.primaryRoute;
   if (modules.qr) return SAAS_MODULES_CATALOG.qr.primaryRoute;
   if (modules.fideliza) return SAAS_MODULES_CATALOG.fideliza.primaryRoute;
-  return '/automatizacion-rrss/panel/catalogo';
+  return '/panel/catalogo';
 }
 
 /**

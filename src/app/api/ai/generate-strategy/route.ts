@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runProfessionalStrategyWorkflow } from '../../../../lib/langgraph-strategy';
 import { adminDb } from '../../../../lib/firebase-admin';
+import { checkUserModuleAccessAdmin, moduleAccessDeniedResponse } from '../../../../lib/server-module-guard';
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,6 +30,14 @@ export async function POST(req: NextRequest) {
 
     if (!goal) {
       return NextResponse.json({ error: "Goal is required" }, { status: 400 });
+    }
+
+    // Validación server-side de módulo Marketing contratado cuando la petición identifica un usuario
+    if (userId) {
+      const moduleCheck = await checkUserModuleAccessAdmin(userId, 'marketing', profileId);
+      if (!moduleCheck.allowed) {
+        return moduleAccessDeniedResponse('marketing');
+      }
     }
 
     // Convert connectedPlatforms object to array of names

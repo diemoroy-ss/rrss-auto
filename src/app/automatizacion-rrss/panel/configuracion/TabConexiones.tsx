@@ -33,6 +33,10 @@ interface TabConexionesProps {
   handleDisconnectX: () => void;
   handleConnectGBP: () => void;
   handleDisconnectGBP: () => void;
+  handleTestGBP?: () => void;
+  testingGBP?: boolean;
+  handleVerifyTokens?: () => void;
+  verifyingTokens?: boolean;
   setShowMetaModal: (v: boolean) => void;
   setShowLinkedInModal?: (v: boolean) => void;
   setShowTikTokModal?: (v: boolean) => void;
@@ -45,24 +49,63 @@ export default function TabConexiones({
   handleConnectTikTok, handleDisconnectTt,
   handleConnectYouTube, handleDisconnectYouTube,
   handleConnectX, handleDisconnectX,
-  handleConnectGBP, handleDisconnectGBP,
+  handleConnectGBP, handleDisconnectGBP, handleTestGBP, testingGBP,
+  handleVerifyTokens, verifyingTokens,
   setShowMetaModal,
   setShowLinkedInModal,
   setShowTikTokModal,
 }: TabConexionesProps) {
+  const metaExp = getExpirationText(activeProfile?.metaTokenExpiresAt);
+  const isMetaExpired = Boolean(activeProfile?.metaTokenExpired || metaExp.isExpired);
+
+  const ttExp = getExpirationText(activeProfile?.tiktokTokenExpiresAt);
+  const isTtExpired = Boolean(activeProfile?.tiktokTokenExpired || ttExp.isExpired);
+
+  const isLiExpired = Boolean(activeProfile?.linkedinTokenExpired);
+
   return (
     <div className="bg-white p-8 rounded-[32px] border-2 border-slate-100 shadow-xl shadow-slate-200/50">
-      <div className="flex items-center gap-4 mb-8 pb-6 border-b border-slate-100">
-        <span className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center text-xl shadow-inner font-black">🔗</span>
-        <div>
-          <h3 className="text-xl font-black text-slate-900">Conexiones a Redes Sociales</h3>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">Conecta tus cuentas para publicar automáticamente en cada plataforma.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-slate-100">
+        <div className="flex items-center gap-4">
+          <span className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center text-xl shadow-inner font-black">🔗</span>
+          <div>
+            <h3 className="text-xl font-black text-slate-900">Conexiones a Redes Sociales</h3>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">Conecta tus cuentas para publicar automáticamente en cada plataforma.</p>
+          </div>
         </div>
+
+        {handleVerifyTokens && (
+          <button
+            type="button"
+            onClick={handleVerifyTokens}
+            disabled={verifyingTokens}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all disabled:opacity-50 shrink-0 cursor-pointer"
+          >
+            <span>{verifyingTokens ? "⏳" : "🔄"}</span>
+            <span>{verifyingTokens ? "Verificando tokens..." : "Verificar vigencia de tokens"}</span>
+          </button>
+        )}
       </div>
+
+      {(isMetaExpired || isTtExpired || isLiExpired) && (
+        <div className="mb-6 p-4 rounded-2xl bg-rose-50 border-2 border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="text-lg">⚠️</span>
+            <div>
+              <p className="text-xs sm:text-sm font-black text-rose-900">
+                Una o más conexiones han expirado y requieren reconexión
+              </p>
+              <p className="text-xs text-rose-700 mt-0.5">
+                Haz clic en <strong>“Reconectar ahora”</strong> en la tarjeta marcada en rojo para que tus publicaciones programadas no se detengan.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* Meta */}
-        <div className="p-5 border-2 border-slate-100 rounded-2xl bg-slate-50 flex flex-col justify-between">
+        <div className={`p-5 border-2 rounded-2xl flex flex-col justify-between transition-colors ${fbStatus && isMetaExpired ? "border-rose-300 bg-rose-50/40" : "border-slate-100 bg-slate-50"}`}>
           <div>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-3">
@@ -82,11 +125,20 @@ export default function TabConexiones({
           {fbStatus ? (
             <div className="flex flex-col h-full justify-end">
               <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                  <span className="text-xs font-bold text-emerald-600">Conectado</span>
-                </div>
-                {(() => { const e = getExpirationText(activeProfile?.metaTokenExpiresAt); return <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${e.bg} ${e.color}`}>{e.text}</span>; })()}
+                {isMetaExpired ? (
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 bg-rose-600 rounded-full animate-ping" />
+                    <span className="text-xs font-black text-rose-600">Token Expirado</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                    <span className="text-xs font-bold text-emerald-600">Conectado</span>
+                  </div>
+                )}
+                <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${isMetaExpired ? "bg-rose-100 text-rose-700" : `${metaExp.bg} ${metaExp.color}`}`}>
+                  {isMetaExpired ? "Requiere reconectar" : metaExp.text}
+                </span>
               </div>
               {(activeProfile?.facebookPageName || activeProfile?.instagramUsername) && (
                 <div className="mb-3 p-3 bg-white border border-slate-100 rounded-xl space-y-1.5 shadow-sm">
@@ -95,8 +147,20 @@ export default function TabConexiones({
                 </div>
               )}
               <div className="flex gap-2">
-                <button type="button" onClick={() => setShowMetaModal(true)} className="flex-1 bg-white border-2 border-slate-200 hover:border-blue-500 text-slate-700 text-[10px] sm:text-xs font-bold py-2 rounded-xl transition-colors">Cambiar</button>
-                <button type="button" onClick={handleConnectMeta} className="flex-1 bg-blue-50 border-2 border-blue-100 hover:border-blue-300 text-blue-600 text-[10px] sm:text-xs font-bold py-2 rounded-xl transition-colors">Actualizar</button>
+                {!isMetaExpired && (
+                  <button type="button" onClick={() => setShowMetaModal(true)} className="flex-1 bg-white border-2 border-slate-200 hover:border-blue-500 text-slate-700 text-[10px] sm:text-xs font-bold py-2 rounded-xl transition-colors">Cambiar</button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleConnectMeta}
+                  className={`flex-1 text-[10px] sm:text-xs font-bold py-2 rounded-xl transition-colors ${
+                    isMetaExpired
+                      ? "bg-rose-600 hover:bg-rose-700 text-white shadow-md"
+                      : "bg-blue-50 border-2 border-blue-100 hover:border-blue-300 text-blue-600"
+                  }`}
+                >
+                  {isMetaExpired ? "🔄 Reconectar ahora" : "Actualizar"}
+                </button>
                 <button type="button" onClick={handleDisconnectFb} className="px-3 bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold rounded-xl text-xs transition-colors">X</button>
               </div>
             </div>
@@ -106,7 +170,7 @@ export default function TabConexiones({
         </div>
 
         {/* TikTok */}
-        <div className="p-5 border-2 border-slate-100 rounded-2xl bg-slate-50 flex flex-col justify-between">
+        <div className={`p-5 border-2 rounded-2xl flex flex-col justify-between transition-colors ${ttStatus && isTtExpired ? "border-rose-300 bg-rose-50/40" : "border-slate-100 bg-slate-50"}`}>
           <div>
             <div className="flex items-center gap-3 mb-2">
               <span className="w-8 h-8 bg-black text-white rounded-lg flex items-center justify-center">
@@ -121,12 +185,24 @@ export default function TabConexiones({
           {ttStatus ? (
             <div className="flex flex-col h-full justify-end">
               <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2"><span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" /><span className="text-xs font-bold text-emerald-600">Conectado</span></div>
-                {(() => { const e = getExpirationText(activeProfile?.tiktokTokenExpiresAt); return <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${e.bg} ${e.color} whitespace-nowrap ml-2`}>{e.text}</span>; })()}
+                {isTtExpired ? (
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 bg-rose-600 rounded-full animate-ping" />
+                    <span className="text-xs font-black text-rose-600">Token Expirado</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                    <span className="text-xs font-bold text-emerald-600">Conectado</span>
+                  </div>
+                )}
+                <span className={`text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap ml-2 ${isTtExpired ? "bg-rose-100 text-rose-700" : `${ttExp.bg} ${ttExp.color}`}`}>
+                  {isTtExpired ? "Requiere reconectar" : ttExp.text}
+                </span>
               </div>
               {activeProfile?.tiktokUsername && <div className="mb-3 p-3 bg-white border border-slate-100 rounded-xl shadow-sm"><div className="text-[11px] font-bold text-slate-700 flex items-center gap-2"><span>🎵</span><span className="text-slate-400">Perfil:</span><span className="truncate">{activeProfile.tiktokUsername}</span></div></div>}
               <div className="flex flex-col gap-2">
-                {setShowTikTokModal && (
+                {setShowTikTokModal && !isTtExpired && (
                   <button 
                     type="button" 
                     onClick={() => setShowTikTokModal(true)} 
@@ -136,7 +212,17 @@ export default function TabConexiones({
                   </button>
                 )}
                 <div className="flex gap-2">
-                  <button type="button" onClick={handleConnectTikTok} className="flex-1 bg-white border-2 border-slate-200 hover:border-black text-slate-700 text-xs font-bold py-2 rounded-xl transition-colors">Actualizar</button>
+                  <button
+                    type="button"
+                    onClick={handleConnectTikTok}
+                    className={`flex-1 text-xs font-bold py-2 rounded-xl transition-colors ${
+                      isTtExpired
+                        ? "bg-rose-600 hover:bg-rose-700 text-white shadow-md"
+                        : "bg-white border-2 border-slate-200 hover:border-black text-slate-700"
+                    }`}
+                  >
+                    {isTtExpired ? "🔄 Reconectar ahora" : "Actualizar"}
+                  </button>
                   <button type="button" onClick={handleDisconnectTt} className="px-3 bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold rounded-xl text-xs transition-colors">X</button>
                 </div>
               </div>
@@ -207,9 +293,22 @@ export default function TabConexiones({
             <div className="flex flex-col h-full justify-end">
               <div className="flex items-center gap-2 mb-3"><span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" /><span className="text-xs font-bold text-emerald-600">Conectado</span></div>
               {activeProfile?.googleBusinessName && <div className="mb-3 p-3 bg-white border border-slate-100 rounded-xl shadow-sm"><div className="text-[11px] font-bold text-slate-700 flex items-center gap-2"><span className="text-amber-500">📍</span><span className="text-slate-400">Local:</span><span className="truncate">{activeProfile.googleBusinessName}</span></div></div>}
-              <div className="flex gap-2">
-                <button type="button" onClick={handleConnectGBP} className="flex-1 bg-white border-2 border-slate-200 hover:border-amber-500 text-slate-700 text-xs font-bold py-2 rounded-xl transition-colors">Actualizar</button>
-                <button type="button" onClick={handleDisconnectGBP} className="px-3 bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold rounded-xl text-xs transition-colors">X</button>
+              <div className="flex flex-col gap-2">
+                {handleTestGBP && (
+                  <button
+                    type="button"
+                    onClick={handleTestGBP}
+                    disabled={testingGBP}
+                    className="w-full bg-amber-50 border-2 border-amber-200 hover:border-amber-400 text-amber-800 text-[11px] font-bold py-2 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    <span>🔍</span>
+                    <span>{testingGBP ? "Verificando en Google..." : "Probar conexión y locales"}</span>
+                  </button>
+                )}
+                <div className="flex gap-2">
+                  <button type="button" onClick={handleConnectGBP} className="flex-1 bg-white border-2 border-slate-200 hover:border-amber-500 text-slate-700 text-xs font-bold py-2 rounded-xl transition-colors">Actualizar</button>
+                  <button type="button" onClick={handleDisconnectGBP} className="px-3 bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold rounded-xl text-xs transition-colors">X</button>
+                </div>
               </div>
             </div>
           ) : (

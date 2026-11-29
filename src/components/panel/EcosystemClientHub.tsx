@@ -9,6 +9,7 @@ import {
   getUncontractedModulesList,
 } from "../../lib/saas-modules";
 import { getPlanConfig } from "../../lib/plans";
+import { PANEL_ROUTES } from "../../lib/panel-routes";
 
 interface EcosystemClientHubProps {
   userUid?: string | null;
@@ -85,19 +86,19 @@ export default function EcosystemClientHub({
         {/* Accesos Rápidos Centrales */}
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            href="/automatizacion-rrss/panel/catalogo"
+            href={PANEL_ROUTES.catalogo}
             className="bg-orange-600 hover:bg-orange-500 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2"
           >
             <span>🛍️</span> Productos y Promociones
           </Link>
           <Link
-            href="/automatizacion-rrss/panel/configuracion"
+            href={PANEL_ROUTES.configuracion}
             className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-xl border border-slate-200 transition-all flex items-center gap-2"
           >
             <span>🏢</span> Mi Negocio
           </Link>
           <Link
-            href="/automatizacion-rrss/panel/planes"
+            href={PANEL_ROUTES.planes}
             className="bg-white hover:bg-slate-50 text-slate-600 font-bold text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 transition-all"
           >
             Mi Suscripción
@@ -128,7 +129,7 @@ export default function EcosystemClientHub({
           </div>
           <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
             <Link
-              href="/automatizacion-rrss/panel/catalogo"
+              href={PANEL_ROUTES.catalogo}
               className="text-xs font-black text-orange-600 hover:text-orange-500"
             >
               Administrar catálogo →
@@ -157,13 +158,13 @@ export default function EcosystemClientHub({
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
               <Link
-                href="/automatizacion-rrss/panel/crear"
+                href={PANEL_ROUTES.crear}
                 className="text-xs font-black text-orange-600 hover:text-orange-500"
               >
                 + Crear publicación →
               </Link>
               <Link
-                href="/automatizacion-rrss/panel/estrategia"
+                href={PANEL_ROUTES.estrategia}
                 className="text-[11px] font-bold text-slate-500 hover:text-slate-800"
               >
                 Estrategia
@@ -193,7 +194,7 @@ export default function EcosystemClientHub({
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
               <Link
-                href="/automatizacion-rrss/panel/menu-qr"
+                href={PANEL_ROUTES.menuQr}
                 className="text-xs font-black text-amber-700 hover:text-amber-600"
               >
                 Configurar Carta QR →
@@ -231,7 +232,7 @@ export default function EcosystemClientHub({
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
               <Link
-                href="/automatizacion-rrss/panel/fidelizacion"
+                href={PANEL_ROUTES.fidelizacion}
                 className="text-xs font-black text-emerald-700 hover:text-emerald-600"
               >
                 Administrar Club →
@@ -265,7 +266,7 @@ export default function EcosystemClientHub({
             </div>
             <div className="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between">
               <Link
-                href="/automatizacion-rrss/panel/planes"
+                href={`${PANEL_ROUTES.planes}?modulo=${addon.id}`}
                 className="text-xs font-bold text-slate-700 hover:text-orange-600"
               >
                 Conocer y activar →

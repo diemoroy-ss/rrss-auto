@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "../../../../../lib/firebase-admin";
+import { sanitizeGastroAttributes } from "../../../../../lib/catalog-gastro";
 
 export const dynamic = "force-dynamic";
 
@@ -53,10 +54,14 @@ export async function GET(
       website: profile.website || null,
       address: profile.address || (isTestProfile ? null : (userData.address || null)),
       promotions: profile.promotions || null,
-      fidelizacionEnabled: profile.fidelizacionEnabled === true,
+      fidelizacionEnabled:
+        profile.fidelizacionEnabled === true || profile.fidelizacionConfig?.enabled === true,
       fidelizacionProgramName: profile.fidelizacionConfig?.programName || "Club VIP",
       fidelizacionRewardTitle: profile.fidelizacionConfig?.rewardTitle || "¡Premio Exclusivo!",
       fidelizacionTargetGoal: profile.fidelizacionConfig?.targetGoal || 5,
+      fidelizacionMode: profile.fidelizacionConfig?.mode || "visits",
+      fidelizacionStampIcon: profile.fidelizacionConfig?.stampIcon || "🎁",
+      fidelizacionWelcomeBonus: Boolean(profile.fidelizacionConfig?.welcomeBonus),
     };
 
     // Determinar si la carta digital está habilitada (incluyendo módulo Carta QR contratado)
@@ -100,6 +105,8 @@ export async function GET(
           imageUrl: data.imageUrl || null,
           profileId: data.profileId || "default",
           active: data.active !== false,
+          available: data.available !== false,
+          gastroAttributes: sanitizeGastroAttributes(data.gastroAttributes),
           keepOriginalPhoto: data.keepOriginalPhoto !== false,
           createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt || null,
         };

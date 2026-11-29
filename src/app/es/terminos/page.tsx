@@ -17,7 +17,7 @@ export default function TerminosPage() {
 
         <div className="prose prose-slate max-w-none">
           <p>
-            Bienvenido a <strong>SocialPilot by Santisoft</strong> (en adelante, la "Plataforma"), accesible a través del dominio santisoft.cl y sus subdominios. Al acceder, registrarte o utilizar nuestros servicios de automatización de marketing y redes sociales, aceptas estar legalmente vinculado a las presentes Condiciones del Servicio (en adelante, los "Términos"). Si no estás de acuerdo con estos Términos, no debes utilizar nuestra Plataforma.
+            Bienvenido a <strong>SocialPilot by Santisoft</strong> (en adelante, la &quot;Plataforma&quot;), plataforma de software como servicio (SaaS) de propiedad de y operada legalmente por <strong>Lezcom SpA</strong>, accesible a través de los dominios <strong>socialpilot.cl</strong>, <strong>santisoft.cl</strong> y sus respectivos subdominios. Al acceder, registrarte o utilizar nuestros servicios de gestión digital, aceptas estar legalmente vinculado a las presentes Condiciones del Servicio (en adelante, los &quot;Términos&quot;).
           </p>
 
           <h2 className="text-2xl font-bold mt-10 mb-4">1. Descripción del Servicio</h2>
@@ -50,14 +50,14 @@ export default function TerminosPage() {
             Nos esforzamos por mantener la Plataforma operativa 24/7. Sin embargo, no garantizamos que el servicio estará libre de interrupciones o errores. La publicación en redes sociales depende de la disponibilidad de las APIs de los proveedores externos (ej. si Meta o YouTube experimentan caídas, la publicación programada podría fallar).
           </p>
 
-          <h2 className="text-2xl font-bold mt-10 mb-4">5. Propiedad Intelectual</h2>
+          <h2 className="text-2xl font-bold mt-10 mb-4">5. Propiedad Intelectual y Titularidad Corporativa</h2>
           <p>
-            Tú mantienes todos los derechos sobre el contenido original que subas a la Plataforma. Santisoft AI no reclama la propiedad de los textos, imágenes o videos generados a través de tu cuenta para tus redes sociales. El código, diseño, logotipo y estructura de la Plataforma son propiedad exclusiva de Santisoft AI.
+            <strong>SocialPilot</strong> es una plataforma SaaS de propiedad de y operada por <strong>Lezcom SpA</strong> (Chile). Tú mantienes todos los derechos sobre el contenido original que subas a la Plataforma. <strong>Lezcom SpA</strong> no reclama la propiedad de los textos, imágenes o videos generados a través de tu cuenta para tus redes sociales. El código, diseño, marcas comerciales (incluyendo SocialPilot y Santisoft), logotipos y estructura de la Plataforma son propiedad exclusiva de <strong>Lezcom SpA</strong>.
           </p>
 
           <h2 className="text-2xl font-bold mt-10 mb-4">6. Limitación de Responsabilidad</h2>
           <p>
-            En la máxima medida permitida por la ley aplicable en Chile, Santisoft AI y sus representantes no serán responsables por daños indirectos, pérdida de ingresos, pérdida de datos, suspensión de cuentas sociales o perjuicios derivados del uso o la incapacidad de usar la plataforma.
+            En la máxima medida permitida por la ley aplicable en Chile, <strong>Lezcom SpA</strong> (operadora de SocialPilot y Santisoft) y sus representantes no serán responsables por daños indirectos, pérdida de ingresos, pérdida de datos, suspensión de cuentas sociales o perjuicios derivados del uso o la incapacidad de usar la plataforma.
           </p>
 
           <h2 className="text-2xl font-bold mt-10 mb-4">7. Modificaciones a los Términos</h2>
@@ -65,8 +65,10 @@ export default function TerminosPage() {
             Nos reservamos el derecho de modificar estos Términos en cualquier momento. Notificaremos a los usuarios sobre cambios sustanciales a través del correo electrónico registrado o mediante un aviso destacado en la Plataforma. El uso continuo del servicio tras dichos cambios constituye la aceptación de los nuevos Términos.
           </p>
           
-          <h2 className="text-2xl font-bold mt-10 mb-4">8. Contacto</h2>
+          <h2 className="text-2xl font-bold mt-10 mb-4">8. Información Legal y Contacto</h2>
           <p>
+            <strong>Entidad Legal Operadora:</strong> Lezcom SpA (República de Chile) · <Link href="/lezcom" className="text-indigo-600 hover:underline">Ver ficha corporativa</Link>
+            <br />
             Para consultas relacionadas con estos términos, contáctanos en: <strong>legal@santisoft.cl</strong> o <strong>contacto@santisoft.cl</strong>
           </p>
         </div>

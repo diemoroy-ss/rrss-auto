@@ -10,6 +10,8 @@ import BrandHeader from "../../components/BrandHeader";
 import BrandFooter from "../../components/BrandFooter";
 import DotCanvas from "../../components/DotCanvas";
 import { FaCheck, FaShieldAlt, FaLock, FaCreditCard, FaArrowLeft, FaArrowRight } from "react-icons/fa";
+import { normalizePlanId, getModulesForPlan } from "../../lib/plans";
+import { PANEL_ROUTES } from "../../lib/panel-routes";
 
 type PlanDetail = {
   id: string;
@@ -30,41 +32,145 @@ type PlanDetail = {
 };
 
 const PLAN_DETAILS: Record<string, PlanDetail> = {
-  esencial: {
-    id: "esencial",
-    name: "Plan PyME Esencial",
-    badge: "PRESENCIA ACTIVA · CERO BLOQUEOS",
-    tagline: "Presencia constante y profesional en tus redes sin perder tiempo cada semana",
-    priceMonthly: 59990,
-    priceAnnual: 647880,
-    color: "#F97316",
-    summary: "Ideal para negocios locales y profesionales independientes que necesitan mantener sus redes activas con publicaciones estratégicas y sin perder tiempo.",
+  carta_qr: {
+    id: "carta_qr",
+    name: "Plan Carta Digital QR",
+    badge: "MÓDULO INDEPENDIENTE · GASTRONOMÍA",
+    tagline: "Tu carta digital interactiva con QR lista para tus mesas y delivery",
+    priceMonthly: 14990,
+    priceAnnual: 161890,
+    color: "#D97706",
+    summary: "Administra platos, fotografías, precios, disponibilidad en vivo y atributos gastronómicos editables desde un panel limpio sin contratar otros módulos.",
     categories: [
       {
-        title: "Contenido para Redes Sociales",
-        icon: "📱",
+        title: "SocialPilot Carta QR",
+        icon: "🍽️",
         items: [
-          "1 Marca configurada (Instagram + Facebook)",
-          "Clonación de Voz de Marca con nuestros agentes: textos con el tono real de tu negocio (cero robóticos)",
-          "Calendario Hiper-Orgánico Mensual: 15 publicaciones estratégicas al mes",
-          "Generador de Gráficas y Carruseles: hasta 15 diseños con tu logo y colores",
-          "8 Guiones de Reels + Stories listos para leer en 30 segundos",
-          "Escudo Policía Anti-Baneos: protección contra shadowbans en Instagram",
-        ],
-      },
-      {
-        title: "Gestión & Operación",
-        icon: "⚡",
-        items: [
-          "Control y aprobación móvil directa desde WhatsApp",
-          "Publicación programada sin esfuerzo",
-          "Soporte directo por WhatsApp de lunes a viernes",
+          "Carta digital pública ilimitada en visitas y escaneos",
+          "Catálogo central con categorías, precios, ofertas y fotos reales",
+          "Switch instantáneo de Disponible / Agotado y atributos gastronómicos editables",
+          "Generador de código QR en alta resolución listo para imprimir",
+          "5 temas visuales responsive + botón directo a tu WhatsApp",
         ],
       },
     ],
     guarantees: [
-      "Garantía Cero Riesgo de 7 días: devolución 100% si no te ahorra 10 horas al mes",
-      "Sin contratos de amarre: cancelas con 1 clic cuando quieras",
+      "Activación inmediata tras confirmar tu pago",
+      "Sin contratos de amarre: cancelas cuando quieras",
+      "Boleta o factura electrónica con IVA incluido",
+    ],
+  },
+  fideliza: {
+    id: "fideliza",
+    name: "Plan SocialPilot Fideliza",
+    badge: "MÓDULO INDEPENDIENTE · CLUB VIP",
+    tagline: "Convierte visitas ocasionales en clientes frecuentes sin apps",
+    priceMonthly: 19990,
+    priceAnnual: 215890,
+    color: "#059669",
+    summary: "Programa digital de sellos y puntos conectado a tu catálogo con Terminal de Caja protegida por PIN antifraude.",
+    categories: [
+      {
+        title: "SocialPilot Fideliza",
+        icon: "🎁",
+        items: [
+          "Clientes y tarjetas digitales de sellos/puntos ilimitados",
+          "Billetera web inmediata: tus clientes no descargan ninguna app",
+          "Terminal de Caja (/fideliza/caja) con PIN antifraude y registro de movimientos",
+          "Recompensas vinculadas directamente a productos de tu Catálogo Central",
+          "Base de clientes CRM e historial de canjes en vivo",
+        ],
+      },
+    ],
+    guarantees: [
+      "Activación inmediata tras confirmar tu pago",
+      "Sin contratos de amarre: cancelas cuando quieras",
+      "Boleta o factura electrónica con IVA incluido",
+    ],
+  },
+  qr_fideliza: {
+    id: "qr_fideliza",
+    name: "Combo Local (Carta QR + Fideliza)",
+    badge: "PACK SALÓN & RETENCIÓN · AHORRA $4.990/MES",
+    tagline: "Experiencia digital en mesa + club de clientes frecuentes integrados",
+    priceMonthly: 29990,
+    priceAnnual: 323890,
+    color: "#EA580C",
+    summary: "Combina SocialPilot Carta QR y SocialPilot Fideliza compartiendo el mismo catálogo de productos y promociones.",
+    categories: [
+      {
+        title: "Carta QR + Fideliza Conectados",
+        icon: "🏪",
+        items: [
+          "Todo lo incluido en Plan Carta Digital QR ($14.990)",
+          "Todo lo incluido en Plan SocialPilot Fideliza ($19.990)",
+          "Un solo Catálogo Central: tus platos sirven como carta y como premios",
+          "Invitación directa a tu Club VIP integrada dentro de la Carta QR",
+        ],
+      },
+    ],
+    guarantees: [
+      "Ahorro directo de $4.990/mes frente a contratarlos por separado",
+      "Sin contratos de amarre: cancelas cuando quieras",
+      "Boleta o factura electrónica con IVA incluido",
+    ],
+  },
+  esencial: {
+    id: "esencial",
+    name: "Marketing Esencial (Precio Lanzamiento)",
+    badge: "2 REDES · 12 POSTEOS/MES · ANTES $59.990",
+    tagline: "Presencia constante (3 veces por semana) en hasta 2 redes sociales",
+    priceMonthly: 49990,
+    priceAnnual: 539890,
+    color: "#F97316",
+    summary: "Ideal para negocios locales y profesionales que necesitan mantener 2 redes activas con 12 publicaciones mensuales completas diseñadas por nuestros agentes.",
+    categories: [
+      {
+        title: "SocialPilot Marketing Esencial",
+        icon: "📱",
+        items: [
+          "Hasta 2 redes sociales a elección (Instagram, Facebook, TikTok o LinkedIn)",
+          "12 publicaciones mensuales completas (1 pieza = 1 posteo, sin descontar doble por red)",
+          "Hasta 15 diseños y gráficas comerciales con tu logo y colores",
+          "4 Guiones de Reels + Stories listos para grabar",
+          "Clonación de Voz de Marca + Escudo Policía Anti-Baneos",
+          "Catálogo Central y soporte por WhatsApp de lunes a viernes",
+        ],
+      },
+    ],
+    guarantees: [
+      "Precio Lanzamiento: ahorras $10.000/mes respecto al valor lista ($59.990)",
+      "Garantía Cero Riesgo de 7 días: devolución 100% sin preguntas",
+      "Sin contratos de amarre · Boleta o factura electrónica IVA incluido",
+    ],
+  },
+  escala: {
+    id: "escala",
+    name: "Marketing Escala (Precio Lanzamiento)",
+    badge: "TODAS LAS REDES · 60 POSTEOS/MES · ANTES $159.990",
+    tagline: "Alto volumen multicanal, hasta 2 marcas y ecosistema completo incluido",
+    priceMonthly: 149990,
+    priceAnnual: 1619890,
+    color: "#6366F1",
+    isPopular: false,
+    summary: "Para marcas de alto ritmo y multi-sucursal que publican hasta 2 veces al día en todas las redes y suman Blog SEO, Carta QR y Fideliza.",
+    categories: [
+      {
+        title: "Marketing Escala + Ecosistema Completo",
+        icon: "🚀",
+        items: [
+          "Todas las redes disponibles (IG, FB, TikTok, LinkedIn, Google Negocio, YouTube, X)",
+          "60 publicaciones mensuales completas + hasta 100 diseños comerciales",
+          "30 Reels / videos cortos al mes con nuestros agentes",
+          "Hasta 2 marcas o sucursales administradas en la misma cuenta",
+          "Blog SEO + Radar de Nicho + Meta & Google Ads",
+          "SocialPilot Carta QR + SocialPilot Fideliza incluidos gratis",
+        ],
+      },
+    ],
+    guarantees: [
+      "Precio Lanzamiento: ahorras $10.000/mes respecto al valor lista ($159.990)",
+      "Garantía Cero Riesgo de 7 días · Sin contratos de amarre",
       "Boleta o factura electrónica con IVA incluido",
     ],
   },
@@ -108,40 +214,39 @@ const PLAN_DETAILS: Record<string, PlanDetail> = {
   },
   crecimiento: {
     id: "crecimiento",
-    name: "Plan PyME Crecimiento",
-    badge: "🔥 MÁS ELEGIDO · SETUP LLAVE EN MANO GRATIS",
-    tagline: "Máquina de ventas multicanal con espía de competencia y pauta pagada",
-    priceMonthly: 99990,
-    priceAnnual: 1079880,
+    name: "Marketing Crecimiento (Precio Lanzamiento)",
+    badge: "🔥 MÁS ELEGIDO · 4 REDES · 30 POSTEOS/MES · ANTES $99.990",
+    tagline: "Presencia diaria en 4 redes + Radar de Nicho + Ads + Carta QR y Fideliza incluidos",
+    priceMonthly: 89990,
+    priceAnnual: 971890,
     isPopular: true,
     color: "#FF6B00",
     summary: "Para PyMEs establecidas que buscan captar clientes todos los días, superar a su competencia y ahorrar los $450.000+ que cobra una agencia.",
     categories: [
       {
-        title: "Todo lo del Plan Esencial, más:",
+        title: "SocialPilot Marketing Crecimiento",
         icon: "🚀",
         items: [
-          "Multicanal Ilimitado (30 días): Instagram, Facebook y TikTok",
-          "Módulo de Autoridad en LinkedIn para ventas y captación B2B",
-          "Espía de Competencia Activo: analiza anuncios y posts ganadores de competidores",
-          "Pack Publicidad Lista (Meta & Google Ads): textos y creativos para campañas pagadas",
-          "Catálogo Central conectado con Carta Digital QR y Programa Fideliza",
-          "Generador de Promociones y Secuencias de Cierre por WhatsApp",
+          "Hasta 4 redes conectadas: Instagram, Facebook, TikTok y LinkedIn",
+          "30 publicaciones mensuales completas (1 diaria · 1 pieza = 1 posteo)",
+          "Hasta 45 diseños comerciales y 15 Reels / videos cortos al mes",
+          "Estrategia Mensual + Radar de Nicho + Espía de Competencia",
+          "Pack Publicidad Lista (Meta & Google Ads)",
         ],
       },
       {
-        title: "Bono Exclusivo (Solo 15 cupos)",
+        title: "Ecosistema Local Incluido Gratis",
         icon: "🎁",
         items: [
-          "Setup 'Llave en Mano' GRATIS (Valor real $150.000 CLP)",
-          "Sesión de 25 min donde configuramos tu marca y dejamos tu primera quincena lista",
-          "Soporte prioritario VIP directo por WhatsApp",
+          "SocialPilot Carta QR completo sincronizado con tu catálogo",
+          "SocialPilot Fideliza completo (sellos, recompensas y Terminal de Caja)",
+          "Atención prioritaria por WhatsApp",
         ],
       },
     ],
     guarantees: [
+      "Precio Lanzamiento: ahorras $10.000/mes respecto al valor lista ($99.990)",
       "Garantía Cero Riesgo de 7 días: 100% de devolución sin preguntas",
-      "Ahorras más de $450.000 CLP al mes respecto a una agencia tradicional",
       "Sin ataduras ni permanencias: cancelas cuando quieras",
       "Boleta o factura electrónica con IVA incluido",
     ],
@@ -346,7 +451,12 @@ function ConfirmarPlanContent() {
     return () => unsub();
   }, []);
 
-  const planKey = PLAN_DETAILS[rawPlan] ? rawPlan : "esencial";
+  const normalizedPlanKey = normalizePlanId(rawPlan);
+  const planKey = PLAN_DETAILS[normalizedPlanKey]
+    ? normalizedPlanKey
+    : PLAN_DETAILS[rawPlan]
+    ? rawPlan
+    : "esencial";
   const plan = PLAN_DETAILS[planKey];
 
   const priceMonthly = plan.priceMonthly;
@@ -354,7 +464,7 @@ function ConfirmarPlanContent() {
   const currentPrice = billingCycle === "anual" ? priceAnnual : priceMonthly;
   const annualSavings = Math.round((priceMonthly * 12) - priceAnnual);
 
-  const backUrl = fromSource === "panel" ? "/automatizacion-rrss/panel/planes" : "/#planes";
+  const backUrl = fromSource === "panel" ? PANEL_ROUTES.planes : "/#planes";
 
   // Google sign in handler
   const handleGoogleAuth = async () => {
@@ -373,6 +483,7 @@ function ConfirmarPlanContent() {
           name: u.displayName || "",
           role: resolvedRole,
           plan: "free",
+          contractedModules: getModulesForPlan(normalizedPlanKey),
           categoriesAllowed: ["all"],
           createdAt: serverTimestamp(),
           trialStartedAt: serverTimestamp(),
@@ -406,6 +517,7 @@ function ConfirmarPlanContent() {
           phone: authPhone,
           role: resolvedRole,
           plan: "free",
+          contractedModules: getModulesForPlan(normalizedPlanKey),
           categoriesAllowed: ["all"],
           createdAt: serverTimestamp(),
           trialStartedAt: serverTimestamp(),

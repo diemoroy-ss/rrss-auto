@@ -36,7 +36,7 @@ interface UseQuotaReturn {
  *
  * Se sincroniza automáticamente cuando cambia el profileId activo.
  */
-export function useQuota(profileId: string | undefined): UseQuotaReturn {
+export function useQuota(profileId: string | undefined, enabled: boolean = true): UseQuotaReturn {
   const [userPlan, setUserPlan] = useState<string>("free");
   const [quotaUsed, setQuotaUsed] = useState<number>(0);
   const [planLimit, setPlanLimit] = useState<number>(5);
@@ -48,6 +48,20 @@ export function useQuota(profileId: string | undefined): UseQuotaReturn {
   const fetchQuotas = useCallback(async (u: any) => {
     if (!u) return;
     try {
+      // Si el usuario no tiene el módulo de Marketing activo, evitar lecturas innecesarias de posts/cuotas de publicaciones
+      if (!enabled) {
+        const d = await getDoc(doc(db, "users", u.uid));
+        const plan = d.data()?.plan || "free";
+        setUserPlan(plan);
+        setQuotaUsed(0);
+        setPlanLimit(0);
+        setVideoLimit(0);
+        setImagesUsed(0);
+        setImageLimit(0);
+        setVideosUsed(0);
+        return;
+      }
+
       const serverQuotas = await fetchUserQuotas(profileId || "default");
       if (serverQuotas) {
         setUserPlan(serverQuotas.plan);
@@ -82,7 +96,7 @@ export function useQuota(profileId: string | undefined): UseQuotaReturn {
     } catch (err) {
       console.warn("[useQuota] Aviso cargando cuotas:", err);
     }
-  }, [profileId]);
+  }, [profileId, enabled]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {

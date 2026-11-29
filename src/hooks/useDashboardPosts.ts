@@ -73,11 +73,12 @@ export interface UseDashboardPostsReturn {
 export function useDashboardPosts(
   userId: string | null | undefined,
   profileId: string | undefined,
-  initialTab: "upcoming" | "published" = "upcoming"
+  initialTab: "upcoming" | "published" = "upcoming",
+  enabled: boolean = true
 ): UseDashboardPostsReturn {
   const [posts, setPosts] = useState<SocialPost[]>([]);
   const [blogPosts, setBlogPosts] = useState<SocialPost[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [selectedPost, setSelectedPost] = useState<SocialPost | null>(null);
 
   // Filters
@@ -97,6 +98,12 @@ export function useDashboardPosts(
 
   // --- Firestore subscriptions ---
   useEffect(() => {
+    if (!enabled) {
+      setPosts([]);
+      setBlogPosts([]);
+      setLoading(false);
+      return;
+    }
     if (!userId || !profileId) return;
 
     setLoading(true);
@@ -163,7 +170,7 @@ export function useDashboardPosts(
       unsubscribe();
       unsubscribeBlog();
     };
-  }, [userId, profileId]);
+  }, [userId, profileId, enabled]);
 
   // --- Calendar helpers ---
   const monthStart = startOfMonth(currentMonth);

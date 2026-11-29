@@ -59,17 +59,17 @@ export default function BrandHeader() {
     <nav className="brand-nav sticky top-0 z-50 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand Lockup (Logo Clean de SocialPilot by Santisoft) */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           <Link
             href="/"
-            className="flex items-center hover:opacity-90 transition-opacity py-1"
+            className="flex items-center shrink-0 hover:opacity-90 transition-opacity py-1"
             title="SocialPilot by Santisoft - Inicio"
           >
-            <SocialPilotLogo height={44} width={210} priority />
+            <SocialPilotLogo height={40} width={190} priority />
           </Link>
 
           {/* Ecosystem Switcher Button (Desktop) */}
-          <div className="hidden md:block relative" ref={switcherRef}>
+          <div className="hidden md:block relative shrink-0" ref={switcherRef}>
             <button
               onClick={() => setSwitcherOpen((prev) => !prev)}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900/80 hover:bg-slate-200 dark:hover:bg-slate-850 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium transition-all"

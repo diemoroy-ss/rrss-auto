@@ -14,6 +14,12 @@ import LogoMark from "../../../components/LogoMark";
 import SocialPilotLogo from "../../../components/SocialPilotLogo";
 import { checkUserTrialStatus } from "../../../lib/quota";
 import { getUncontractedModulesList, isGeneralAdmin } from "../../../lib/saas-modules";
+import {
+  PANEL_ROUTES,
+  isAdminPanelPath,
+  isPanelLinkActive,
+} from "../../../lib/panel-routes";
+import ModuleGuard from "../../../components/panel/ModuleGuard";
 
 export default function RrssPanelLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -91,35 +97,95 @@ function PanelLayoutContent({
 }) {
   const pathname = usePathname();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const { activeProfile, contractedModules } = useProfile();
+  const { activeProfile, contractedModules, loadProfiles } = useProfile();
 
   // Close mobile nav when route changes
   useEffect(() => {
     setMobileNavOpen(false);
   }, [pathname]);
 
+  // Verificación silenciosa de vigencia de tokens de Meta y TikTok al entrar al panel
+  useEffect(() => {
+    if (!user || !activeProfile?.id || !contractedModules.marketing) return;
+    const hasMetaOrTt = Boolean(
+      activeProfile.facebookToken_enc ||
+        activeProfile.instagramToken_enc ||
+        activeProfile.tiktokToken_enc
+    );
+    if (!hasMetaOrTt) return;
+
+    const sessionKey = `sp_token_verified_${activeProfile.id}`;
+    if (typeof window !== "undefined" && sessionStorage.getItem(sessionKey)) {
+      return;
+    }
+
+    user.getIdToken().then((idToken: string) => {
+      fetch("/api/social-auth/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ profileId: activeProfile.id }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem(sessionKey, "1");
+          }
+          if (data?.hasExpiredTokens || data?.results?.tiktok?.autoRefreshed) {
+            loadProfiles();
+          }
+        })
+        .catch(() => {});
+    });
+  }, [user?.uid, activeProfile?.id, contractedModules.marketing]);
+
+  const expiredSocialNetworks: string[] = [];
+  if (contractedModules.marketing && activeProfile) {
+    const isMetaConnected = Boolean(activeProfile.facebookToken_enc || activeProfile.instagramToken_enc);
+    const isMetaExpired =
+      isMetaConnected &&
+      Boolean(
+        activeProfile.metaTokenExpired ||
+          (typeof activeProfile.metaTokenExpiresAt === "number" &&
+            activeProfile.metaTokenExpiresAt <= Date.now())
+      );
+    if (isMetaExpired) expiredSocialNetworks.push("Meta (Facebook / Instagram)");
+
+    const isTtConnected = Boolean(activeProfile.tiktokToken_enc);
+    const isTtExpired =
+      isTtConnected &&
+      Boolean(
+        activeProfile.tiktokTokenExpired ||
+          (typeof activeProfile.tiktokTokenExpiresAt === "number" &&
+            activeProfile.tiktokTokenExpiresAt <= Date.now())
+      );
+    if (isTtExpired) expiredSocialNetworks.push("TikTok");
+  }
+
   const adminLinks = [
-    { href: "/automatizacion-rrss/panel/admin", label: "Clientes y Módulos", icon: "👥", exact: true },
-    { href: "/automatizacion-rrss/panel/admin/muestras", label: "Muestras Prospectos", icon: "🎨", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/vendedores", label: "Equipo Vendedores", icon: "💼", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/agenda", label: "Agenda & Demos", icon: "📅", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/pagos", label: "Pagos", icon: "💰", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/planes", label: "Planes", icon: "💳", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/whatsapp", label: "WhatsApp", icon: "💬", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/estrategias", label: "Estrategias", icon: "🚀", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/workflows", label: "Workflows N8N", icon: "⚙️", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/agentes", label: "Agentes", icon: "🤖", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/modelos-ia", label: "Motores de Agentes", icon: "🧠", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/monitoreo", label: "Monitoreo Posts", icon: "📡", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/logs", label: "Logs de Sistema", icon: "📝", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/analitica", label: "Analítica", icon: "📈", exact: false },
-    { href: "/automatizacion-rrss/panel/admin/docs", label: "Documentación", icon: "📚", exact: false },
+    { href: PANEL_ROUTES.admin, label: "Clientes y Módulos", icon: "👥", exact: true },
+    { href: `${PANEL_ROUTES.admin}/muestras`, label: "Muestras Prospectos", icon: "🎨", exact: false },
+    { href: `${PANEL_ROUTES.admin}/vendedores`, label: "Equipo Vendedores", icon: "💼", exact: false },
+    { href: `${PANEL_ROUTES.admin}/agenda`, label: "Agenda & Demos", icon: "📅", exact: false },
+    { href: `${PANEL_ROUTES.admin}/pagos`, label: "Pagos", icon: "💰", exact: false },
+    { href: `${PANEL_ROUTES.admin}/planes`, label: "Planes", icon: "💳", exact: false },
+    { href: `${PANEL_ROUTES.admin}/whatsapp`, label: "WhatsApp", icon: "💬", exact: false },
+    { href: `${PANEL_ROUTES.admin}/estrategias`, label: "Estrategias", icon: "🚀", exact: false },
+    { href: `${PANEL_ROUTES.admin}/workflows`, label: "Workflows N8N", icon: "⚙️", exact: false },
+    { href: `${PANEL_ROUTES.admin}/agentes`, label: "Agentes", icon: "🤖", exact: false },
+    { href: `${PANEL_ROUTES.admin}/modelos-ia`, label: "Motores de Agentes", icon: "🧠", exact: false },
+    { href: `${PANEL_ROUTES.admin}/monitoreo`, label: "Monitoreo Posts", icon: "📡", exact: false },
+    { href: `${PANEL_ROUTES.admin}/logs`, label: "Logs de Sistema", icon: "📝", exact: false },
+    { href: `${PANEL_ROUTES.admin}/analitica`, label: "Analítica", icon: "📈", exact: false },
+    { href: `${PANEL_ROUTES.admin}/docs`, label: "Documentación", icon: "📚", exact: false },
   ];
 
   const activeCommercialModules: Array<{ href: string; label: string; icon: string; exact: boolean }> = [];
   if (contractedModules.qr) {
     activeCommercialModules.push({
-      href: "/automatizacion-rrss/panel/menu-qr",
+      href: PANEL_ROUTES.menuQr,
       label: "Carta QR",
       icon: "🍽️",
       exact: false,
@@ -127,7 +193,7 @@ function PanelLayoutContent({
   }
   if (contractedModules.fideliza) {
     activeCommercialModules.push({
-      href: "/automatizacion-rrss/panel/fidelizacion",
+      href: PANEL_ROUTES.fidelizacion,
       label: "Fideliza",
       icon: "🎁",
       exact: false,
@@ -141,9 +207,9 @@ function PanelLayoutContent({
     {
       title: "PANEL CENTRAL",
       items: [
-        { href: "/automatizacion-rrss/panel", label: "Inicio", icon: "🏠", exact: true },
-        { href: "/automatizacion-rrss/panel/configuracion", label: "Mi Negocio", icon: "🏢", exact: false },
-        { href: "/automatizacion-rrss/panel/catalogo", label: "Productos y Promociones", icon: "🛍️", exact: false },
+        { href: PANEL_ROUTES.home, label: "Inicio", icon: "🏠", exact: true },
+        { href: PANEL_ROUTES.configuracion, label: "Mi Negocio", icon: "🏢", exact: false },
+        { href: PANEL_ROUTES.catalogo, label: "Productos y Promociones", icon: "🛍️", exact: false },
       ],
     },
     ...(contractedModules.marketing
@@ -151,15 +217,15 @@ function PanelLayoutContent({
           {
             title: "MARKETING",
             items: [
-              { href: "/automatizacion-rrss/panel/crear", label: "Crear Publicación", icon: "✍️", exact: false },
-              { href: "/automatizacion-rrss/panel/poc-video", label: "Generar Video / Reels", icon: "🎬", exact: false },
-              { href: "/automatizacion-rrss/panel/estrategia", label: "Estrategia Mensual", icon: "🚀", exact: false },
-              { href: "/automatizacion-rrss/panel/radar", label: "Radar de Nicho", icon: "📡", exact: false },
-              { href: "/automatizacion-rrss/panel/ads", label: "Meta & Google Ads", icon: "🎯", exact: false },
-              { href: "/automatizacion-rrss/panel/biblioteca", label: "Biblioteca Multimedia", icon: "🖼️", exact: false },
-              { href: "/automatizacion-rrss/panel/publicados", label: "Posts Publicados", icon: "✅", exact: true },
-              { href: "/automatizacion-rrss/panel/metricas", label: "Estadísticas", icon: "📊", exact: false },
-              { href: "/automatizacion-rrss/panel/prompts", label: "Estilos Visuales", icon: "✨", exact: false },
+              { href: PANEL_ROUTES.crear, label: "Crear Publicación", icon: "✍️", exact: false },
+              { href: PANEL_ROUTES.pocVideo, label: "Generar Video / Reels", icon: "🎬", exact: false },
+              { href: PANEL_ROUTES.estrategia, label: "Estrategia Mensual", icon: "🚀", exact: false },
+              { href: PANEL_ROUTES.radar, label: "Radar de Nicho", icon: "📡", exact: false },
+              { href: PANEL_ROUTES.ads, label: "Meta & Google Ads", icon: "🎯", exact: false },
+              { href: PANEL_ROUTES.biblioteca, label: "Biblioteca Multimedia", icon: "🖼️", exact: false },
+              { href: PANEL_ROUTES.publicados, label: "Posts Publicados", icon: "✅", exact: true },
+              { href: PANEL_ROUTES.metricas, label: "Estadísticas", icon: "📊", exact: false },
+              { href: PANEL_ROUTES.prompts, label: "Estilos Visuales", icon: "✨", exact: false },
             ],
           },
         ]
@@ -175,22 +241,20 @@ function PanelLayoutContent({
     {
       title: "SUSCRIPCIÓN Y CUENTA",
       items: [
-        { href: "/automatizacion-rrss/panel/planes", label: "Mi Suscripción", icon: "💳", exact: false },
-        { href: "/automatizacion-rrss/panel/mi-perfil", label: "Configuración", icon: "⚙️", exact: false },
+        { href: PANEL_ROUTES.planes, label: "Mi Suscripción", icon: "💳", exact: false },
+        { href: PANEL_ROUTES.miPerfil, label: "Configuración", icon: "⚙️", exact: false },
       ],
     },
   ];
 
   const uncontractedModules = getUncontractedModulesList(contractedModules);
 
-  const isLinkActive = (link: { href: string; exact?: boolean }) => {
-    if (link.exact) return pathname === link.href;
-    return pathname === link.href || pathname.startsWith(link.href + "/");
-  };
+  const isLinkActive = (link: { href: string; exact?: boolean }) =>
+    isPanelLinkActive(pathname || PANEL_ROUTES.home, link.href, Boolean(link.exact));
 
   const allLinks = navSections.flatMap(s => s.items);
 
-  const isAdminRoute = pathname.includes("/automatizacion-rrss/panel/admin");
+  const isAdminRoute = isAdminPanelPath(pathname || "");
   const activeLinks = isAdminRoute ? adminLinks : allLinks;
   const currentLink = activeLinks.find(l => isLinkActive(l));
   const trialStatus = checkUserTrialStatus(userDoc, user?.email);
@@ -202,7 +266,7 @@ function PanelLayoutContent({
         {isAdminRoute ? (
           <aside className="w-60 bg-slate-950 text-white hidden md:flex flex-col border-r border-indigo-900/40 shadow-2xl print:hidden">
             <div className="px-5 py-5 border-b border-indigo-900/40 bg-indigo-950/40">
-              <Link href="/automatizacion-rrss/panel/admin">
+              <Link href={PANEL_ROUTES.admin}>
                 <h2 className="text-base font-black tracking-tight text-white flex items-center gap-2.5">
                   <LogoMark size={32} />
                   <div className="flex flex-col">
@@ -229,7 +293,7 @@ function PanelLayoutContent({
               })}
             </nav>
             <div className="px-3 py-4 border-t border-indigo-900/40 space-y-2 bg-slate-950">
-              <Link href="/automatizacion-rrss/panel" className="flex items-center justify-center gap-2 px-3 py-2.5 bg-indigo-950/60 hover:bg-indigo-900 text-indigo-300 hover:text-white text-[11px] font-bold rounded-xl transition-all border border-indigo-800/40 shadow-sm">
+              <Link href={PANEL_ROUTES.home} className="flex items-center justify-center gap-2 px-3 py-2.5 bg-indigo-950/60 hover:bg-indigo-900 text-indigo-300 hover:text-white text-[11px] font-bold rounded-xl transition-all border border-indigo-800/40 shadow-sm">
                 <span>←</span> Volver a App Cliente
               </Link>
             </div>
@@ -237,7 +301,7 @@ function PanelLayoutContent({
         ) : (
           <aside className="w-64 bg-slate-900 text-white hidden md:flex flex-col border-r border-slate-800 shadow-xl shadow-slate-900/30 print:hidden">
             <div className="px-5 py-5 border-b border-slate-800 bg-slate-950/40">
-              <Link href="/automatizacion-rrss/panel" className="block hover:opacity-95 transition-opacity">
+              <Link href={PANEL_ROUTES.home} className="block hover:opacity-95 transition-opacity">
                 <SocialPilotLogo height={42} width={200} priority />
               </Link>
             </div>
@@ -266,7 +330,7 @@ function PanelLayoutContent({
                   {uncontractedModules.map((mod) => (
                     <Link
                       key={mod.id}
-                      href="/automatizacion-rrss/panel/planes"
+                      href={`${PANEL_ROUTES.planes}?modulo=${mod.id}`}
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-all text-xs font-semibold"
                     >
                       <span className="truncate">{mod.shortName}</span>
@@ -280,9 +344,9 @@ function PanelLayoutContent({
               {isAdminUser && (
                 <div className="pt-2 border-t border-slate-800 space-y-1.5">
                   <Link
-                    href="/automatizacion-rrss/panel/laboratorio"
+                    href={PANEL_ROUTES.laboratorio}
                     className={`flex items-center justify-between px-3 py-2.5 rounded-xl transition-all font-bold text-xs border ${
-                      pathname === "/automatizacion-rrss/panel/laboratorio"
+                      isPanelLinkActive(pathname || "", PANEL_ROUTES.laboratorio, true)
                         ? "bg-purple-900/60 text-white border-purple-500 shadow-md shadow-purple-950/40"
                         : "bg-purple-950/40 text-purple-300 hover:bg-purple-900/50 hover:text-white border-purple-800/40"
                     }`}
@@ -299,7 +363,7 @@ function PanelLayoutContent({
                     </span>
                   </Link>
 
-                  <Link href="/automatizacion-rrss/panel/admin"
+                  <Link href={PANEL_ROUTES.admin}
                     className="flex items-center justify-between px-3 py-2.5 rounded-xl transition-all font-bold text-xs bg-indigo-950/50 text-indigo-400 hover:bg-indigo-900/50 hover:text-white border border-indigo-800/30"
                   >
                     <div className="flex items-center gap-2">
@@ -334,11 +398,11 @@ function PanelLayoutContent({
                 <span className="text-xl">🔒</span>
                 <div>
                   <span className="font-black text-sm block sm:inline">Tu período de prueba de 7 días ha finalizado.</span>{" "}
-                  <span className="text-rose-100 font-normal">Tus redes sociales y configuración siguen registradas intactas. Pasa a un plan pagado para continuar creando y publicando contenido.</span>
+                  <span className="text-rose-100 font-normal">Tu negocio y configuración siguen guardados intactos. Pasa a un plan pagado para mantener tus módulos activos.</span>
                 </div>
               </div>
               <Link
-                href="/automatizacion-rrss/panel/planes"
+                href={PANEL_ROUTES.planes}
                 className="bg-white text-rose-700 hover:bg-rose-50 px-4 py-1.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all shrink-0 shadow-md hover:scale-105"
               >
                 Activar Plan ➔
@@ -347,15 +411,32 @@ function PanelLayoutContent({
           )}
 
           {trialStatus.isTrial && !trialStatus.isExpired && (
-            <div className="bg-slate-900 border-b border-orange-500/30 text-slate-200 px-4 py-2 text-xs font-medium flex flex-col sm:flex-row items-center justify-between gap-2 z-[70] relative">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <div
+              className={`border-b px-4 py-2 text-xs font-medium flex flex-col sm:flex-row items-center justify-between gap-2 z-[70] relative ${
+                trialStatus.daysRemaining <= 2
+                  ? "bg-amber-950 border-amber-500/50 text-amber-100"
+                  : "bg-slate-900 border-orange-500/30 text-slate-200"
+              }`}
+            >
+              <div className="flex items-center gap-2 text-center sm:text-left">
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    trialStatus.daysRemaining <= 2 ? "bg-amber-400 animate-pulse" : "bg-emerald-400"
+                  }`}
+                />
                 <span>
-                  <strong>Prueba Gratuita SocialPilot:</strong> Te quedan <strong>{trialStatus.daysRemaining} {trialStatus.daysRemaining === 1 ? 'día' : 'días'}</strong> de acceso. Tus redes sociales están conectadas.
+                  <strong>Prueba SocialPilot:</strong> Te quedan{" "}
+                  <strong>
+                    {trialStatus.daysRemaining} {trialStatus.daysRemaining === 1 ? "día" : "días"}
+                  </strong>
+                  . Activa antes del cierre para congelar el precio de lanzamiento (-$10.000/mes) y conservar todo tu catálogo y piezas.
                 </span>
               </div>
-              <Link href="/automatizacion-rrss/panel/planes" className="text-orange-400 font-bold hover:underline text-xs flex items-center gap-1">
-                Asegurar Plan con Setup Gratis ➔
+              <Link
+                href={PANEL_ROUTES.planes}
+                className="text-orange-400 font-bold hover:underline text-xs flex items-center gap-1 shrink-0"
+              >
+                Congelar Precio Lanzamiento ➔
               </Link>
             </div>
           )}
@@ -376,7 +457,7 @@ function PanelLayoutContent({
             <div className={`text-white border-b flex items-center justify-between px-4 py-3 shadow-lg ${isAdminRoute ? 'bg-slate-950 border-indigo-900/40' : 'bg-slate-900 border-slate-800'}`}>
               {/* Logo + current page — flex-1 with overflow hidden so it never pushes right side */}
               <Link
-                href={isAdminRoute ? "/automatizacion-rrss/panel/admin" : "/automatizacion-rrss/panel"}
+                href={isAdminRoute ? PANEL_ROUTES.admin : PANEL_ROUTES.home}
                 className="flex items-center gap-2 flex-1 min-w-0 overflow-hidden mr-2"
               >
                 <SocialPilotLogo height={28} width={122} />
@@ -464,7 +545,7 @@ function PanelLayoutContent({
                   {!isAdminRoute && isAdminUser && (
                     <div className="flex flex-col gap-2 mt-1">
                       <Link
-                        href="/automatizacion-rrss/panel/laboratorio"
+                        href={PANEL_ROUTES.laboratorio}
                         className="flex items-center justify-between px-4 py-3 rounded-xl font-bold text-sm bg-purple-950/80 text-purple-300 border border-purple-800/40"
                       >
                         <div className="flex items-center gap-2">
@@ -476,7 +557,7 @@ function PanelLayoutContent({
                         </span>
                       </Link>
                       <Link
-                        href="/automatizacion-rrss/panel/admin"
+                        href={PANEL_ROUTES.admin}
                         className="flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm bg-indigo-950/80 text-indigo-300 border border-indigo-800/40"
                       >
                         <span className="text-lg">👑</span>
@@ -487,7 +568,7 @@ function PanelLayoutContent({
 
                   {isAdminRoute && (
                     <Link
-                      href="/automatizacion-rrss/panel"
+                      href={PANEL_ROUTES.home}
                       className="flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-slate-400 hover:text-white hover:bg-white/5 border-t border-slate-800 mt-1 pt-3"
                     >
                       <span>←</span>
@@ -515,7 +596,29 @@ function PanelLayoutContent({
 
           {/* Page content */}
           <div className={`p-4 sm:p-6 md:p-12 pt-6 md:pt-24 mx-auto print:p-0 print:m-0 print:max-w-none ${isAdminRoute ? 'w-full max-w-none' : 'max-w-[1400px]'}`}>
-            {children}
+            {!isAdminRoute && expiredSocialNetworks.length > 0 && (
+              <div className="mb-6 rounded-2xl border-2 border-rose-300 bg-rose-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                <div className="flex items-start gap-3">
+                  <span className="text-xl">⚠️</span>
+                  <div>
+                    <p className="text-xs sm:text-sm font-black text-rose-900">
+                      Tu conexión con {expiredSocialNetworks.join(" y ")} ha expirado
+                    </p>
+                    <p className="text-xs text-rose-700 mt-0.5">
+                      Vuelve a conectar tu cuenta para que las publicaciones automáticas sigan funcionando sin interrupciones.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href={`${PANEL_ROUTES.configuracion}?tab=conexiones`}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors shrink-0"
+                >
+                  <span>🔄 Reconectar ahora</span>
+                  <span>→</span>
+                </Link>
+              </div>
+            )}
+            <ModuleGuard isAdminUser={isAdminUser}>{children}</ModuleGuard>
           </div>
         </main>
 

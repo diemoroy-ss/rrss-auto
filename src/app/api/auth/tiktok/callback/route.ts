@@ -61,6 +61,8 @@ export async function GET(req: Request) {
 
         const accessToken = tokenData.access_token;
         const expiresIn = tokenData.expires_in;
+        const refreshToken = tokenData.refresh_token;
+        const refreshExpiresIn = tokenData.refresh_expires_in;
 
         // 2. Obtener Perfil de TikTok (para sacar el username/display_name)
         let username = "Usuario de TikTok";
@@ -111,7 +113,9 @@ export async function GET(req: Request) {
         // --------------------------------
 
         const encToken = encrypt(accessToken);
+        const encRefresh = refreshToken ? encrypt(refreshToken) : null;
         const tiktokTokenExpiresAt = expiresIn ? Date.now() + expiresIn * 1000 : null;
+        const tiktokRefreshExpiresAt = refreshExpiresIn ? Date.now() + refreshExpiresIn * 1000 : null;
 
         profiles[index] = {
             ...profiles[index],
@@ -119,7 +123,14 @@ export async function GET(req: Request) {
             iv_tt: encToken.iv,
             tag_tt: encToken.authTag,
             tiktokUsername: username,
-            ...(tiktokTokenExpiresAt ? { tiktokTokenExpiresAt } : {})
+            tiktokTokenExpired: false,
+            ...(tiktokTokenExpiresAt ? { tiktokTokenExpiresAt } : {}),
+            ...(encRefresh ? {
+                tiktokRefreshToken_enc: encRefresh.encryptedData,
+                iv_tt_refresh: encRefresh.iv,
+                tag_tt_refresh: encRefresh.authTag,
+            } : {}),
+            ...(tiktokRefreshExpiresAt ? { tiktokRefreshExpiresAt } : {}),
         };
 
         await userDocRef.update({ profiles });

@@ -5,6 +5,17 @@ import { auth, db } from "../../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import SantisoftLogo from "../../components/SantisoftLogo";
+import LocalModuleOnboarding from "../../components/onboarding/LocalModuleOnboarding";
+import {
+  resolveInitialModulesFromParams,
+  getOnboardingTrack,
+} from "../../lib/module-onboarding";
+import {
+  ContractedModules,
+  getPrimaryModuleRoute,
+  resolveContractedModules,
+} from "../../lib/saas-modules";
+import { PANEL_ROUTES } from "../../lib/panel-routes";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -565,10 +576,16 @@ function OnboardingContent() {
   const searchParams = useSearchParams();
   const plan = searchParams.get("plan") || "free";
   const billing = searchParams.get("billing") || "mensual";
+  const moduleParam = searchParams.get("module") || "";
 
   const [step, setStep] = useState(0);
   const [user, setUser] = useState<any>(null);
   const [userName, setUserName] = useState("");
+  const [initialCompany, setInitialCompany] = useState("");
+  const [initialPhone, setInitialPhone] = useState("");
+  const [resolvedModules, setResolvedModules] = useState<ContractedModules>(() =>
+    resolveInitialModulesFromParams({ moduleParam, planParam: plan })
+  );
   const [authChecked, setAuthChecked] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
 
@@ -598,11 +615,19 @@ function OnboardingContent() {
         const userDoc = await getDoc(doc(db, "users", u.uid));
         if (userDoc.exists()) {
           const d = userDoc.data();
+          const hasExplicitQuery = Boolean(moduleParam || (plan && plan !== "free"));
+          const userModules = hasExplicitQuery
+            ? resolveInitialModulesFromParams({ moduleParam, planParam: plan })
+            : resolveContractedModules(d, d.profiles?.[0]);
+          setResolvedModules(userModules);
+          setInitialCompany(d.company || "");
+          setInitialPhone(d.phone || "");
+
           if (d.onboardingCompleted) {
             if (plan && plan !== "free") {
               router.push(`/confirmar-plan?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billing)}`);
             } else {
-              router.push("/automatizacion-rrss/panel");
+              router.push(getPrimaryModuleRoute(userModules));
             }
             return;
           }
@@ -617,7 +642,7 @@ function OnboardingContent() {
       setAuthChecked(true);
     });
     return () => unsub();
-  }, [router, plan, billing]);
+  }, [router, plan, billing, moduleParam]);
 
   // ── Loading step animation + save trigger
   useEffect(() => {
@@ -744,13 +769,13 @@ function OnboardingContent() {
 
       // ── Final redirect
       if (!plan || plan === "free") {
-        router.push("/automatizacion-rrss/panel");
+        router.push(getPrimaryModuleRoute(resolvedModules));
       } else {
         router.push(`/confirmar-plan?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billing)}`);
       }
     } catch (err) {
       console.error("[Onboarding] Save error:", err);
-      router.push("/automatizacion-rrss/panel");
+      router.push(PANEL_ROUTES.home);
     }
   };
 
@@ -783,6 +808,22 @@ function OnboardingContent() {
       <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
         <div className="w-10 h-10 border-4 border-[#FF6B00] border-t-transparent rounded-full animate-spin" />
       </div>
+    );
+  }
+
+  const onboardingTrack = getOnboardingTrack(resolvedModules);
+  if (onboardingTrack !== "marketing") {
+    return (
+      <LocalModuleOnboarding
+        user={user}
+        userName={userName}
+        initialCompany={initialCompany}
+        initialPhone={initialPhone}
+        contractedModules={resolvedModules}
+        track={onboardingTrack}
+        plan={plan}
+        billing={billing}
+      />
     );
   }
 

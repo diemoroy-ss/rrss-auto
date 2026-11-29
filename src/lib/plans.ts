@@ -1,4 +1,16 @@
-export type PlanId = 'esencial' | 'crecimiento' | 'piloto_automatico' | 'free';
+import type { ContractedModules } from './saas-modules';
+
+export type PlanId =
+  | 'free'
+  | 'carta_qr'
+  | 'fideliza'
+  | 'qr_fideliza'
+  | 'esencial'
+  | 'crecimiento'
+  | 'escala'
+  | 'piloto_automatico';
+
+export type PlanCategory = 'trial' | 'local' | 'marketing' | 'vip';
 
 export interface PlanFeatures {
   blogSeo: boolean;
@@ -7,19 +19,47 @@ export interface PlanFeatures {
   vipSupport: boolean;
 }
 
-export type SupportedPlatform = 'instagram' | 'facebook' | 'linkedin' | 'tiktok';
+export type SupportedPlatform =
+  | 'instagram'
+  | 'facebook'
+  | 'linkedin'
+  | 'tiktok'
+  | 'googleBusiness'
+  | 'youtube'
+  | 'x';
+
+export const ALL_SUPPORTED_PLATFORMS: readonly SupportedPlatform[] = [
+  'instagram',
+  'facebook',
+  'tiktok',
+  'linkedin',
+  'googleBusiness',
+  'youtube',
+  'x',
+];
 
 export interface PlanConfig {
   id: PlanId;
   name: string;
   badge: string;
+  category: PlanCategory;
+  /** Precio vigente en CLP (con descuento de lanzamiento si aplica) */
   priceClp: number;
   priceFormatted: string;
+  /** Precio oficial de lista en CLP (para mostrar tachado durante lanzamiento) */
+  listPriceClp?: number;
   priceNormalFormatted?: string;
+  /** Etiqueta de promoción de lanzamiento */
+  launchPromoLabel?: string;
+  /** Cantidad máxima de redes sociales conectadas simultáneamente */
+  maxConnectedNetworks: number;
+  /** Piezas/posteos mensuales (1 pieza publicada = 1 posteo, sin multiplicar por redes) */
   maxPostsPerMonth: number;
   maxReelsScripts: number;
   maxAiImagesPerMonth: number;
+  maxBusinesses: number;
   allowedPlatforms: SupportedPlatform[];
+  includedModules: ContractedModules;
   features: PlanFeatures;
   description: string;
 }
@@ -28,83 +68,217 @@ export const PLAN_CONFIGS: Record<PlanId, PlanConfig> = {
   free: {
     id: 'free',
     name: 'Prueba Gratuita',
-    badge: 'Demo',
+    badge: 'Demo 7 Días',
+    category: 'trial',
     priceClp: 0,
     priceFormatted: '$0 CLP',
+    maxConnectedNetworks: 2,
     maxPostsPerMonth: 5,
-    maxReelsScripts: 0,
+    maxReelsScripts: 2,
     maxAiImagesPerMonth: 5,
-    allowedPlatforms: ['instagram', 'facebook'],
+    maxBusinesses: 1,
+    allowedPlatforms: ['instagram', 'facebook', 'tiktok', 'linkedin'],
+    includedModules: { marketing: true, qr: false, fideliza: false },
     features: {
       blogSeo: false,
       competitorSpy: false,
       adsGenerator: false,
       vipSupport: false,
     },
-    description: 'Prueba de 7 días para conocer la plataforma.',
+    description: 'Prueba de 7 días sin tarjeta para conocer la plataforma.',
+  },
+  carta_qr: {
+    id: 'carta_qr',
+    name: 'Plan Carta Digital QR',
+    badge: 'Módulo Independiente · Gastronomía',
+    category: 'local',
+    priceClp: 14990,
+    priceFormatted: '$14.990 IVA incl./mes',
+    maxConnectedNetworks: 0,
+    maxPostsPerMonth: 0,
+    maxReelsScripts: 0,
+    maxAiImagesPerMonth: 0,
+    maxBusinesses: 1,
+    allowedPlatforms: [],
+    includedModules: { marketing: false, qr: true, fideliza: false },
+    features: {
+      blogSeo: false,
+      competitorSpy: false,
+      adsGenerator: false,
+      vipSupport: false,
+    },
+    description:
+      'Carta digital interactiva con catálogo, fotos, precios, disponibilidad, atributos editables y QR imprimible.',
+  },
+  fideliza: {
+    id: 'fideliza',
+    name: 'Plan SocialPilot Fideliza',
+    badge: 'Módulo Independiente · Club VIP',
+    category: 'local',
+    priceClp: 19990,
+    priceFormatted: '$19.990 IVA incl./mes',
+    maxConnectedNetworks: 0,
+    maxPostsPerMonth: 0,
+    maxReelsScripts: 0,
+    maxAiImagesPerMonth: 0,
+    maxBusinesses: 1,
+    allowedPlatforms: [],
+    includedModules: { marketing: false, qr: false, fideliza: true },
+    features: {
+      blogSeo: false,
+      competitorSpy: false,
+      adsGenerator: false,
+      vipSupport: false,
+    },
+    description:
+      'Club de sellos y puntos sin descargar apps, recompensas desde tu catálogo y Terminal de Caja con PIN antifraude.',
+  },
+  qr_fideliza: {
+    id: 'qr_fideliza',
+    name: 'Combo Local (Carta QR + Fideliza)',
+    badge: 'Pack Salón & Retención',
+    category: 'local',
+    priceClp: 29990,
+    priceFormatted: '$29.990 IVA incl./mes',
+    listPriceClp: 34980,
+    priceNormalFormatted: '$34.980/mes',
+    launchPromoLabel: 'Ahorro Combo Local',
+    maxConnectedNetworks: 0,
+    maxPostsPerMonth: 0,
+    maxReelsScripts: 0,
+    maxAiImagesPerMonth: 0,
+    maxBusinesses: 1,
+    allowedPlatforms: [],
+    includedModules: { marketing: false, qr: true, fideliza: true },
+    features: {
+      blogSeo: false,
+      competitorSpy: false,
+      adsGenerator: false,
+      vipSupport: false,
+    },
+    description:
+      'Carta Digital QR + Club de Fidelización conectados sobre un solo catálogo central sin duplicar productos.',
   },
   esencial: {
     id: 'esencial',
-    name: 'Plan PyME Esencial',
-    badge: 'Presencia Activa',
-    priceClp: 59990,
-    priceFormatted: '$59.990 IVA incl./mes',
-    priceNormalFormatted: '$89.990/mes',
-    maxPostsPerMonth: 15,
-    maxReelsScripts: 8,
+    name: 'Marketing Esencial',
+    badge: '2 Redes · 12 Posteos/mes',
+    category: 'marketing',
+    priceClp: 49990,
+    priceFormatted: '$49.990 IVA incl./mes',
+    listPriceClp: 59990,
+    priceNormalFormatted: '$59.990/mes',
+    launchPromoLabel: 'Precio Lanzamiento (-$10.000/mes)',
+    maxConnectedNetworks: 2,
+    maxPostsPerMonth: 12,
+    maxReelsScripts: 4,
     maxAiImagesPerMonth: 15,
-    allowedPlatforms: ['instagram', 'facebook'],
+    maxBusinesses: 1,
+    allowedPlatforms: ['instagram', 'facebook', 'tiktok', 'linkedin'],
+    includedModules: { marketing: true, qr: false, fideliza: false },
     features: {
       blogSeo: false,
       competitorSpy: false,
       adsGenerator: false,
       vipSupport: false,
     },
-    description: 'Para negocios y profesionales que necesitan redes activas, confiables y sin bloqueos.',
+    description:
+      'Ideal para negocios locales y profesionales: hasta 2 redes a elección y 12 publicaciones mensuales (3 por semana).',
   },
   crecimiento: {
     id: 'crecimiento',
-    name: 'Plan PyME Crecimiento',
-    badge: 'Máquina de Ventas (Más Elegido)',
-    priceClp: 99990,
-    priceFormatted: '$99.990 IVA incl./mes',
-    priceNormalFormatted: '$149.990/mes',
+    name: 'Marketing Crecimiento',
+    badge: 'Más Elegido · 4 Redes · 30 Posteos/mes',
+    category: 'marketing',
+    priceClp: 89990,
+    priceFormatted: '$89.990 IVA incl./mes',
+    listPriceClp: 99990,
+    priceNormalFormatted: '$99.990/mes',
+    launchPromoLabel: 'Precio Lanzamiento (-$10.000/mes)',
+    maxConnectedNetworks: 4,
     maxPostsPerMonth: 30,
-    maxReelsScripts: 30,
-    maxAiImagesPerMonth: 40,
-    allowedPlatforms: ['instagram', 'facebook', 'linkedin', 'tiktok'],
+    maxReelsScripts: 15,
+    maxAiImagesPerMonth: 45,
+    maxBusinesses: 1,
+    allowedPlatforms: ['instagram', 'facebook', 'tiktok', 'linkedin'],
+    includedModules: { marketing: true, qr: true, fideliza: true },
     features: {
-      blogSeo: true,
+      blogSeo: false,
       competitorSpy: true,
       adsGenerator: true,
       vipSupport: false,
     },
-    description: 'Para PyMEs establecidas que buscan captar clientes todos los días y superar a su competencia.',
+    description:
+      'Presencia diaria (30 posteos/mes) en hasta 4 redes, Radar de Nicho, Ads y Carta QR + Fideliza incluidos.',
   },
-  piloto_automatico: {
-    id: 'piloto_automatico',
-    name: 'Plan Piloto Automático',
-    badge: 'Done-With-You VIP',
-    priceClp: 249990,
-    priceFormatted: '$249.990 IVA incl./mes',
-    priceNormalFormatted: '$390.000/mes',
+  escala: {
+    id: 'escala',
+    name: 'Marketing Escala',
+    badge: 'Todas las Redes · 60 Posteos/mes',
+    category: 'marketing',
+    priceClp: 149990,
+    priceFormatted: '$149.990 IVA incl./mes',
+    listPriceClp: 159990,
+    priceNormalFormatted: '$159.990/mes',
+    launchPromoLabel: 'Precio Lanzamiento (-$10.000/mes)',
+    maxConnectedNetworks: 7,
     maxPostsPerMonth: 60,
-    maxReelsScripts: 60,
-    maxAiImagesPerMonth: 120,
-    allowedPlatforms: ['instagram', 'facebook', 'linkedin', 'tiktok'],
+    maxReelsScripts: 30,
+    maxAiImagesPerMonth: 100,
+    maxBusinesses: 2,
+    allowedPlatforms: [...ALL_SUPPORTED_PLATFORMS],
+    includedModules: { marketing: true, qr: true, fideliza: true },
     features: {
       blogSeo: true,
       competitorSpy: true,
       adsGenerator: true,
       vipSupport: true,
     },
-    description: 'Acompañamiento VIP integral con soporte prioritario 1-a-1 por WhatsApp.',
+    description:
+      'Para marcas de alto ritmo y multi-sucursal: hasta 2 negocios, 60 posteos/mes, todas las redes, Blog SEO, Carta QR y Fideliza.',
+  },
+  piloto_automatico: {
+    id: 'piloto_automatico',
+    name: 'Piloto Automático VIP',
+    badge: 'Done-With-You · Acompañamiento Ejecutivo',
+    category: 'vip',
+    priceClp: 249990,
+    priceFormatted: '$249.990 IVA incl./mes',
+    listPriceClp: 349990,
+    priceNormalFormatted: '$349.990/mes',
+    maxConnectedNetworks: 7,
+    maxPostsPerMonth: 60,
+    maxReelsScripts: 60,
+    maxAiImagesPerMonth: 120,
+    maxBusinesses: 3,
+    allowedPlatforms: [...ALL_SUPPORTED_PLATFORMS],
+    includedModules: { marketing: true, qr: true, fideliza: true },
+    features: {
+      blogSeo: true,
+      competitorSpy: true,
+      adsGenerator: true,
+      vipSupport: true,
+    },
+    description:
+      'Ecosistema completo más 2 sesiones ejecutivas mensuales por Zoom y acompañamiento VIP 1-a-1 por WhatsApp.',
   },
 };
 
+export const LOCAL_PLANS_ORDER: readonly PlanId[] = [
+  'carta_qr',
+  'fideliza',
+  'qr_fideliza',
+];
+
+export const MARKETING_PLANS_ORDER: readonly PlanId[] = [
+  'esencial',
+  'crecimiento',
+  'escala',
+];
+
 /**
- * Normaliza cualquier identificador de plan (incluyendo nombres legacy de Firestore)
- * a uno de los 3 planes oficiales o fallback seguro a 'esencial' o 'free'.
+ * Normaliza cualquier identificador de plan (incluyendo nombres legacy de Firestore y landings)
+ * a uno de los PlanId oficiales.
  */
 export function normalizePlanId(plan?: string | null): PlanId {
   if (!plan) return 'esencial';
@@ -113,15 +287,62 @@ export function normalizePlanId(plan?: string | null): PlanId {
   if (clean === 'free' || clean === 'demo' || clean === 'prueba') {
     return 'free';
   }
-  if (clean === 'esencial' || clean === 'starter') {
+  if (
+    clean === 'carta_qr' ||
+    clean === 'menu_qr' ||
+    clean === 'only_qr' ||
+    clean === 'carta_digital' ||
+    clean === 'qr'
+  ) {
+    return 'carta_qr';
+  }
+  if (
+    clean === 'fideliza' ||
+    clean === 'only_fideliza' ||
+    clean === 'fidelizacion' ||
+    clean === 'club_vip'
+  ) {
+    return 'fideliza';
+  }
+  if (
+    clean === 'qr_fideliza' ||
+    clean === 'combo_local' ||
+    clean === 'local_combo' ||
+    clean === 'carta_fideliza'
+  ) {
+    return 'qr_fideliza';
+  }
+  if (
+    clean === 'esencial' ||
+    clean === 'presencia' ||
+    clean === 'starter' ||
+    clean === 'only_marketing' ||
+    clean === 'marketing_esencial'
+  ) {
     return 'esencial';
   }
-  if (clean === 'crecimiento' || clean === 'growth' || clean === 'pro' || clean === 'elite') {
+  if (
+    clean === 'crecimiento' ||
+    clean === 'growth' ||
+    clean === 'pro' ||
+    clean === 'elite' ||
+    clean === 'marketing_crecimiento' ||
+    clean === 'full_ecosystem'
+  ) {
     return 'crecimiento';
+  }
+  if (
+    clean === 'escala' ||
+    clean === 'scale' ||
+    clean === 'marketing_escala' ||
+    clean === 'multicanal'
+  ) {
+    return 'escala';
   }
   if (
     clean === 'piloto_automatico' ||
     clean === 'business' ||
+    clean === 'dwu' ||
     clean === 'agency' ||
     clean === 'enterprise' ||
     clean === 'unlimited'
@@ -141,12 +362,40 @@ export function getPlanConfig(plan?: string | null): PlanConfig {
 }
 
 /**
+ * Retorna los módulos SaaS incluidos por defecto al contratar un plan.
+ */
+export function getModulesForPlan(plan?: string | null): ContractedModules {
+  const config = getPlanConfig(plan);
+  return { ...config.includedModules };
+}
+
+/**
+ * Retorna la cantidad máxima de redes sociales conectables según el plan.
+ */
+export function getMaxConnectedNetworks(plan?: string | null): number {
+  return getPlanConfig(plan).maxConnectedNetworks;
+}
+
+/**
+ * Evalúa si el usuario aún puede conectar una red social adicional dentro del tope de su plan.
+ */
+export function canConnectMoreNetworks(
+  currentConnectedCount: number,
+  plan?: string | null,
+  isAdmin: boolean = false
+): boolean {
+  if (isAdmin) return true;
+  const max = getMaxConnectedNetworks(plan);
+  return currentConnectedCount < max;
+}
+
+/**
  * Verifica si una red social específica está permitida en el plan.
  */
 export function isPlatformAllowed(plan: string | null | undefined, platform: string): boolean {
   const config = getPlanConfig(plan);
-  const normalizedPlatform = platform.toLowerCase().trim() as SupportedPlatform;
-  return config.allowedPlatforms.includes(normalizedPlatform);
+  const normalizedPlatform = platform.toLowerCase().trim();
+  return config.allowedPlatforms.some((p) => p.toLowerCase() === normalizedPlatform);
 }
 
 /**

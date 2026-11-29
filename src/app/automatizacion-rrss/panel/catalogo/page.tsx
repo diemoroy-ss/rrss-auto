@@ -5,6 +5,9 @@ import { auth } from '../../../../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { useProfile } from '../../../../contexts/ProfileContext';
 import type { CatalogoItem } from '../../../../contexts/ProfileContext';
+import type { GastroAttribute } from '../../../../lib/catalog-gastro';
+import { PANEL_ROUTES } from '../../../../lib/panel-routes';
+import GastroAttributesEditor from '../../../../components/panel/GastroAttributesEditor';
 import Link from 'next/link';
 
 const EMPTY_FORM: Omit<CatalogoItem, 'id' | 'createdAt' | 'active'> = {
@@ -23,6 +26,8 @@ const EMPTY_FORM: Omit<CatalogoItem, 'id' | 'createdAt' | 'active'> = {
   fontStyle: 'script_handwritten',
   linkedProductIds: [],
   promoImageMode: 'both',
+  available: true,
+  gastroAttributes: [],
 };
 
 export default function CatalogoPage() {
@@ -155,6 +160,8 @@ export default function CatalogoPage() {
       includePriceInCopy: true,
       linkedProductIds: [],
       promoImageMode: 'both',
+      available: true,
+      gastroAttributes: [],
     });
     setLinkedSearch('');
     setImageFile(null);
@@ -181,6 +188,8 @@ export default function CatalogoPage() {
       fontStyle: item.fontStyle || 'script_handwritten',
       linkedProductIds: item.linkedProductIds || [],
       promoImageMode: item.promoImageMode || 'both',
+      available: item.available !== false,
+      gastroAttributes: item.gastroAttributes || [],
     });
     setLinkedSearch('');
     setImageFile(null);
@@ -554,10 +563,16 @@ export default function CatalogoPage() {
                         </span>
                       )}
                     </div>
-                    {item.keepOriginalPhoto !== false && item.imageUrl && (
-                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-600 text-white shadow-xs flex items-center gap-1">
-                        <span>📸</span> Foto Real
+                    {item.available === false ? (
+                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-600 text-white shadow-xs">
+                        Agotado
                       </span>
+                    ) : (
+                      contractedModules.marketing && item.keepOriginalPhoto !== false && item.imageUrl && (
+                        <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-600 text-white shadow-xs flex items-center gap-1">
+                          <span>📸</span> Foto Real
+                        </span>
+                      )
                     )}
                   </div>
                   <div className="p-5">
@@ -580,18 +595,41 @@ export default function CatalogoPage() {
                       </div>
                     </div>
                     <p className="text-slate-500 text-xs font-medium line-clamp-2 mb-3">{item.description}</p>
-                    {item.includePriceInCopy && (item.price || item.offerPrice) && (
+                    {Array.isArray(item.gastroAttributes) && item.gastroAttributes.length > 0 && (
+                      <div className="mb-3 flex flex-wrap gap-1">
+                        {item.gastroAttributes.map((attr) => (
+                          <span
+                            key={attr.id}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-[10px] font-bold text-amber-900"
+                          >
+                            {attr.icon && <span>{attr.icon}</span>}
+                            <span>{attr.label}</span>
+                            {attr.value && <span className="opacity-75">: {attr.value}</span>}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {contractedModules.marketing && item.includePriceInCopy && (item.price || item.offerPrice) && (
                       <div className="mb-3 flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg">
                         <span>🏷️</span> Precio activo para copys de agentes
                       </div>
                     )}
                     <div className="flex items-center gap-2">
-                      <Link
-                        href={`/automatizacion-rrss/panel/crear?catalogoId=${item.id}&catalogoName=${encodeURIComponent(item.name)}`}
-                        className="flex-1 text-center px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black text-xs rounded-xl transition-all"
-                      >
-                        Crear post
-                      </Link>
+                      {contractedModules.marketing ? (
+                        <Link
+                          href={`${PANEL_ROUTES.crear}?catalogoId=${item.id}&catalogoName=${encodeURIComponent(item.name)}`}
+                          className="flex-1 text-center px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black text-xs rounded-xl transition-all"
+                        >
+                          Crear post
+                        </Link>
+                      ) : (
+                        <button
+                          onClick={() => openEdit(item)}
+                          className="flex-1 text-center px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs rounded-xl transition-all cursor-pointer"
+                        >
+                          Editar ítem
+                        </button>
+                      )}
                       <button onClick={() => openEdit(item)} className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-black text-xs rounded-xl transition-all cursor-pointer">
                         ✏️
                       </button>
@@ -1008,7 +1046,8 @@ export default function CatalogoPage() {
                     </>
                   )}
 
-                  {/* Preferencia de Imagen con Texto vs Sin Texto para esta Promoción */}
+                  {/* Preferencia de Imagen con Texto vs Sin Texto para esta Promoción (solo con Marketing activo) */}
+                  {contractedModules.marketing && (
                   <div className="pt-3 border-t border-rose-200/60">
                     <label className="block text-xs font-black text-slate-800 uppercase tracking-wider mb-2">
                       🎨 ¿Cómo deseas las imágenes de esta promoción?
@@ -1060,6 +1099,7 @@ export default function CatalogoPage() {
                       </button>
                     </div>
                   </div>
+                  )}
                 </div>
               ) : (
                 /* Categorías para Productos y Servicios normales */
@@ -1133,7 +1173,22 @@ export default function CatalogoPage() {
                 <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
               </div>
 
-              {/* Opción de Foto Real Intocable vs Generación de Estudio */}
+              {/* Campos Gastronómicos Editables y Disponibilidad (Carta QR) */}
+              {contractedModules.qr && (
+                <GastroAttributesEditor
+                  available={form.available !== false}
+                  onAvailableChange={(next) => setForm({ ...form, available: next })}
+                  attributes={form.gastroAttributes || []}
+                  onAttributesChange={(next) => setForm({ ...form, gastroAttributes: next })}
+                  businessPresets={activeProfile?.customGastroAttributes}
+                  onUpdateBusinessPresets={async (nextPresets: GastroAttribute[]) => {
+                    await updateActiveProfile({ customGastroAttributes: nextPresets });
+                  }}
+                />
+              )}
+
+              {/* Opción de Foto Real Intocable vs Generación de Estudio (solo cuando Marketing está activo) */}
+              {contractedModules.marketing && (
               <div className="mb-5 p-4 rounded-2xl border-2 border-indigo-100 bg-indigo-50/40 space-y-3">
                 <div className="flex items-start gap-3">
                   <input
@@ -1171,6 +1226,7 @@ export default function CatalogoPage() {
                   </div>
                 )}
               </div>
+              )}
 
               <div className="flex gap-3 mt-6">
                 <button

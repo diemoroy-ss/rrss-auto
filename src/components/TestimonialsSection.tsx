@@ -45,7 +45,88 @@ const TESTIMONIALS_DATA: Testimonial[] = [
   },
 ];
 
-export default function TestimonialsSection() {
+interface TestimonialsSectionProps {
+  theme?: "coral" | "legacy";
+}
+
+export default function TestimonialsSection({ theme = "legacy" }: TestimonialsSectionProps) {
+  if (theme === "coral") {
+    return (
+      <section id="clientes" className="border-b border-[#DFDAD0] bg-[#F6F4EF] py-20 lg:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="max-w-2xl">
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E04F26]">
+              Negocios reales en Chile
+            </div>
+            <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
+              Resultados concretos en comercios como el tuyo.
+            </h2>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {TESTIMONIALS_DATA.map((t) => (
+              <div
+                key={t.id}
+                className="flex flex-col justify-between rounded-2xl border border-[#DFDAD0] bg-white p-6 sm:p-7"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <span
+                      className="text-4xl leading-none text-[#E04F26] select-none"
+                      style={{ fontFamily: "var(--font-instrument-serif), Georgia, serif" }}
+                      aria-hidden="true"
+                    >
+                      “
+                    </span>
+                    {t.metric && (
+                      <span className="rounded-md border border-[#DFDAD0] bg-[#FAF9F6] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#181715]">
+                        {t.metric}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm leading-relaxed text-[#3F3B36]">
+                    {t.quote}
+                  </p>
+                </div>
+
+                <div className="mt-6 flex items-center gap-3 border-t border-[#ECE8E0] pt-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DFDAD0] bg-[#ECE8E0] font-mono text-xs font-bold text-[#181715]">
+                    {t.avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={t.avatarUrl}
+                        alt={t.name}
+                        className="h-full w-full rounded-full object-cover"
+                      />
+                    ) : (
+                      <span>{t.initials}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 text-sm font-bold text-[#181715]">
+                      <span className="truncate">{t.name}</span>
+                      {t.verified && (
+                        <span
+                          title="Cliente verificado"
+                          className="text-xs font-bold text-[#1EA866]"
+                        >
+                          ✓
+                        </span>
+                      )}
+                    </div>
+                    <div className="truncate text-xs text-[#635E57]">
+                      {t.business} {t.location ? `· ${t.location}` : ""}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id="clientes">
       <div className="wrap">

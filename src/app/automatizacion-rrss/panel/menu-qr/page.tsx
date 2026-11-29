@@ -65,7 +65,7 @@ export default function MenuQrPage() {
 
   const publicUrl = useMemo(() => {
     if (!menuIdentifier) return "";
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://rrss.santisoft.cl";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://menu.socialpilot.cl";
     return `${origin}/menu/${menuIdentifier}`;
   }, [menuIdentifier]);
 
@@ -318,7 +318,7 @@ export default function MenuQrPage() {
               {toggling ? "Habilitando..." : "✨ Habilitar Carta Digital para mi Negocio"}
             </button>
             <Link
-              href="/automatizacion-rrss/panel/catalogo"
+              href="/panel/catalogo"
               className="w-full sm:w-auto px-6 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl text-sm transition-all"
             >
               Volver al Catálogo
@@ -357,7 +357,7 @@ export default function MenuQrPage() {
             <span>Carta Activa (Click para pausar)</span>
           </button>
           <Link
-            href="/automatizacion-rrss/panel/catalogo"
+            href="/panel/catalogo"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white border-2 border-slate-200 hover:border-slate-300 text-slate-700 font-bold text-xs transition-all shadow-xs"
           >
             <FaList /> Editar Platos & Precios
@@ -589,7 +589,7 @@ export default function MenuQrPage() {
 
             <div className="mt-5 pt-4 border-t border-slate-100">
               <Link
-                href="/automatizacion-rrss/panel/catalogo"
+                href="/panel/catalogo"
                 className="text-xs font-black text-indigo-600 hover:text-indigo-800 flex items-center justify-between"
               >
                 <span>Administrar y añadir más platos</span>

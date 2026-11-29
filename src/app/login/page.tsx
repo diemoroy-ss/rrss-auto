@@ -13,6 +13,19 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firest
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import LogoMark from "../../components/LogoMark";
+import {
+  getPrimaryModuleRoute,
+  isGeneralAdmin,
+  resolveContractedModules,
+} from "../../lib/saas-modules";
+import { PANEL_ROUTES } from "../../lib/panel-routes";
+
+function resolvePostLoginRoute(userData: any, email?: string | null): string {
+  const isAdmin = isGeneralAdmin(email || userData?.email, userData?.role);
+  const firstProfile = Array.isArray(userData?.profiles) ? userData.profiles[0] : null;
+  const modules = resolveContractedModules(userData, firstProfile, isAdmin);
+  return getPrimaryModuleRoute(modules);
+}
 
 export default function LoginGastronomico() {
   const [isRegister, setIsRegister] = useState(false);
@@ -51,14 +64,14 @@ export default function LoginGastronomico() {
                } else if (!userData?.onboardingCompleted) {
                  router.replace("/onboarding");
                } else {
-                 router.replace("/automatizacion-rrss/panel");
+                 router.replace(resolvePostLoginRoute(userData, u.email));
                }
              } else {
                router.replace("/registro");
              }
            } catch (e) {
              console.error("Error comprobando usuario:", e);
-             router.replace("/automatizacion-rrss/panel");
+             router.replace(PANEL_ROUTES.home);
            }
         }
       }
@@ -175,7 +188,7 @@ export default function LoginGastronomico() {
         } else if (!userData?.onboardingCompleted) {
           router.push("/onboarding");
         } else {
-          router.push("/automatizacion-rrss/panel");
+          router.push(resolvePostLoginRoute(userData, userCredential.user.email));
         }
       }
     } catch (err: any) {
@@ -214,7 +227,7 @@ export default function LoginGastronomico() {
       } else if (!userData?.onboardingCompleted) {
         router.push("/onboarding");
       } else {
-        router.push("/automatizacion-rrss/panel");
+        router.push(resolvePostLoginRoute(userData, result.user.email));
       }
     } catch (err: any) {
       console.error("[GoogleLogin] Error:", err);

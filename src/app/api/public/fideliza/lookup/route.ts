@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "../../../../../lib/firebase-admin";
 import { checkRateLimit } from "../../../../../lib/security";
-import { computeShortMerchantCode } from "../../../../../contexts/ProfileContext";
+import { computeShortMerchantCode } from "../../../../../lib/fideliza-helpers";
 
 export const dynamic = "force-dynamic";
 

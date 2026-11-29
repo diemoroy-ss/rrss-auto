@@ -56,8 +56,9 @@ export async function GET(req: Request) {
         const accessToken = tokenData.access_token;
         const refreshToken = tokenData.refresh_token;
 
-        // Fetch Google Profile to get user name
+        // Fetch Google Profile and real Google Business Location Title if API quota is active
         let googleBusinessName = "Mi Local Google";
+        let googleBusinessLocationPath = "";
         try {
             const profileRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
                 headers: { Authorization: `Bearer ${accessToken}` }
@@ -66,8 +67,25 @@ export async function GET(req: Request) {
             if (profileData.name) {
                 googleBusinessName = profileData.name;
             }
+            // Try to fetch real GBP Location Title
+            const accRes = await fetch("https://mybusinessaccountmanagement.googleapis.com/v1/accounts", {
+                headers: { Authorization: `Bearer ${accessToken}` }
+            });
+            const accData = await accRes.json().catch(() => ({}));
+            const firstAccount = accData?.accounts?.[0];
+            if (firstAccount?.name) {
+                const locRes = await fetch(`https://mybusinessbusinessinformation.googleapis.com/v1/${firstAccount.name}/locations?readMask=name,title`, {
+                    headers: { Authorization: `Bearer ${accessToken}` }
+                });
+                const locData = await locRes.json().catch(() => ({}));
+                const firstLoc = locData?.locations?.[0];
+                if (firstLoc?.name) {
+                    googleBusinessName = firstLoc.title || googleBusinessName;
+                    googleBusinessLocationPath = `${firstAccount.name}/${firstLoc.name}`;
+                }
+            }
         } catch (e) {
-            console.warn("Failed to fetch google user profile:", e);
+            console.warn("Failed to fetch google user/business profile:", e);
         }
 
         const userDocRef = adminDb.collection('users').doc(uid);
@@ -92,6 +110,8 @@ export async function GET(req: Request) {
             iv_gb: encToken.iv,
             tag_gb: encToken.authTag,
             googleBusinessName,
+            googleBusinessConnected: true,
+            ...(googleBusinessLocationPath ? { googleBusinessLocationPath } : {}),
             ...(encRefresh ? {
                 googleBusinessRefreshToken_enc: encRefresh.encryptedData,
                 iv_gb_refresh: encRefresh.iv,

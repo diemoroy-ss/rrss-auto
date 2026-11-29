@@ -37,13 +37,18 @@ async function getPlansConfig(): Promise<SystemPlansConfig> {
     
     // Fallback to hardcoded values if Firestore fails
     return {
-        free:                { postsLimit: 5,   videosLimit: 0,  aiImagesLimit: 5,   seoBlogsLimit: 0 },
-        esencial:            { postsLimit: 15,  videosLimit: 8,  aiImagesLimit: 15,  seoBlogsLimit: 0 },
-        starter:             { postsLimit: 15,  videosLimit: 8,  aiImagesLimit: 15,  seoBlogsLimit: 0 },
-        crecimiento:         { postsLimit: 30,  videosLimit: 30, aiImagesLimit: 40,  seoBlogsLimit: 4 },
-        growth:              { postsLimit: 30,  videosLimit: 30, aiImagesLimit: 40,  seoBlogsLimit: 4 },
-        pro:                 { postsLimit: 30,  videosLimit: 30, aiImagesLimit: 40,  seoBlogsLimit: 4 },
-        elite:               { postsLimit: 30,  videosLimit: 30, aiImagesLimit: 40,  seoBlogsLimit: 4 },
+        free:                { postsLimit: 5,   videosLimit: 2,  aiImagesLimit: 5,   seoBlogsLimit: 0 },
+        carta_qr:            { postsLimit: 0,   videosLimit: 0,  aiImagesLimit: 0,   seoBlogsLimit: 0 },
+        fideliza:            { postsLimit: 0,   videosLimit: 0,  aiImagesLimit: 0,   seoBlogsLimit: 0 },
+        qr_fideliza:         { postsLimit: 0,   videosLimit: 0,  aiImagesLimit: 0,   seoBlogsLimit: 0 },
+        esencial:            { postsLimit: 12,  videosLimit: 4,  aiImagesLimit: 15,  seoBlogsLimit: 0 },
+        presencia:           { postsLimit: 12,  videosLimit: 4,  aiImagesLimit: 15,  seoBlogsLimit: 0 },
+        starter:             { postsLimit: 12,  videosLimit: 4,  aiImagesLimit: 15,  seoBlogsLimit: 0 },
+        crecimiento:         { postsLimit: 30,  videosLimit: 15, aiImagesLimit: 45,  seoBlogsLimit: 0 },
+        growth:              { postsLimit: 30,  videosLimit: 15, aiImagesLimit: 45,  seoBlogsLimit: 0 },
+        pro:                 { postsLimit: 30,  videosLimit: 15, aiImagesLimit: 45,  seoBlogsLimit: 0 },
+        elite:               { postsLimit: 30,  videosLimit: 15, aiImagesLimit: 45,  seoBlogsLimit: 0 },
+        escala:              { postsLimit: 60,  videosLimit: 30, aiImagesLimit: 100, seoBlogsLimit: 8 },
         "piloto-automatico": { postsLimit: 60,  videosLimit: 60, aiImagesLimit: 120, seoBlogsLimit: 20 },
         piloto_automatico:   { postsLimit: 60,  videosLimit: 60, aiImagesLimit: 120, seoBlogsLimit: 20 },
         business:            { postsLimit: 60,  videosLimit: 60, aiImagesLimit: 120, seoBlogsLimit: 20 },
@@ -68,8 +73,9 @@ export async function getQuotaUsage(userId: string, profileId: string = 'default
         const data = d.data();
         const dateObj = data.scheduledFor?.toDate ? data.scheduledFor.toDate() : (data.createdAt?.toDate ? data.createdAt.toDate() : new Date());
         
+        // Conteo transparente: 1 pieza publicada/programada = 1 posteo (sin multiplicar por redes)
         if (dateObj >= firstDayOfMonth && ['published', 'processing', 'confirmed'].includes(data.status)) {
-            used += (data.networks?.length || 1);
+            used += 1;
         }
     });
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { MercadoPagoConfig, PreApproval, Preference } from "mercadopago";
-import { normalizePlanId, PLAN_CONFIGS } from "../../../../lib/plans";
+import { normalizePlanId, PLAN_CONFIGS, getModulesForPlan } from "../../../../lib/plans";
+import { PANEL_ROUTES } from "../../../../lib/panel-routes";
 
 export async function POST(req: Request) {
   try {
@@ -67,11 +68,17 @@ export async function POST(req: Request) {
     const client = new MercadoPagoConfig({ accessToken, options: { timeout: 5000 } });
 
     // Construir URLs de Retorno (Mercado Pago requiere HTTPS en back_url para PreApprovals)
-    const rawOrigin = req.headers.get("origin") || req.headers.get("referer") || "https://rrss.santisoft.cl";
-    let origin = rawOrigin;
-    if (origin.includes("localhost") || origin.includes("127.0.0.1")) {
-      origin = process.env.NEXT_PUBLIC_APP_URL || "https://rrss.santisoft.cl";
+    const rawOrigin = req.headers.get("origin") || req.headers.get("referer") || "https://socialpilot.cl";
+    let origin = rawOrigin.replace(/\/$/, "");
+    try {
+      origin = new URL(origin).origin;
+    } catch {
+      origin = "https://socialpilot.cl";
     }
+    if (origin.includes("localhost") || origin.includes("127.0.0.1")) {
+      origin = (process.env.NEXT_PUBLIC_APP_URL || "https://socialpilot.cl").replace(/\/$/, "");
+    }
+    const planModules = getModulesForPlan(normalizedPlan);
     
     if (isAnnual && annualBillingType === 'single') {
         const preference = new Preference(client);
@@ -89,9 +96,9 @@ export async function POST(req: Request) {
                 email: userEmail.trim()
             },
             back_urls: {
-                success: `${origin}/automatizacion-rrss/panel/planes/exito`,
-                failure: `${origin}/automatizacion-rrss/panel/planes/error`,
-                pending: `${origin}/automatizacion-rrss/panel/planes`
+                success: `${origin}${PANEL_ROUTES.planesExito}`,
+                failure: `${origin}${PANEL_ROUTES.planesError}`,
+                pending: `${origin}${PANEL_ROUTES.planes}`
             },
             auto_return: "approved",
             notification_url: `${origin}/api/webhooks/mercadopago`,
@@ -99,7 +106,8 @@ export async function POST(req: Request) {
             metadata: {
                 user_id: userId,
                 plan_id: normalizedPlan,
-                billing_type: "annual_single"
+                billing_type: "annual_single",
+                included_modules: planModules,
             }
         };
 
@@ -119,7 +127,7 @@ export async function POST(req: Request) {
                 currency_id: "CLP"
             },
             payer_email: userEmail.trim(),
-            back_url: `${origin}/automatizacion-rrss/panel/planes/exito`,
+            back_url: `${origin}${PANEL_ROUTES.planesExito}`,
             notification_url: `${origin}/api/webhooks/mercadopago`,
             external_reference: `${userId}|${normalizedPlan}|${billingTag}`
         };

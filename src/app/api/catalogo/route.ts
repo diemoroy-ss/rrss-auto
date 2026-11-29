@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "../../../lib/firebase-admin";
+import { sanitizeGastroAttributes } from "../../../lib/catalog-gastro";
 
 async function getUid(req: NextRequest): Promise<string> {
   const authHeader = req.headers.get("Authorization") || "";
@@ -26,6 +27,8 @@ export async function GET(req: NextRequest) {
       return {
         id: d.id,
         ...data,
+        available: data.available !== false,
+        gastroAttributes: sanitizeGastroAttributes(data.gastroAttributes),
         createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
       };
     });
@@ -46,7 +49,7 @@ export async function POST(req: NextRequest) {
   try {
     const uid = await getUid(req);
     const body = await req.json();
-    const { name, description, type, category, subcategory, price, offerPrice, includePriceInCopy, imageUrl, tags, profileId, keepOriginalPhoto, fontStyle, linkedProductIds, promoImageMode } = body;
+    const { name, description, type, category, subcategory, price, offerPrice, includePriceInCopy, imageUrl, tags, profileId, keepOriginalPhoto, fontStyle, linkedProductIds, promoImageMode, available, gastroAttributes } = body;
     if (!name || !description || !type || !profileId) {
       return NextResponse.json({ error: "name, description, type y profileId son requeridos" }, { status: 400 });
     }
@@ -66,6 +69,8 @@ export async function POST(req: NextRequest) {
       fontStyle: fontStyle || 'script_handwritten',
       linkedProductIds: Array.isArray(linkedProductIds) ? linkedProductIds : [],
       promoImageMode: promoImageMode || 'both',
+      available: available !== false,
+      gastroAttributes: sanitizeGastroAttributes(gastroAttributes),
       active: true,
       createdAt: new Date(),
     });
@@ -80,7 +85,7 @@ export async function PUT(req: NextRequest) {
   try {
     const uid = await getUid(req);
     const body = await req.json();
-    const { id, name, description, type, category, subcategory, price, offerPrice, includePriceInCopy, imageUrl, tags, active, keepOriginalPhoto, fontStyle, linkedProductIds, promoImageMode } = body;
+    const { id, name, description, type, category, subcategory, price, offerPrice, includePriceInCopy, imageUrl, tags, active, keepOriginalPhoto, fontStyle, linkedProductIds, promoImageMode, available, gastroAttributes } = body;
     if (!id) return NextResponse.json({ error: "id es requerido" }, { status: 400 });
     const updates: Record<string, any> = {};
     if (name !== undefined) updates.name = name.trim();
@@ -98,6 +103,8 @@ export async function PUT(req: NextRequest) {
     if (fontStyle !== undefined) updates.fontStyle = fontStyle;
     if (linkedProductIds !== undefined) updates.linkedProductIds = Array.isArray(linkedProductIds) ? linkedProductIds : [];
     if (promoImageMode !== undefined) updates.promoImageMode = promoImageMode;
+    if (available !== undefined) updates.available = Boolean(available);
+    if (gastroAttributes !== undefined) updates.gastroAttributes = sanitizeGastroAttributes(gastroAttributes);
     await catalogoRef(uid).doc(id).update(updates);
     return NextResponse.json({ success: true });
   } catch (err: any) {

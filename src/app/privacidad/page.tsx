@@ -41,10 +41,10 @@ export default function Privacidad() {
       <section style={{ borderTop: 'none', paddingTop: '60px' }}>
         <div className="wrap">
           <div className="section-head" style={{ maxWidth: '800px', marginBottom: '40px' }}>
-            <span className="eyebrow">Transparencia y Seguridad</span>
+            <span className="eyebrow">Transparencia y Seguridad · Lezcom SpA</span>
             <h2>Política de <em>Privacidad.</em></h2>
             <p className="sub" style={{ margin: '12px 0 0 0' }}>
-              En SocialPilot by Santisoft nos tomamos muy en serio tu privacidad. Esta política detalla el tratamiento de tus datos bajo la normativa legal vigente y en adecuación anticipada a los estándares de la <strong>Ley N° 21.719</strong> (que moderniza la Ley N° 19.628 de Chile).
+              En <strong>SocialPilot by Santisoft</strong>, plataforma SaaS de propiedad de y operada legalmente por <strong>Lezcom SpA</strong> (Chile), nos tomamos muy en serio tu privacidad. Esta política detalla el tratamiento de tus datos bajo la normativa legal vigente y en adecuación a los estándares de la <strong>Ley N° 21.719</strong> (que moderniza la Ley N° 19.628 de Chile).
             </p>
           </div>
 

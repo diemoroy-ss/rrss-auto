@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '../../../lib/firebase-admin';
 import { decrypt } from '../../../lib/encryption';
+import { evaluateUserModuleAccess, moduleAccessDeniedResponse } from '../../../lib/server-module-guard';
 
 // Helper function to fetch Meta Graph API with retry mechanism
 async function fetchWithRetry(url: string, options: any, retries = 3, delay = 2000): Promise<any> {
@@ -74,6 +75,14 @@ export async function POST(req: Request) {
             targetProfile = userData.profiles.find((p: any) => p.id === targetProfileId);
         }
         if (!targetProfile) targetProfile = userData;
+
+        // Validación de módulo Marketing contratado
+        if (!isSuperAdmin) {
+            const moduleCheck = evaluateUserModuleAccess(userData, 'marketing', targetProfileId, decodedToken.email);
+            if (!moduleCheck.allowed) {
+                return moduleAccessDeniedResponse('marketing');
+            }
+        }
 
         let successNetworks = [];
         let errorLog = '';

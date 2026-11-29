@@ -13,6 +13,13 @@ import {
   type FidelizacionConfig,
   type CatalogoItem,
 } from "../../../../contexts/ProfileContext";
+import {
+  resolveMemberStamps,
+  getLoyaltyUnitLabels,
+  classifyMemberSegments,
+  buildMembersCsv,
+  type CrmSegmentKey,
+} from "../../../../lib/fideliza-helpers";
 import FidelizaLogo from "../../../../components/FidelizaLogo";
 import {
   FaGift,
@@ -75,9 +82,13 @@ export default function FidelizacionPanelPage() {
 
   // CRM Members state
   const [members, setMembers] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<any[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [segmentFilter, setSegmentFilter] = useState<CrmSegmentKey>("all");
+  const [crmPurchaseAmount, setCrmPurchaseAmount] = useState("");
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [remindingId, setRemindingId] = useState<string | null>(null);
   const [testingWa, setTestingWa] = useState(false);
 
   useEffect(() => {
@@ -185,6 +196,7 @@ export default function FidelizacionPanelPage() {
       const data = await res.json();
       if (res.ok && data.members) {
         setMembers(data.members);
+        setTransactions(data.transactions || []);
       }
     } catch (e) {
       console.error("Error loading loyalty members", e);
@@ -253,6 +265,7 @@ export default function FidelizacionPanelPage() {
     if (!clubIdentifier) return;
     setActionLoadingId(member.id);
     try {
+      const amountVal = Number(crmPurchaseAmount) || 0;
       const res = await fetch(`/api/public/fideliza/${encodeURIComponent(clubIdentifier)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -260,18 +273,84 @@ export default function FidelizacionPanelPage() {
           action: "validate_pin",
           memberId: member.id,
           pin: config.cashierPin,
+          purchaseAmount: amountVal,
           bypassCooldown: true,
+          fromCashier: true,
+          bypassMinPurchase: !amountVal && config.mode !== "amount",
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Error al sumar sello");
+      setCrmPurchaseAmount("");
       await loadMembers();
-      setStatusMsg(`Sello acreditado a ${member.name} (+WhatsApp enviado)`);
+      setStatusMsg(
+        `${config.mode === "amount" ? "Puntos acreditados" : "Sello acreditado"} a ${member.name} (+WhatsApp enviado)`
+      );
       setTimeout(() => setStatusMsg(""), 3500);
     } catch (e: any) {
       alert(e.message);
     } finally {
       setActionLoadingId(null);
+    }
+  };
+
+  const handleManualAdjust = async (member: any, delta: number) => {
+    if (!clubIdentifier) return;
+    const units = getLoyaltyUnitLabels(config.mode);
+    if (
+      delta < 0 &&
+      !window.confirm(`¿Confirmas restar ${Math.abs(delta)} ${units.stampNoun} a ${member.name}?`)
+    ) {
+      return;
+    }
+    setActionLoadingId(member.id);
+    try {
+      const res = await fetch(`/api/public/fideliza/${encodeURIComponent(clubIdentifier)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "cashier_adjust_stamps",
+          memberId: member.id,
+          pin: config.cashierPin,
+          delta,
+          reason: "Ajuste manual desde panel CRM",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Error al ajustar sellos");
+      await loadMembers();
+      setStatusMsg(`Ajuste (${delta > 0 ? `+${delta}` : delta}) aplicado a ${member.name}`);
+      setTimeout(() => setStatusMsg(""), 3500);
+    } catch (e: any) {
+      alert(e.message);
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleSendReminder = async (member: any) => {
+    if (!clubIdentifier) return;
+    setRemindingId(member.id);
+    try {
+      const res = await fetch(`/api/public/fideliza/${encodeURIComponent(clubIdentifier)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "send_whatsapp_reminder",
+          memberId: member.id,
+          pin: config.cashierPin,
+          segment: segmentFilter,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No se pudo enviar recordatorio por WhatsApp");
+      await loadMembers();
+      setStatusMsg(`Recordatorio WhatsApp enviado a ${member.name}`);
+      setTimeout(() => setStatusMsg(""), 3500);
+    } catch (e: any) {
+      alert(e.message);
+    } finally {
+      setRemindingId(null);
     }
   };
 
@@ -363,16 +442,61 @@ export default function FidelizacionPanelPage() {
     return { totalMembers, totalVisits, totalRedeemed, totalPending, totalSpent };
   }, [members]);
 
+  const unitLabels = getLoyaltyUnitLabels(config.mode);
+
+  const segmentCounts = useMemo(() => {
+    const goal = Math.max(1, Number(config.targetGoal) || 5);
+    const counts = {
+      all: members.length,
+      near_reward: 0,
+      pending_reward: 0,
+      inactive_21d: 0,
+      vip: 0,
+    };
+    for (const m of members) {
+      const seg = classifyMemberSegments(m, goal);
+      if (seg.nearReward) counts.near_reward += 1;
+      if (seg.hasPendingReward) counts.pending_reward += 1;
+      if (seg.inactive21d) counts.inactive_21d += 1;
+      if (seg.vip) counts.vip += 1;
+    }
+    return counts;
+  }, [members, config.targetGoal]);
+
   const filteredMembers = useMemo(() => {
-    if (!searchQuery.trim()) return members;
-    const q = searchQuery.toLowerCase();
-    return members.filter(
-      (m) =>
+    const goal = Math.max(1, Number(config.targetGoal) || 5);
+    return members.filter((m) => {
+      if (segmentFilter !== "all") {
+        const seg = classifyMemberSegments(m, goal);
+        if (segmentFilter === "near_reward" && !seg.nearReward) return false;
+        if (segmentFilter === "pending_reward" && !seg.hasPendingReward) return false;
+        if (segmentFilter === "inactive_21d" && !seg.inactive21d) return false;
+        if (segmentFilter === "vip" && !seg.vip) return false;
+      }
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
         (m.name || "").toLowerCase().includes(q) ||
         (m.phone || "").toLowerCase().includes(q) ||
         (m.email || "").toLowerCase().includes(q)
-    );
-  }, [members, searchQuery]);
+      );
+    });
+  }, [members, searchQuery, segmentFilter, config.targetGoal]);
+
+  const handleExportCsv = () => {
+    if (filteredMembers.length === 0) return;
+    const csv = buildMembersCsv(filteredMembers, config.targetGoal);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const slug = (activeProfile?.name || "fideliza")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "-");
+    a.href = url;
+    a.download = `clientes-fideliza-${slug}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-16">
@@ -551,9 +675,28 @@ export default function FidelizacionPanelPage() {
                     onChange={(e) => setConfig({ ...config, minPurchaseAmount: Number(e.target.value) })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">Deja en 0 si cualquier compra suma sello.</p>
+                  <p className="text-[11px] text-slate-400 mt-1">Deja en 0 si cualquier compra suma {unitLabels.stampNoun}.</p>
                 </div>
               </div>
+
+              {config.mode === "amount" && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Pesos por cada 1 Punto (CLP $)
+                  </label>
+                  <input
+                    type="number"
+                    min={100}
+                    step={100}
+                    value={config.amountPerPoint || 1000}
+                    onChange={(e) => setConfig({ ...config, amountPerPoint: Number(e.target.value) })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Ej: con $1.000, una compra de $15.000 acredita 15 puntos automáticamente.
+                  </p>
+                </div>
+              )}
 
               {/* Vincular con Catálogo */}
               {catalogItems.length > 0 && (
@@ -614,29 +757,57 @@ export default function FidelizacionPanelPage() {
               </div>
 
               {/* PIN de Cajero */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <FaLock className="text-amber-500" />
-                    <span className="font-black text-sm text-slate-900">PIN Secreto de Cajero (Presencial)</span>
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <FaLock className="text-amber-500" />
+                      <span className="font-black text-sm text-slate-900">PIN Secreto de Cajero (Presencial)</span>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      El cajero ingresa este PIN en el celular del cliente o lo usa para entrar al Terminal de Caja (/fideliza/caja).
+                    </p>
                   </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={config.cashierPin}
+                      onChange={(e) =>
+                        setConfig({ ...config, cashierPin: e.target.value.replace(/\D/g, "").slice(0, 6) })
+                      }
+                      className="w-28 text-center font-mono font-black text-lg tracking-widest px-3 py-2 rounded-xl border-2 border-amber-400 bg-white text-slate-900"
+                      placeholder="1234"
+                    />
+                  </div>
+                </div>
+                {String(config.cashierPin || "").trim() === "1234" && (
+                  <div className="px-3.5 py-2 rounded-xl bg-amber-100/80 border border-amber-300 text-amber-950 text-xs font-semibold flex items-center gap-2">
+                    <span>⚠️</span>
+                    <span>
+                      Recomendado: cambia el PIN por defecto <strong>1234</strong> antes de imprimir o publicar tu código QR.
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Permitir PIN en celular del cliente */}
+              <label className="flex items-start justify-between gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition-colors">
+                <div className="space-y-1">
+                  <span className="font-black text-sm text-slate-900 block">
+                    🔑 Permitir ingreso de PIN en el celular del cliente
+                  </span>
                   <p className="text-xs text-slate-500">
-                    El cajero ingresa este PIN en el celular del cliente o lo usa para entrar al Terminal de Caja (`/fideliza/caja`).
+                    Si lo desactivas, tus clientes solo podrán sumar desde tu Terminal de Caja (/fideliza/caja) o enviando foto de su boleta.
                   </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <input
-                    type="text"
-                    maxLength={6}
-                    value={config.cashierPin}
-                    onChange={(e) =>
-                      setConfig({ ...config, cashierPin: e.target.value.replace(/\D/g, "").slice(0, 6) })
-                    }
-                    className="w-28 text-center font-mono font-black text-lg tracking-widest px-3 py-2 rounded-xl border-2 border-amber-400 bg-white text-slate-900"
-                    placeholder="1234"
-                  />
-                </div>
-              </div>
+                <input
+                  type="checkbox"
+                  checked={config.allowPinValidation !== false}
+                  onChange={(e) => setConfig({ ...config, allowPinValidation: e.target.checked })}
+                  className="mt-1 w-5 h-5 accent-indigo-600 rounded cursor-pointer"
+                />
+              </label>
 
               {/* Boleta OCR */}
               <label className="flex items-start justify-between gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition-colors">
@@ -1074,9 +1245,46 @@ export default function FidelizacionPanelPage() {
             </div>
           </div>
 
-          {/* Search & Refresh */}
-          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Search, Segmentos & Auditoría */}
+          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
+            {/* Segment Filter Pills */}
+            <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-4">
+              {(
+                [
+                  { id: "all", label: "Todos" },
+                  { id: "near_reward", label: `A 1 ${unitLabels.singular} del premio` },
+                  { id: "pending_reward", label: "Con premio listo" },
+                  { id: "inactive_21d", label: "Inactivos +21 días" },
+                  { id: "vip", label: "Clientes VIP" },
+                ] as Array<{ id: CrmSegmentKey; label: string }>
+              ).map((seg) => {
+                const active = segmentFilter === seg.id;
+                const count = segmentCounts[seg.id];
+                return (
+                  <button
+                    key={seg.id}
+                    type="button"
+                    onClick={() => setSegmentFilter(seg.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                      active
+                        ? "bg-slate-900 border-slate-900 text-white"
+                        : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span>{seg.label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md font-mono text-[10px] font-black ${
+                        active ? "bg-white/20 text-white" : "bg-slate-200/80 text-slate-700"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="relative flex-1">
                 <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
                 <input
@@ -1087,7 +1295,27 @@ export default function FidelizacionPanelPage() {
                   className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
-              <div className="flex items-center gap-2">
+              {(config.mode === "amount" || (Number(config.minPurchaseAmount) || 0) > 0) && (
+                <div className="w-full lg:w-44">
+                  <input
+                    type="number"
+                    min={0}
+                    value={crmPurchaseAmount}
+                    onChange={(e) => setCrmPurchaseAmount(e.target.value)}
+                    placeholder="Monto $ (opcional)"
+                    className="w-full px-3 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  disabled={filteredMembers.length === 0}
+                  className="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+                >
+                  <FaDownload /> Exportar CSV
+                </button>
                 <button
                   onClick={loadMembers}
                   disabled={loadingMembers}
@@ -1112,26 +1340,33 @@ export default function FidelizacionPanelPage() {
               </div>
             ) : filteredMembers.length === 0 ? (
               <div className="py-12 text-center space-y-2">
-                <p className="text-base font-black text-slate-700">Aún no hay clientes registrados</p>
+                <p className="text-base font-black text-slate-700">
+                  {members.length === 0
+                    ? "Aún no hay clientes registrados"
+                    : "Ningún cliente coincide con el filtro actual"}
+                </p>
                 <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  Comparte el enlace de tu Club o imprime el cartel QR de la pestaña anterior para que tus clientes empiecen a sumar visitas.
+                  {members.length === 0
+                    ? "Comparte el enlace de tu Club o imprime el cartel QR de la pestaña anterior para que tus clientes empiecen a sumar visitas."
+                    : "Prueba cambiar de segmento o limpiar el buscador."}
                 </p>
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
                 {filteredMembers.map((member) => {
+                  const memberStamps = resolveMemberStamps(member);
                   const pending: any[] = Array.isArray(member.pendingRewards) ? member.pendingRewards : [];
                   const cleanWa = String(member.phone || "").replace(/\D/g, "");
                   return (
                     <div
                       key={member.id}
-                      className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                     >
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-black text-sm text-slate-900">{member.name}</span>
                           <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">
-                            {config.stampIcon} {member.currentStamps || 0} / {config.targetGoal}
+                            {config.stampIcon} {memberStamps} / {config.targetGoal}
                           </span>
                           {pending.length > 0 && (
                             <span className="text-xs font-black bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full flex items-center gap-1">
@@ -1143,6 +1378,7 @@ export default function FidelizacionPanelPage() {
                           <span>📱 {member.phone}</span>
                           <span>· Visitas totales: {member.totalVisits || 0}</span>
                           <span>· Canjeados: {member.rewardsRedeemed || 0}</span>
+                          {member.birthday && <span>· 🎂 {member.birthday}</span>}
                           {member.totalSpent > 0 && (
                             <span>· Gastado: ${Number(member.totalSpent).toLocaleString("es-CL")}</span>
                           )}
@@ -1151,17 +1387,28 @@ export default function FidelizacionPanelPage() {
 
                       <div className="flex flex-wrap items-center gap-2">
                         {cleanWa && (
+                          <button
+                            type="button"
+                            onClick={() => handleSendReminder(member)}
+                            disabled={remindingId === member.id}
+                            className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            title="Enviar recordatorio automático por Evolution API"
+                          >
+                            <FaWhatsapp />
+                            <span>{remindingId === member.id ? "Enviando..." : "Recordar WA"}</span>
+                          </button>
+                        )}
+
+                        {cleanWa && (
                           <a
                             href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
-                              `¡Hola ${member.name}! Te escribimos de ${activeProfile?.name || "nuestro local"}. Tienes ${
-                                member.currentStamps || 0
-                              }/${config.targetGoal} sellos en tu tarjeta VIP.`
+                              `¡Hola ${member.name}! Te escribimos de ${activeProfile?.name || "nuestro local"}. Tienes ${memberStamps}/${config.targetGoal} ${unitLabels.plural} en tu tarjeta ${config.programName}.`
                             )}`}
                             target="_blank"
                             rel="noreferrer"
                             className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center gap-1.5"
                           >
-                            <FaWhatsapp /> WhatsApp
+                            <FaWhatsapp /> Chat
                           </a>
                         )}
 
@@ -1170,8 +1417,20 @@ export default function FidelizacionPanelPage() {
                           disabled={actionLoadingId === member.id}
                           className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                         >
-                          <FaPlus /> +1 Sello
+                          <FaPlus /> {config.mode === "amount" ? "+ Pts" : "+1 Sello"}
                         </button>
+
+                        {memberStamps > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleManualAdjust(member, -1)}
+                            disabled={actionLoadingId === member.id}
+                            className="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-black text-xs cursor-pointer disabled:opacity-50"
+                            title={`Restar 1 ${unitLabels.stampNoun}`}
+                          >
+                            -1
+                          </button>
+                        )}
 
                         {pending.map((rew) => (
                           <button
@@ -1190,6 +1449,88 @@ export default function FidelizacionPanelPage() {
               </div>
             )}
           </div>
+
+          {/* Historial de Movimientos y Auditoría */}
+          {transactions.length > 0 && (
+            <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="font-black text-sm text-slate-900">
+                    Historial de Movimientos y Auditoría (últimos {Math.min(25, transactions.length)})
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Registro de visitas por PIN, boletas validadas por visión, ajustes y premios canjeados.
+                  </p>
+                </div>
+                <span className="font-mono text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                  {transactions.length} recientes
+                </span>
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {transactions.slice(0, 25).map((tx) => {
+                  const typeLabel =
+                    tx.method === "receipt_ocr"
+                      ? "Boleta OCR"
+                      : tx.type === "redeem"
+                      ? "Canje"
+                      : tx.type === "adjustment"
+                      ? "Ajuste"
+                      : tx.type === "bonus"
+                      ? "Bono"
+                      : "Mostrador";
+                  const badgeClass =
+                    tx.type === "redeem"
+                      ? "bg-amber-100 text-amber-800"
+                      : tx.type === "adjustment" && (Number(tx.stampsAdded) || 0) < 0
+                      ? "bg-rose-100 text-rose-700"
+                      : tx.method === "receipt_ocr"
+                      ? "bg-indigo-100 text-indigo-800"
+                      : "bg-emerald-100 text-emerald-800";
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <span className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-bold ${badgeClass}`}>
+                          {typeLabel}
+                        </span>
+                        <span className="font-bold text-slate-900">{tx.memberName || "Socio"}</span>
+                        <span className="text-slate-500 truncate">{tx.note}</span>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0 font-mono">
+                        {Number(tx.amount) > 0 && (
+                          <span className="text-slate-600 font-semibold">
+                            ${Number(tx.amount).toLocaleString("es-CL")}
+                          </span>
+                        )}
+                        <span
+                          className={`font-black ${
+                            tx.type === "redeem"
+                              ? "text-amber-600"
+                              : (Number(tx.stampsAdded) || 0) < 0
+                              ? "text-rose-600"
+                              : "text-emerald-600"
+                          }`}
+                        >
+                          {tx.type === "redeem"
+                            ? "Canjeado"
+                            : (Number(tx.stampsAdded) || 0) > 0
+                            ? `+${tx.stampsAdded}`
+                            : `${tx.stampsAdded || 0}`}
+                        </span>
+                        <span className="text-[10px] text-slate-400">
+                          {tx.createdAt ? new Date(tx.createdAt).toLocaleString("es-CL") : ""}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

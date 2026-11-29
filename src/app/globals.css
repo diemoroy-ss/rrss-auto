@@ -1,6 +1,20 @@
 @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap');
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @plugin "@tailwindcss/typography";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), var(--font-instrument-sans), 'DM Sans', sans-serif;
+  --font-serif: var(--font-instrument-serif), var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), var(--font-dm-mono), monospace;
+  --font-coral: var(--font-manrope), sans-serif;
+  --font-bloom-display: var(--font-bricolage), sans-serif;
+  --font-bloom-body: var(--font-instrument-sans), sans-serif;
+  --font-editorial-serif: var(--font-instrument-serif), serif;
+  --font-spore-display: var(--font-young-serif), Georgia, serif;
+  --font-hum: var(--font-outfit), sans-serif;
+  --font-code: var(--font-jetbrains-mono), monospace;
+}
 
 :root {
   --rrss-orange:          #FF6B00;
@@ -18,6 +32,13 @@
 
   --font-display: 'Syne', sans-serif;
   --font-body: 'DM Sans', sans-serif;
+  --font-manrope: 'Manrope', sans-serif;
+  --font-bricolage: 'Bricolage Grotesque', sans-serif;
+  --font-instrument-sans: 'Instrument Sans', sans-serif;
+  --font-instrument-serif: 'Instrument Serif', Georgia, serif;
+  --font-young-serif: 'Young Serif', Georgia, serif;
+  --font-outfit: 'Outfit', sans-serif;
+  --font-jetbrains-mono: 'JetBrains Mono', monospace;
 }
 
 html.light, :root[data-theme="light"] {
@@ -40,7 +61,7 @@ body:not(:has(.landing-page-root)) {
   font-family: 'DM Sans', sans-serif;
   background-color: var(--color-bg);
   color: var(--color-text-primary);
-  overflow-x: hidden;
+  overflow-x: clip;
   line-height: 1.65;
   margin: 0;
   padding: 0;
@@ -50,7 +71,7 @@ body:not(:has(.landing-page-root)) {
 body:has(.landing-page-root) {
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   background-color: var(--bg, #0B0F19);
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -1200,4 +1221,68 @@ html.light .landing-page-root,
 @media (prefers-reduced-motion: reduce) {
   .landing-page-root * { animation: none !important; transition-duration: 0.01ms !important; }
   .landing-page-root [data-reveal] { opacity: 1 !important; transform: none !important; }
+}
+
+
+/* =========================================================
+   HALLMARK DESIGN SYSTEM: SCOPED MATERIAL THEMES
+   ========================================================= */
+.theme-coral {
+  --paper: #F6F4EF;
+  --well: #ECE8E0;
+  --card: #FFFFFF;
+  --ink: #181715;
+  --muted: #635E57;
+  --accent: #E04F26;
+  --border: #DFDAD0;
+  font-family: var(--font-coral);
+}
+
+.theme-bloom {
+  --paper: #FAF7F2;
+  --well: #F1ECE3;
+  --card: #FFFFFF;
+  --ink: #1E1714;
+  --muted: #665B53;
+  --accent: #D64520;
+  --border: #E5DDD2;
+  font-family: var(--font-bloom-body);
+}
+
+.theme-spore {
+  --paper: #15110E;
+  --well: #1E1814;
+  --card: #27201B;
+  --ink: #F4ECE2;
+  --muted: #A99B8C;
+  --accent: #E59866;
+  --border: rgba(244, 236, 226, 0.12);
+  font-family: var(--font-bloom-body);
+}
+
+.theme-hum {
+  --paper: #F6F3EA;
+  --well: #ECE7D8;
+  --card: #FFFFFF;
+  --ink: #151E28;
+  --muted: #55606E;
+  --accent: #F2DC4E;
+  --border: #151E28;
+  font-family: var(--font-hum);
+}
+
+.hum-press {
+  border: 2px solid #151E28;
+  box-shadow: 0 4px 0 #151E28;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
+}
+
+.hum-press:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 #151E28;
+}
+
+.hum-press:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #151E28;
 }

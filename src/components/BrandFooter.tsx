@@ -157,8 +157,13 @@ export default function BrandFooter() {
           </div>
 
           <div className="footer-col">
-            <h4 className="footer-col-title">LEGALES</h4>
+            <h4 className="footer-col-title">LEGALES &amp; EMPRESA</h4>
             <ul className="footer-link-list">
+              <li>
+                <Link href="/lezcom" className="footer-link">
+                  Lezcom SpA (Empresa Matriz)
+                </Link>
+              </li>
               <li>
                 <Link href="/es/privacidad" className="footer-link">
                   Privacidad
@@ -179,10 +184,10 @@ export default function BrandFooter() {
         <div className="wrap footer-bottom-wrap">
           <span className="footer-copy">
             <span className="status-live-dot-rrss"></span>
-            © {new Date().getFullYear()} SANTISOFT. TODOS LOS DERECHOS RESERVADOS.
+            © {new Date().getFullYear()} LEZCOM SPA · SOCIALPILOT BY SANTISOFT. TODOS LOS DERECHOS RESERVADOS.
           </span>
           <span className="footer-architecture-tag">
-            SOCIALPILOT BY SANTISOFT · SANTISOFT.CL
+            UN PRODUCTO SAAS DE LEZCOM SPA · SOCIALPILOT.CL
           </span>
         </div>
       </div>

@@ -321,7 +321,7 @@ function TikTokDefaultSettingsModal({ isOpen, onClose, initialSettings, onSave }
 
 
 function ConfigContent() {
-  const { activeProfile, loadProfiles, isBusiness, planConfig } = useProfile();
+  const { activeProfile, loadProfiles, isBusiness, planConfig, contractedModules } = useProfile();
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -370,6 +370,8 @@ function ConfigContent() {
   const [liStatus, setLiStatus] = useState(false);
   const [ttStatus, setTtStatus] = useState(false);
   const [gbpStatus, setGbpStatus] = useState(false);
+  const [testingGBP, setTestingGBP] = useState(false);
+  const [verifyingTokens, setVerifyingTokens] = useState(false);
 
   // Connection Modals State
   const [showMetaModal, setShowMetaModal] = useState(false);
@@ -458,10 +460,20 @@ function ConfigContent() {
     }
   }, [activeProfile]); // Only depend on activeProfile for data syncing
 
+  // Evitar que usuarios sin Marketing queden en pestañas exclusivas de redes sociales
+  useEffect(() => {
+    if (!contractedModules.marketing && (activeTab === 'conexiones' || activeTab === 'identidad-visual')) {
+      setActiveTab('marca');
+    }
+  }, [contractedModules.marketing, activeTab]);
+
   // Separate effect for one-time URL parameter handling
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam && ['marca', 'identidad-visual', 'contacto', 'conexiones'].includes(tabParam)) {
+    const allowedTabs = contractedModules.marketing
+      ? ['marca', 'identidad-visual', 'contacto', 'conexiones']
+      : ['marca', 'contacto'];
+    if (tabParam && allowedTabs.includes(tabParam)) {
       setActiveTab(tabParam as any);
     }
 
@@ -823,6 +835,87 @@ function ConfigContent() {
     });
   };
 
+  const handleTestGBP = async () => {
+    if (!user || !activeProfile) return;
+    setTestingGBP(true);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/auth/google-business/test", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ profileId: activeProfile.id })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        await loadProfiles();
+        showModal("success", "Google Business Profile Activo", data.message);
+      } else {
+        showModal("info", "Diagnóstico de Google Business Profile", data.message || data.error || "No se pudo verificar la conexión.");
+      }
+    } catch (e: any) {
+      showModal("error", "Error de Diagnóstico", e.message || "Error al conectar con el servidor.");
+    } finally {
+      setTestingGBP(false);
+    }
+  };
+
+  const handleVerifyTokens = async (silent: boolean = false) => {
+    if (!user || !activeProfile) return;
+    if (!silent) setVerifyingTokens(true);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/social-auth/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ profileId: activeProfile.id })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        await loadProfiles();
+        if (!silent) {
+          if (data.hasExpiredTokens) {
+            showModal(
+              "error",
+              "Tokens Expirados Detectados",
+              `Las siguientes conexiones caducaron y requieren que vuelvas a iniciar sesión:\n\n• ${data.expiredNetworks.join("\n• ")}\n\nHaz clic en "Reconectar ahora" en la tarjeta correspondiente.`
+            );
+          } else {
+            const autoRefreshedNote = data.results?.tiktok?.autoRefreshed
+              ? "\n(El token de 24h de TikTok fue renovado automáticamente)."
+              : "";
+            showModal(
+              "success",
+              "Conexiones Vigentes",
+              `Todas tus cuentas conectadas están activas y con sus tokens vigentes.${autoRefreshedNote}`
+            );
+          }
+        } else if (data.hasExpiredTokens) {
+          setErrorMsg(
+            `⚠️ Atención: Tu conexión con ${data.expiredNetworks.join(" y ")} expiró. Haz clic en "Reconectar ahora" para seguir publicando.`
+          );
+        }
+      }
+    } catch (e) {
+      if (!silent) {
+        showModal("error", "Error", "No se pudo verificar el estado de los tokens.");
+      }
+    } finally {
+      if (!silent) setVerifyingTokens(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'conexiones' && user && activeProfile?.id) {
+      handleVerifyTokens(true);
+    }
+  }, [activeTab, user?.uid, activeProfile?.id]);
+
   const handleConnectTikTok = async () => {
     if (!user || !activeProfile) return;
     try {
@@ -1067,18 +1160,31 @@ function ConfigContent() {
 
   if (loadingInitial) return <div className="animate-pulse space-y-4 max-w-2xl"><div className="h-10 bg-slate-200 rounded w-1/3"></div><div className="h-64 bg-slate-200 rounded"></div></div>;
 
-  const tabs = [
-    { id: 'marca' as const, label: 'Marca', icon: '🏢' },
-    { id: 'identidad-visual' as const, label: 'Identidad Visual', icon: '🎨' },
-    { id: 'contacto' as const, label: 'Datos & Contacto', icon: '📋' },
-    { id: 'conexiones' as const, label: 'Conexiones', icon: '🔗' },
-  ];
+  const tabs = contractedModules.marketing
+    ? [
+        { id: 'marca' as const, label: 'Marca', icon: '🏢' },
+        { id: 'identidad-visual' as const, label: 'Identidad Visual', icon: '🎨' },
+        { id: 'contacto' as const, label: 'Datos & Contacto', icon: '📋' },
+        { id: 'conexiones' as const, label: 'Conexiones', icon: '🔗' },
+      ]
+    : [
+        { id: 'marca' as const, label: 'Mi Negocio', icon: '🏢' },
+        { id: 'contacto' as const, label: 'Datos & Contacto', icon: '📋' },
+      ];
 
   return (
     <div className="max-w-4xl mx-auto lg:mx-0 pb-20">
       <div className="mb-10">
-        <h1 className="text-4xl font-black text-slate-900 tracking-tight leading-tight">Configuración de <span className="text-indigo-600">Marca.</span></h1>
-        <p className="text-slate-500 mt-4 text-lg font-medium leading-relaxed">Completa la identidad de <strong className="text-indigo-500">{activeProfile?.name}</strong> para alimentar a nuestros agentes estratégicos y administrar tus conexiones.</p>
+        <h1 className="text-4xl font-black text-slate-900 tracking-tight leading-tight">
+          Configuración de <span className="text-indigo-600">{contractedModules.marketing ? "Marca." : "Mi Negocio."}</span>
+        </h1>
+        <p className="text-slate-500 mt-4 text-lg font-medium leading-relaxed">
+          {contractedModules.marketing ? (
+            <>Completa la identidad de <strong className="text-indigo-500">{activeProfile?.name}</strong> para alimentar a nuestros agentes estratégicos y administrar tus conexiones.</>
+          ) : (
+            <>Administra el nombre, logo, dirección y WhatsApp de <strong className="text-indigo-500">{activeProfile?.name}</strong> visibles para tus clientes en tus módulos activos.</>
+          )}
+        </p>
       </div>
 
       {errorMsg && <div className="mb-8 p-5 bg-rose-50 text-rose-600 rounded-[24px] font-black text-sm border border-rose-100 animate-in fade-in slide-in-from-top-2">⚠️ {errorMsg}</div>}
@@ -1093,7 +1199,7 @@ function ConfigContent() {
         </div>
       )}
 
-      {!isBusiness && activeProfile?.accountLocks && Object.keys((activeProfile as any).accountLocks).length > 0 && (
+      {contractedModules.marketing && !isBusiness && activeProfile?.accountLocks && Object.keys((activeProfile as any).accountLocks).length > 0 && (
         <div className="mb-8 p-5 bg-amber-50 border border-amber-200 rounded-[24px] animate-in fade-in slide-in-from-top-2">
           <div className="flex items-start gap-4">
             <span className="text-2xl mt-0.5">🔒</span>
@@ -1215,6 +1321,10 @@ function ConfigContent() {
           handleDisconnectX={handleDisconnectX}
           handleConnectGBP={handleConnectGBP}
           handleDisconnectGBP={handleDisconnectGBP}
+          handleTestGBP={handleTestGBP}
+          testingGBP={testingGBP}
+          handleVerifyTokens={() => handleVerifyTokens(false)}
+          verifyingTokens={verifyingTokens}
           setShowMetaModal={setShowMetaModal}
           setShowLinkedInModal={setShowLinkedInModal}
           setShowTikTokModal={setShowTikTokModal}

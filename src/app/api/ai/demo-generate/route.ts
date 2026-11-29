@@ -1,8 +1,12 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getFreeModel } from "../../../../lib/gemini-free";
+import { checkRateLimit, sanitizeInput } from "../../../../lib/security";
 
 // Duración máxima de serverless
 export const maxDuration = 60;
+
+const DEMO_THREAD_TTL_MS = 15 * 60 * 1000;
+const MAX_DEMO_THREADS = 200;
 
 // Almacén en memoria simple para simular el progreso de la demo en el backend
 const demoThreads = new Map<string, {
@@ -13,8 +17,33 @@ const demoThreads = new Map<string, {
   imageUrl: string;
 }>();
 
-export async function POST(req: Request) {
+function pruneDemoThreads() {
+  const now = Date.now();
+  for (const [k, v] of demoThreads.entries()) {
+    if (now - v.createdAt > DEMO_THREAD_TTL_MS) {
+      demoThreads.delete(k);
+    }
+  }
+  if (demoThreads.size >= MAX_DEMO_THREADS) {
+    const oldestKey = demoThreads.keys().next().value;
+    if (oldestKey) demoThreads.delete(oldestKey);
+  }
+}
+
+export async function POST(req: NextRequest) {
   try {
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip") ||
+      "anonymous";
+    const { allowed } = checkRateLimit(`demo_gen_${ip}`, 5, 60_000);
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Has alcanzado el límite de demostraciones por minuto. Intenta nuevamente en un momento." },
+        { status: 429 }
+      );
+    }
+
     const { rubro, idea } = await req.json();
 
     if (!rubro || !idea) {
@@ -24,16 +53,27 @@ export async function POST(req: Request) {
       );
     }
 
+    const cleanRubro = sanitizeInput(String(rubro), 120);
+    const cleanIdea = sanitizeInput(String(idea), 300);
+
+    if (!cleanRubro || !cleanIdea) {
+      return NextResponse.json(
+        { error: 'Parámetros inválidos' },
+        { status: 400 }
+      );
+    }
+
+    pruneDemoThreads();
     const threadId = `demo_video_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     console.log(`[API Demo Generate] Iniciando simulación de video para Demo. ThreadID: ${threadId}`);
 
     // Pre-generamos el copy optimizado usando Gemini para guardarlo y entregarlo al completarse
-    let suggestedCopy = `¡Optimiza tu negocio en el rubro ${rubro}! 🚀\n\nNuestra solución te ayuda a: \n✅ Ahorrar tiempo\n✅ Mejorar resultados\n✅ Escalar con IA\n\n¡Contáctanos hoy mismo!`;
+    let suggestedCopy = `¡Impulsa tu negocio en el rubro ${cleanRubro}!\n\nNuestra solución te ayuda a:\n✓ Ahorrar tiempo\n✓ Mejorar resultados\n✓ Automatizar con nuestros agentes`;
     
     try {
       const systemInstruction = `Eres un copywriter experto. Crea un post de redes sociales corto y atractivo en ESPAÑOL con emojis y hashtags basado en el rubro y la idea del usuario. No incluyas explicaciones.`;
       const model = getFreeModel(undefined, systemInstruction);
-      const res = await model.generateContent(`Rubro: ${rubro}. Idea: ${idea}`);
+      const res = await model.generateContent(`Rubro: ${cleanRubro}. Idea: ${cleanIdea}`);
       const text = res.response.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
       if (text) {
         suggestedCopy = text;
@@ -44,8 +84,8 @@ export async function POST(req: Request) {
 
     // Guardamos la simulación
     demoThreads.set(threadId, {
-      rubro,
-      idea,
+      rubro: cleanRubro,
+      idea: cleanIdea,
       createdAt: Date.now(),
       copy: suggestedCopy,
       imageUrl: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=1000&auto=format&fit=crop"
