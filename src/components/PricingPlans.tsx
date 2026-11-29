@@ -31,7 +31,7 @@ const MARKETING_TIERS: MarketingTierCard[] = [
   {
     id: "esencial",
     name: "Marketing Esencial",
-    tagline: "HASTA 2 REDES · 12 POSTEOS / MES",
+    tagline: "HASTA 2 REDES — 12 POSTEOS / MES",
     originalPriceMonthly: 59990,
     priceMonthly: 49990,
     priceAnnual: 44990,
@@ -56,9 +56,9 @@ const MARKETING_TIERS: MarketingTierCard[] = [
   {
     id: "crecimiento",
     name: "Marketing Crecimiento",
-    tagline: "HASTA 4 REDES · 30 POSTEOS / MES",
-    badge: "🔥 MÁS ELEGIDO · ECOSISTEMA INCLUIDO",
-    cleanBadge: "MÁS ELEGIDO · ECOSISTEMA INCLUIDO",
+    tagline: "HASTA 4 REDES — 30 POSTEOS / MES",
+    badge: "MÁS ELEGIDO — ECOSISTEMA INCLUIDO",
+    cleanBadge: "MÁS ELEGIDO — ECOSISTEMA INCLUIDO",
     originalPriceMonthly: 99990,
     priceMonthly: 89990,
     priceAnnual: 80990,
@@ -68,9 +68,9 @@ const MARKETING_TIERS: MarketingTierCard[] = [
       "Para PyMEs que buscan vender todos los días en redes y ahorrar los $450.000+ que cobra una agencia tradicional.",
     isFeatured: true,
     bonusText:
-      "🎁 ECOSISTEMA INCLUIDO SIN COSTO EXTRA: Incluye SocialPilot Carta QR + SocialPilot Fideliza sincronizados con tu catálogo.",
+      "ECOSISTEMA INCLUIDO SIN COSTO EXTRA: Incluye SocialPilot Carta QR + SocialPilot Fideliza sincronizados con tu catálogo.",
     cleanBonusText:
-      "AHORRO REAL DE $44.980/MES: -$10.000 de lanzamiento + Carta QR ($14.990) y Fideliza ($19.990) incluidos sin costo extra mientras sigas activo.",
+      "AHORRO TOTAL DE $44.980/MES: -$10.000 de lanzamiento + Carta QR ($14.990) y Fideliza ($19.990) incluidos sin costo extra mientras sigas activo.",
     ctaText: "Activar Crecimiento ($89.990)",
     ctaHref: "/confirmar-plan?plan=crecimiento",
     waHref: `https://wa.me/${WA_NUMBER}?text=%C2%A1Hola!%20Quiero%20activar%20Marketing%20Crecimiento%20con%20Precio%20Lanzamiento%20(%2489.990%20CLP%2Fmes)%20y%20ecosistema%20incluido.`,
@@ -88,8 +88,8 @@ const MARKETING_TIERS: MarketingTierCard[] = [
   {
     id: "escala",
     name: "Marketing Escala",
-    tagline: "TODAS LAS REDES · 60 POSTEOS / MES",
-    badge: "⚡ MULTI-MARCA & ALTO VOLUMEN",
+    tagline: "TODAS LAS REDES — 60 POSTEOS / MES",
+    badge: "MULTI-MARCA Y ALTO VOLUMEN",
     cleanBadge: "MULTI-MARCA Y ALTO VOLUMEN",
     originalPriceMonthly: 159990,
     priceMonthly: 149990,
@@ -100,7 +100,7 @@ const MARKETING_TIERS: MarketingTierCard[] = [
       "Para marcas establecidas, comercios de alto ritmo o negocios con sucursales que operan en todos los canales.",
     isFeatured: false,
     bonusText:
-      "🏢 INCLUYE HASTA 2 MARCAS / SUCURSALES + Blog SEO + SocialPilot Carta QR y Fideliza completos.",
+      "INCLUYE HASTA 2 MARCAS / SUCURSALES + Blog SEO + SocialPilot Carta QR y Fideliza completos.",
     cleanBonusText:
       "Incluye hasta 2 marcas o sucursales, módulo Blog SEO y SocialPilot Carta QR + Fideliza completos.",
     ctaText: "Activar Escala ($149.990)",
@@ -214,10 +214,6 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
                     : "bg-white text-[#181715] border border-[#DFDAD0] hover:border-[#181715]/30"
                 }`}
               >
-                {plan.isFeatured && (
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-[#E04F26]" aria-hidden="true" />
-                )}
-
                 <div className="space-y-5">
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -287,7 +283,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
                           plan.isFeatured ? "text-stone-400" : "text-[#635E57]"
                         }`}
                       >
-                        CLP / mes · IVA incl.
+                        CLP / mes (IVA incl.)
                       </span>
                     </div>
                   </div>
@@ -325,13 +321,13 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
                 >
                   <Link
                     href={`${plan.ctaHref}&billing=${billingCycle}`}
-                    className={`w-full py-3.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors text-center ${
+                    className={`w-full py-3.5 rounded-xl text-xs font-semibold flex items-center justify-center transition-colors text-center ${
                       plan.isFeatured
                         ? "bg-[#E04F26] hover:bg-[#C7401B] text-white"
                         : "bg-[#181715] hover:bg-stone-800 text-white"
                     }`}
                   >
-                    <span>{plan.ctaText} →</span>
+                    <span>{plan.ctaText}</span>
                   </Link>
                   <a
                     href={plan.waHref}
@@ -352,40 +348,33 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
         </div>
 
         {/* Standalone Local Modules */}
-        <div className="max-w-6xl mx-auto space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#DFDAD0] pb-3">
+        <div className="max-w-6xl mx-auto space-y-6 pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#DFDAD0] pb-4">
             <div>
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#E04F26]">
-                Módulos para tu local por separado
-              </span>
               <h4 className="text-xl font-bold text-[#181715]">
                 ¿Solo necesitas Carta QR o Club de Fidelización?
               </h4>
             </div>
             <span className="text-xs text-[#635E57]">
-              Sin contratar Marketing · Catálogo central incluido
+              Sin contratar Marketing — Catálogo central incluido
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {LOCAL_MODULE_PLANS.map((mod) => {
               const displayPrice =
                 billingCycle === "anual" ? Math.round(mod.priceMonthly * 0.9) : mod.priceMonthly;
               return (
                 <div
                   key={mod.id}
-                  className="rounded-xl bg-white border border-[#DFDAD0] p-6 flex flex-col justify-between"
+                  className="border-t-2 border-[#181715] pt-5 flex flex-col justify-between"
                 >
                   <div>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border border-[#DFDAD0] bg-[#FAF9F6] font-mono text-[10px] font-bold uppercase tracking-wider text-[#181715]">
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: mod.dotColor }}
-                      />
-                      <span>{mod.badge}</span>
-                    </div>
-                    <h5 className="text-lg font-bold text-[#181715] mt-3">{mod.name}</h5>
-                    <p className="text-xs text-[#635E57] mt-1 leading-relaxed">{mod.desc}</p>
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#635E57]">
+                      {mod.badge}
+                    </span>
+                    <h5 className="text-lg font-bold text-[#181715] mt-1">{mod.name}</h5>
+                    <p className="text-xs text-[#635E57] mt-1.5 leading-relaxed">{mod.desc}</p>
                     <div className="mt-4 flex items-baseline gap-1.5">
                       {mod.listPrice && (
                         <span className="font-mono text-xs line-through text-stone-400">
@@ -402,7 +391,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
                     href={`${mod.href}&billing=${billingCycle}`}
                     className="mt-5 block w-full py-2.5 rounded-lg border border-[#181715] bg-white hover:bg-[#181715] text-[#181715] hover:text-white text-center text-xs font-semibold transition-colors"
                   >
-                    Activar {mod.name} →
+                    Activar {mod.name}
                   </Link>
                 </div>
               );
@@ -415,10 +404,10 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
           <div className="space-y-2 text-center md:text-left">
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F2DC4E]">
-                Servicio Ejecutivo Done-With-You · Piloto Automático VIP
+                Servicio Ejecutivo Done-With-You — Piloto Automático VIP
               </span>
               <span className="inline-flex items-center rounded bg-[#F2DC4E]/15 border border-[#F2DC4E]/35 px-2 py-0.5 font-mono text-[10px] font-bold text-[#F2DC4E]">
-                Cupo real: máx. 5 locales/mes
+                Cupo limitado: máx. 5 locales/mes
               </span>
             </div>
             <h4 className="text-lg sm:text-xl font-bold text-white">
@@ -441,16 +430,13 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
               href={`/confirmar-plan?plan=piloto_automatico&billing=${billingCycle}`}
               className="inline-block px-5 py-2.5 rounded-lg bg-[#E59866] hover:bg-[#d88956] text-[#15110E] text-xs font-bold transition-colors"
             >
-              Solicitar Piloto Automático →
+              Solicitar Piloto Automático
             </Link>
           </div>
         </div>
 
         {/* Zero Risk Guarantee */}
-        <div className="max-w-4xl mx-auto p-6 rounded-2xl bg-white border border-[#DFDAD0] flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
-          <div className="w-12 h-12 rounded-xl bg-[#1EA866]/10 border border-[#1EA866]/30 text-[#1EA866] flex items-center justify-center text-lg font-bold shrink-0">
-            ✓
-          </div>
+        <div className="max-w-4xl mx-auto border-t border-[#DFDAD0] pt-8 flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
           <div className="space-y-1 flex-1">
             <h4 className="text-sm sm:text-base font-bold text-[#181715]">
               Garantía Cero Riesgo de 7 Días

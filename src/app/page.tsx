@@ -21,7 +21,7 @@ export default function Home() {
 
       {/* 1. Slim Announcement Bar */}
       <div className="bg-[#181715] text-[#F6F4EF] py-2 px-4 text-center text-xs font-mono">
-        Tarifa de lanzamiento activa: congela -$10.000/mes mientras sigas activo · 7 días gratis sin tarjeta · Carga inicial asistida (10 cupos/semana)
+        Tarifa de lanzamiento activa: congela -$10.000/mes mientras sigas activo — 7 días gratis sin tarjeta y carga inicial asistida (10 cupos por semana)
       </div>
 
       {/* 2. Unified Barra Switcher */}
@@ -54,10 +54,7 @@ export default function Home() {
         <section id="ecosistema" className="border-b border-[#DFDAD0] bg-[#ECE8E0] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E04F26]">
-                Ecosistema modular · Tres productos independientes
-              </div>
-              <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
                 Una sola cuenta para Marketing, Carta QR y Fideliza.
               </h2>
               <p className="mt-3 text-base text-[#635E57] leading-relaxed">
@@ -71,10 +68,10 @@ export default function Home() {
                 <div>
                   <div className="bg-[#FAF7F2] border-b border-[#E5DDD2] px-6 py-4 flex items-center justify-between">
                     <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D64520]">
-                      Producto 01 · Contenido
+                      Contenido y Redes
                     </span>
                     <span className="rounded bg-[#D64520]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#D64520]">
-                      Bloom Studio
+                      SocialPilot Marketing
                     </span>
                   </div>
                   <div className="p-6">
@@ -90,7 +87,7 @@ export default function Home() {
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="font-bold text-[#D64520]">›</span>
-                        <span><strong>Radar de Nicho:</strong> detecta oportunidades comerciales reales de tu sector cada semana.</span>
+                        <span><strong>Radar de Nicho:</strong> detecta oportunidades comerciales activas de tu sector cada semana.</span>
                       </li>
                     </ul>
                   </div>
@@ -98,7 +95,7 @@ export default function Home() {
                 <div className="px-6 py-4 border-t border-[#ECE8E0] bg-[#FAF9F6] flex items-center justify-between text-xs">
                   <span className="text-[#635E57] font-medium">Desde $49.990/mes</span>
                   <Link href="/marketing" className="font-bold text-[#D64520] hover:underline">
-                    Explorar Marketing →
+                    Explorar Marketing
                   </Link>
                 </div>
               </div>
@@ -108,10 +105,10 @@ export default function Home() {
                 <div>
                   <div className="bg-[#15110E] border-b border-[#F4ECE2]/10 px-6 py-4 flex items-center justify-between">
                     <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#E59866]">
-                      Producto 02 · Gastronomía
+                      Gastronomía y Locales
                     </span>
                     <span className="rounded bg-[#E59866]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#E59866]">
-                      Spore Carta
+                      SocialPilot Carta QR
                     </span>
                   </div>
                   <div className="p-6">
@@ -124,7 +121,7 @@ export default function Home() {
                     <ul className="mt-4 space-y-2.5 text-xs text-[#635E57]">
                       <li className="flex items-start gap-2">
                         <span className="font-bold text-[#D96B27]">›</span>
-                        <span><strong>Carta digital interactiva:</strong> categorías, fotografías reales, precios en vivo y promociones del día.</span>
+                        <span><strong>Carta digital interactiva:</strong> categorías, fotografías de tus platos, precios al día y promociones destacadas.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="font-bold text-[#D96B27]">›</span>
@@ -140,7 +137,7 @@ export default function Home() {
                 <div className="px-6 py-4 border-t border-[#ECE8E0] bg-[#FAF9F6] flex items-center justify-between text-xs">
                   <span className="text-[#635E57] font-medium">Solo $14.990/mes</span>
                   <Link href="/menu" className="font-bold text-[#D96B27] hover:underline">
-                    Explorar Carta QR →
+                    Explorar Carta QR
                   </Link>
                 </div>
               </div>
@@ -150,10 +147,10 @@ export default function Home() {
                 <div>
                   <div className="bg-[#F6F3EA] border-b-2 border-[#151E28] px-6 py-4 flex items-center justify-between">
                     <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#151E28]">
-                      Producto 03 · Retención
+                      Retención y Lealtad
                     </span>
                     <span className="rounded bg-[#F2DC4E] border border-[#151E28] px-2 py-0.5 font-mono text-[10px] font-bold text-[#151E28]">
-                      Hum Pase
+                      SocialPilot Fideliza
                     </span>
                   </div>
                   <div className="p-6">
@@ -182,7 +179,7 @@ export default function Home() {
                 <div className="px-6 py-4 border-t border-[#ECE8E0] bg-[#FAF9F6] flex items-center justify-between text-xs">
                   <span className="text-[#635E57] font-medium">Solo $19.990/mes</span>
                   <Link href="/fideliza" className="font-bold text-[#1EA866] hover:underline">
-                    Explorar Fideliza →
+                    Explorar Fideliza
                   </Link>
                 </div>
               </div>
@@ -197,10 +194,7 @@ export default function Home() {
         <section id="catalogo-central" className="border-b border-[#DFDAD0] bg-[#ECE8E0] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E04F26]">
-                Arquitectura conectada · Cero doble trabajo
-              </div>
-              <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
                 Registra tus productos una sola vez. Úsalos en todos tus módulos.
               </h2>
               <p className="mt-3 text-base text-[#635E57] leading-relaxed">
@@ -208,8 +202,8 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="rounded-2xl border border-[#DFDAD0] bg-white/80 p-7">
+            <div className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-2">
+              <div className="border-t-2 border-[#181715]/20 pt-6">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#635E57]">
                   Herramientas sueltas
                 </span>
@@ -219,14 +213,13 @@ export default function Home() {
                 </p>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl border border-[#DFDAD0] bg-white p-7 shadow-xs">
-                <div className="absolute top-0 left-0 right-0 h-1 bg-[#E04F26]" aria-hidden="true" />
+              <div className="border-t-2 border-[#E04F26] pt-6">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#E04F26]">
                   Catálogo Central SocialPilot
                 </span>
                 <h3 className="mt-2 text-xl font-bold text-[#181715]">Una sola fuente comercial</h3>
                 <p className="mt-2 text-sm text-[#635E57] leading-relaxed">
-                  Registras &quot;Hamburguesa Especial · $8.990 · Promo 2x $14.990&quot; una vez: aparece al instante en tu Carta QR, alimenta tus publicaciones de Marketing y se vincula a tus premios en Fideliza.
+                  Registras &quot;Hamburguesa Especial ($8.990, Promo 2x $14.990)&quot; una vez: aparece al instante en tu Carta QR, alimenta tus publicaciones de Marketing y se vincula a tus premios en Fideliza.
                 </p>
               </div>
             </div>
@@ -240,14 +233,11 @@ export default function Home() {
         <section id="comparativa" className="border-b border-[#DFDAD0] bg-[#F6F4EF] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="text-center max-w-2xl mx-auto">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E04F26]">
-                Comparativa directa · Números reales
-              </div>
-              <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
                 Tres caminos para tus redes. Uno solo te devuelve tiempo y ventas.
               </h2>
               <p className="mt-3 text-sm sm:text-base text-[#635E57] leading-relaxed">
-                Hagamos números claros para el dueño de negocio en Chile. ¿Cuánto cuesta realmente mantener tus redes activas todos los días?
+                Hagamos números claros para el dueño de negocio en Chile. ¿Cuánto cuesta mantener tus redes activas todos los días?
               </p>
             </div>
 
@@ -256,7 +246,7 @@ export default function Home() {
               <div className="rounded-2xl border border-[#DFDAD0] bg-white p-7 flex flex-col justify-between space-y-6">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] font-bold uppercase text-[#635E57]">Opción 1</span>
+                    <span className="font-mono text-[11px] font-bold uppercase text-[#635E57]">Alternativa manual</span>
                     <span className="rounded bg-[#ECE8E0] px-2 py-0.5 font-mono text-[10px] font-bold text-[#635E57]">
                       Hacerlo a mano
                     </span>
@@ -294,7 +284,7 @@ export default function Home() {
               <div className="rounded-2xl border border-[#DFDAD0] bg-white p-7 flex flex-col justify-between space-y-6">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] font-bold uppercase text-[#635E57]">Opción 2</span>
+                    <span className="font-mono text-[11px] font-bold uppercase text-[#635E57]">Servicio externo</span>
                     <span className="rounded bg-rose-100 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-800">
                       Costoso y lento
                     </span>
@@ -330,10 +320,9 @@ export default function Home() {
 
               {/* Columna 3: SocialPilot */}
               <div className="relative rounded-2xl bg-[#181715] text-[#F6F4EF] border-2 border-[#181715] p-7 flex flex-col justify-between space-y-6 shadow-lg overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-1 bg-[#E04F26]" aria-hidden="true" />
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] font-bold uppercase text-[#E04F26]">Opción 3</span>
+                    <span className="font-mono text-[11px] font-bold uppercase text-[#E04F26]">Sistema automatizado</span>
                     <span className="rounded bg-[#E04F26] px-2 py-0.5 font-mono text-[10px] font-bold text-white uppercase">
                       Recomendado
                     </span>
@@ -341,7 +330,7 @@ export default function Home() {
                   <div>
                     <h3 className="text-xl font-bold text-white">SocialPilot by Santisoft</h3>
                     <div className="mt-2 font-mono text-3xl font-bold text-white">
-                      Desde $49.990 <span className="text-xs font-normal text-stone-400">CLP / mes · Lanzamiento</span>
+                      Desde $49.990 <span className="text-xs font-normal text-stone-400">CLP / mes (tarifa lanzamiento)</span>
                     </div>
                     <p className="text-xs text-[#1EA866] font-semibold mt-1">
                       90% más económico que una agencia y 100% bajo tu control
@@ -350,7 +339,7 @@ export default function Home() {
                   <ul className="space-y-2.5 text-xs text-stone-200 pt-3 border-t border-white/10">
                     <li className="flex items-start gap-2">
                       <span className="text-[#1EA866] font-bold">✓</span>
-                      <span><strong>Nuestros agentes con tu voz real:</strong> textos persuasivos con la personalidad de tu negocio.</span>
+                      <span><strong>Nuestros agentes con la voz de tu marca:</strong> textos persuasivos con la personalidad de tu negocio.</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-[#1EA866] font-bold">✓</span>
@@ -373,10 +362,10 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className="w-full py-3 rounded-xl bg-[#E04F26] hover:bg-[#C7401B] text-white font-semibold text-xs text-center flex items-center justify-center transition-colors"
                   >
-                    Asegurar cupo con Setup Gratis →
+                    Asegurar cupo con Setup Gratis
                   </a>
                   <p className="text-[10px] text-center text-stone-400">
-                    Garantía Cero Riesgo de 7 días · Cancela cuando quieras
+                    Garantía Cero Riesgo de 7 días. Cancela cuando quieras.
                   </p>
                 </div>
               </div>
@@ -388,10 +377,7 @@ export default function Home() {
         <section id="planes" className="border-b border-[#DFDAD0] bg-[#FAF9F6] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="text-center max-w-2xl mx-auto mb-12">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E04F26]">
-                Planes transparentes
-              </div>
-              <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
                 Elige tu ritmo de publicación o contrata solo lo que necesitas en tu local.
               </h2>
             </div>
@@ -403,10 +389,7 @@ export default function Home() {
         <section id="contacto" className="bg-[#F6F4EF] py-20 lg:py-24">
           <div className="mx-auto max-w-3xl px-4 sm:px-6">
             <div className="text-center mb-10">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E04F26]">
-                Contacto directo
-              </div>
-              <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
                 ¿Tienes dudas? Hablemos.
               </h2>
               <p className="mt-2 text-sm sm:text-base text-[#635E57]">
@@ -423,7 +406,7 @@ export default function Home() {
               <div className="text-center sm:text-left">
                 <h4 className="text-sm font-bold text-[#181715]">Síguenos en redes sociales</h4>
                 <p className="text-xs text-[#635E57] mt-0.5">
-                  Novedades, ejemplos reales y consejos para negocios locales
+                  Novedades, ejemplos prácticos y consejos para negocios locales
                 </p>
               </div>
               <div className="flex items-center gap-2.5 shrink-0 flex-wrap justify-center">
@@ -433,7 +416,7 @@ export default function Home() {
                   rel="noopener noreferrer"
                   className="px-3.5 py-2 rounded-lg border border-[#DFDAD0] bg-white hover:bg-[#FAF9F6] text-xs font-semibold text-[#181715] transition-colors"
                 >
-                  Instagram ↗
+                  Instagram
                 </a>
                 <a
                   href="https://www.facebook.com/santisoft"
@@ -441,7 +424,7 @@ export default function Home() {
                   rel="noopener noreferrer"
                   className="px-3.5 py-2 rounded-lg border border-[#DFDAD0] bg-white hover:bg-[#FAF9F6] text-xs font-semibold text-[#181715] transition-colors"
                 >
-                  Facebook ↗
+                  Facebook
                 </a>
                 <a
                   href="https://www.youtube.com/@Santisoftai"
@@ -449,7 +432,7 @@ export default function Home() {
                   rel="noopener noreferrer"
                   className="px-3.5 py-2 rounded-lg border border-[#DFDAD0] bg-white hover:bg-[#FAF9F6] text-xs font-semibold text-[#181715] transition-colors"
                 >
-                  YouTube ↗
+                  YouTube
                 </a>
               </div>
             </div>
@@ -470,7 +453,7 @@ export default function Home() {
                 href="/registro"
                 className="w-full sm:w-auto rounded-xl bg-[#E04F26] hover:bg-[#C7401B] px-6 py-3.5 text-sm font-semibold text-white transition-colors"
               >
-                Conocer SocialPilot gratis →
+                Conocer SocialPilot gratis
               </Link>
               <Link
                 href="/demo-plan-mania"

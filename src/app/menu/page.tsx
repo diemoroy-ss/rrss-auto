@@ -100,7 +100,7 @@ export default function CartaQrLandingPage() {
         ctaLabel="Crear mi Carta QR"
         ctaHref="/registro?module=qr&plan=carta_qr"
         secondaryAction={{
-          label: "Abrir carta demo ↗",
+          label: "Abrir carta demo",
           href: DEMO_MENU_URL,
         }}
         navItems={[
@@ -115,23 +115,10 @@ export default function CartaQrLandingPage() {
       <main>
         {/* 2. HERO: Candlelit Bistro Spread + Kitchen-to-Table Simulator */}
         <section id="simulador" className="relative border-b border-[#F4ECE2]/10 pt-12 pb-20 lg:pt-16 lg:pb-24">
-          {/* Subtle warm candlelight radial */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-24 right-1/4 h-96 w-96 rounded-full bg-[#D96B27]/12 blur-3xl"
-          />
-
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
             {/* Asymmetric Editorial Hero */}
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
               <div className="lg:col-span-7 space-y-6">
-                <div className="flex items-center gap-3">
-                  <span className="h-px w-8 bg-[#E59866]" aria-hidden="true" />
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E59866]">
-                    SocialPilot Carta QR · Para restaurantes, bares y cafés
-                  </span>
-                </div>
-
                 <h1
                   className="text-4xl sm:text-5xl lg:text-[52px] font-normal tracking-tight text-[#F4ECE2] leading-[1.08]"
                   style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
@@ -149,19 +136,19 @@ export default function CartaQrLandingPage() {
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
                   <Link
                     href="/registro?module=qr&plan=carta_qr"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#D96B27] hover:bg-[#E57A35] px-6 py-3.5 text-sm font-semibold text-white transition-colors"
+                    className="inline-flex items-center justify-center rounded-xl bg-[#D96B27] hover:bg-[#E57A35] px-6 py-3.5 text-sm font-semibold text-white transition-colors"
                   >
-                    <span>Crear mi Carta QR · $14.990/mes →</span>
+                    <span>Crear mi Carta QR — $14.990/mes</span>
                   </Link>
                   <Link
                     href={DEMO_MENU_URL}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#F4ECE2]/20 bg-[#1E1814] hover:bg-[#27201B] px-5 py-3.5 text-sm font-semibold text-[#F4ECE2] transition-colors"
+                    className="inline-flex items-center justify-center rounded-xl border border-[#F4ECE2]/20 bg-[#1E1814] hover:bg-[#27201B] px-5 py-3.5 text-sm font-semibold text-[#F4ECE2] transition-colors"
                   >
-                    <span>Ver carta real en vivo ↗</span>
+                    <span>Ver carta en funcionamiento</span>
                   </Link>
                 </div>
                 <p className="text-xs text-[#A99B8C]">
-                  Sube tu carta hoy y llega al fin de semana con precios editables en 10 segundos · Sin comisiones por pedido
+                  Sube tu carta hoy y llega al fin de semana con precios editables en 10 segundos. Sin comisiones por pedido.
                 </p>
               </div>
 
@@ -176,9 +163,8 @@ export default function CartaQrLandingPage() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#15110E]/85 via-transparent to-transparent" />
                     <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-xs">
-                      <span className="font-mono text-[11px] font-semibold text-[#6EBF8B] flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#6EBF8B]" />
-                        <span>Sincronizado · Mesa 04</span>
+                      <span className="font-mono text-[11px] font-semibold text-[#6EBF8B]">
+                        Sincronizado — Mesa 04
                       </span>
                       <span className="rounded bg-[#15110E]/85 border border-[#F4ECE2]/15 px-2.5 py-1 font-mono text-[10px] text-[#F4ECE2]">
                         Manía Restobar
@@ -194,10 +180,6 @@ export default function CartaQrLandingPage() {
               <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
                 {/* Left: Kitchen Controls */}
                 <div className="lg:col-span-6 space-y-4">
-                  <div className="inline-flex items-center gap-2 rounded-md border border-[#E59866]/30 bg-[#E59866]/10 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E59866]">
-                    Comanda de Cocina en Vivo
-                  </div>
-
                   <h2
                     className="text-2xl sm:text-3xl font-normal text-[#F4ECE2] leading-snug"
                     style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
@@ -213,7 +195,7 @@ export default function CartaQrLandingPage() {
                   <div className="rounded-xl border border-[#F4ECE2]/10 bg-[#27201B] p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <span className="block font-mono text-[10px] font-semibold uppercase text-[#A99B8C]">
-                        1. Precio en vivo
+                        Precio en salón
                       </span>
                       <p className="text-sm font-semibold text-[#F4ECE2]">
                         Churrasco Italiano Artesanal
@@ -241,10 +223,10 @@ export default function CartaQrLandingPage() {
                   <div className="rounded-xl border border-[#F4ECE2]/10 bg-[#27201B] p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <span className="block font-mono text-[10px] font-semibold uppercase text-[#A99B8C]">
-                        2. Promoción destacada
+                        Promoción destacada
                       </span>
                       <p className="text-sm font-semibold text-[#F4ECE2]">
-                        4 Hand Rolls Panko · $10.000
+                        4 Hand Rolls Panko ($10.000)
                       </p>
                     </div>
                     <button
@@ -256,7 +238,7 @@ export default function CartaQrLandingPage() {
                           : "bg-[#15110E] border border-[#F4ECE2]/15 text-[#A99B8C]"
                       }`}
                     >
-                      {promoActive ? "● PROMO ACTIVA" : "○ PROMO APAGADA"}
+                      {promoActive ? "PROMO ACTIVA" : "PROMO APAGADA"}
                     </button>
                   </div>
 
@@ -264,7 +246,7 @@ export default function CartaQrLandingPage() {
                   <div className="rounded-xl border border-[#F4ECE2]/10 bg-[#27201B] p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <span className="block font-mono text-[10px] font-semibold uppercase text-[#A99B8C]">
-                        3. Disponibilidad en cocina
+                        Disponibilidad en cocina
                       </span>
                       <p className="text-sm font-semibold text-[#F4ECE2]">
                         Hand Rolls Panko Crispy
@@ -279,14 +261,14 @@ export default function CartaQrLandingPage() {
                           : "bg-[#E06C65] text-[#15110E]"
                       }`}
                     >
-                      {rollsAvailable ? "✓ DISPONIBLE HOY" : "✕ AGOTADO EN COCINA"}
+                      {rollsAvailable ? "DISPONIBLE HOY" : "AGOTADO EN COCINA"}
                     </button>
                   </div>
 
                   {/* Control 4: In-phone Theme Selector */}
                   <div className="rounded-xl border border-[#F4ECE2]/10 bg-[#27201B] p-4">
                     <span className="block font-mono text-[10px] font-semibold uppercase text-[#A99B8C] mb-2">
-                      4. Estilo visual de la carta en mesa
+                      Estilo visual de la carta en mesa
                     </span>
                     <div className="grid grid-cols-3 gap-2">
                       {(Object.keys(MENU_THEMES) as MenuThemeKey[]).map((tKey) => (
@@ -307,13 +289,13 @@ export default function CartaQrLandingPage() {
                   </div>
                 </div>
 
-                {/* Right: Real Diner Mobile Phone with Real Photos */}
+                {/* Right: Diner Mobile Phone */}
                 <div className="lg:col-span-6 flex justify-center">
                   <div className="w-full max-w-[375px] rounded-[34px] border-[6px] border-[#0C0907] bg-[#0C0907] shadow-2xl overflow-hidden ring-1 ring-[#F4ECE2]/15">
                     {/* Top Bar */}
                     <div className="bg-[#0C0907] px-4 py-2 flex items-center justify-between text-[11px] font-mono text-[#A99B8C]">
-                      <span>Mesa 04 · Carta Digital</span>
-                      <span className="text-[#6EBF8B]">● En vivo</span>
+                      <span>Mesa 04 — Carta Digital</span>
+                      <span className="text-[#6EBF8B]">Sincronizada</span>
                     </div>
 
                     {/* Menu Canvas */}
@@ -329,11 +311,11 @@ export default function CartaQrLandingPage() {
                               Restobar Manía
                             </div>
                             <div className={`text-[11px] ${currentTheme.muted}`}>
-                              Cocina artesanal y terraza · Abierto ahora
+                              Cocina artesanal y terraza — Abierto ahora
                             </div>
                           </div>
                           <span className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold ${currentTheme.badgeBg}`}>
-                            QR Vivo
+                            QR Activo
                           </span>
                         </div>
 
@@ -450,7 +432,7 @@ export default function CartaQrLandingPage() {
                       <div className="mt-4 pt-3 border-t border-current/15 flex items-center justify-between text-[11px]">
                         <span className={currentTheme.muted}>Cambio en 1 segundo</span>
                         <Link href={DEMO_MENU_URL} className="font-bold underline">
-                          Abrir carta demo real ↗
+                          Abrir carta demo
                         </Link>
                       </div>
                     </div>
@@ -465,11 +447,8 @@ export default function CartaQrLandingPage() {
         <section id="por-que-no-pdf" className="border-b border-[#F4ECE2]/10 bg-[#1E1814] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E59866]">
-                Experiencia en mesa
-              </div>
               <h2
-                className="mt-2 text-3xl sm:text-4xl font-normal text-[#F4ECE2] leading-tight"
+                className="text-3xl sm:text-4xl font-normal text-[#F4ECE2] leading-tight"
                 style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
               >
                 Un PDF en Google Drive no es una carta digital. Es una traba para tus ventas.
@@ -533,9 +512,6 @@ export default function CartaQrLandingPage() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
               <div className="lg:col-span-6 space-y-4">
-                <span className="inline-block rounded-md border border-[#E59866]/30 bg-[#E59866]/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#E59866]">
-                  Arquitectura Modular SocialPilot
-                </span>
                 <h2
                   className="text-3xl sm:text-4xl font-normal text-[#F4ECE2] leading-tight"
                   style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
@@ -550,7 +526,7 @@ export default function CartaQrLandingPage() {
                   <li className="flex items-start gap-2.5">
                     <span className="font-mono font-bold text-[#6EBF8B]">✓</span>
                     <span>
-                      <strong className="text-[#F4ECE2]">Panel autónomo:</strong> creas categorías, subes fotos reales, fijas precios y editas promociones en vivo.
+                      <strong className="text-[#F4ECE2]">Panel autónomo:</strong> creas categorías, subes fotos de tus platos, fijas precios y editas promociones al instante.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
@@ -572,7 +548,7 @@ export default function CartaQrLandingPage() {
                 <div className="rounded-2xl border border-[#F4ECE2]/12 bg-[#1E1814] p-6 space-y-4">
                   <div className="flex items-center justify-between border-b border-[#F4ECE2]/10 pb-3">
                     <span className="font-mono text-xs uppercase text-[#A99B8C]">
-                      Un registro · Tres usos posibles
+                      Un solo registro para tres módulos
                     </span>
                     <span className="rounded bg-[#E59866]/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#E59866]">
                       Catálogo Central
@@ -585,7 +561,7 @@ export default function CartaQrLandingPage() {
                         Plato registrado una vez
                       </span>
                       <p className="text-sm font-bold text-[#F4ECE2]">
-                        Churrasco Italiano Artesanal · $8.990
+                        Churrasco Italiano Artesanal ($8.990)
                       </p>
                     </div>
                     <span className="rounded bg-[#6EBF8B]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#6EBF8B]">
@@ -593,24 +569,24 @@ export default function CartaQrLandingPage() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                    <div className="rounded-xl border border-[#E59866] bg-[#27201B] p-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs">
+                    <div className="border-t-2 border-[#E59866] pt-3">
                       <span className="font-mono text-[10px] font-bold uppercase text-[#E59866]">
-                        1. Carta QR
+                        Carta QR
                       </span>
                       <p className="mt-1 font-bold text-[#F4ECE2]">Visible en tus mesas</p>
-                      <p className="mt-0.5 text-[#A99B8C]">Con foto, descripción y precio en vivo.</p>
+                      <p className="mt-0.5 text-[#A99B8C]">Con foto, descripción y precio actualizado.</p>
                     </div>
-                    <div className="rounded-xl border border-[#F4ECE2]/10 bg-[#15110E] p-3.5">
+                    <div className="border-t border-[#F4ECE2]/20 pt-3">
                       <span className="font-mono text-[10px] font-bold uppercase text-[#A99B8C]">
-                        2. Marketing
+                        Marketing
                       </span>
                       <p className="mt-1 font-bold text-[#F4ECE2]">Post en 1 clic</p>
                       <p className="mt-0.5 text-[#A99B8C]">Se transforma en afiche para Instagram.</p>
                     </div>
-                    <div className="rounded-xl border border-[#F4ECE2]/10 bg-[#15110E] p-3.5">
+                    <div className="border-t border-[#F4ECE2]/20 pt-3">
                       <span className="font-mono text-[10px] font-bold uppercase text-[#A99B8C]">
-                        3. Fideliza
+                        Fideliza
                       </span>
                       <p className="mt-1 font-bold text-[#F4ECE2]">Como premio</p>
                       <p className="mt-0.5 text-[#A99B8C]">Premia a tus comensales frecuentes.</p>
@@ -625,19 +601,16 @@ export default function CartaQrLandingPage() {
         {/* 5. RUBROS GASTRONÓMICOS */}
         <section id="rubros" className="border-b border-[#F4ECE2]/10 bg-[#1E1814] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="text-center max-w-2xl mx-auto">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E59866]">
-                Adaptado a tu atención
-              </div>
+            <div className="max-w-2xl">
               <h2
-                className="mt-2 text-3xl sm:text-4xl font-normal text-[#F4ECE2]"
+                className="text-3xl sm:text-4xl font-normal text-[#F4ECE2]"
                 style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
               >
-                Pensada para el ritmo real de la gastronomía.
+                Pensada para el ritmo diario de la gastronomía.
               </h2>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
               {[
                 {
                   type: "Restaurantes y Restobares",
@@ -655,7 +628,7 @@ export default function CartaQrLandingPage() {
                   desc: "Comparte tu carta por Instagram o WhatsApp para que tus clientes revisen los valores vigentes antes de pedir.",
                 },
               ].map((r) => (
-                <div key={r.type} className="rounded-xl border border-[#F4ECE2]/12 bg-[#15110E] p-6">
+                <div key={r.type} className="border-t border-[#F4ECE2]/20 pt-6">
                   <div className="font-mono text-[11px] font-semibold uppercase text-[#E59866]">
                     {r.type}
                   </div>
@@ -676,19 +649,16 @@ export default function CartaQrLandingPage() {
         <section id="planes" className="border-b border-[#F4ECE2]/10 bg-[#15110E] py-20 lg:py-24">
           <div className="mx-auto max-w-5xl px-4 sm:px-6">
             <div className="text-center max-w-2xl mx-auto">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E59866]">
-                Tarifa fija sin comisiones por pedido
-              </div>
               <h2
-                className="mt-2 text-3xl sm:text-4xl font-normal text-[#F4ECE2]"
+                className="text-3xl sm:text-4xl font-normal text-[#F4ECE2]"
                 style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
               >
                 Elige solo tu Carta QR o suma el ecosistema completo.
               </h2>
             </div>
 
-            {/* Operational FOMO + Assisted Setup Strip */}
-            <div className="mt-8 rounded-2xl border border-[#E59866]/30 bg-[#1E1814] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+            {/* Operational Context Strip */}
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-8 border-y border-[#F4ECE2]/12 py-6">
               <div className="space-y-1.5">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#A99B8C]">
                   Otro fin de semana con PDF o carta impresa
@@ -700,9 +670,9 @@ export default function CartaQrLandingPage() {
                   Mientras postergas el cambio, tus comensales siguen haciendo zoom a un PDF borroso o preguntando precios uno por uno.
                 </p>
               </div>
-              <div className="rounded-xl border border-[#E59866]/30 bg-[#15110E] p-4 space-y-1.5">
+              <div className="space-y-1.5 md:border-l md:border-[#F4ECE2]/12 md:pl-8">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#E59866]">
-                  Puesta en marcha asistida · Cupos semanales
+                  Puesta en marcha asistida — Cupos semanales
                 </span>
                 <p className="text-xs text-[#F4ECE2] leading-relaxed">
                   Envíanos tu carta actual y la dejamos cargada en menos de <strong>48 horas</strong> sin costo extra (10 locales por semana). Si eliges <strong>Marketing Crecimiento</strong>, congelas -$10.000/mes y te llevas Carta QR + Fideliza incluidos.
@@ -713,13 +683,15 @@ export default function CartaQrLandingPage() {
             <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 items-stretch">
               {/* Plan Carta Digital Independiente (Featured Dark Walnut + Copper) */}
               <div className="rounded-2xl border-2 border-[#E59866] bg-[#1E1814] p-7 flex flex-col justify-between relative">
-                <div className="absolute -top-3 left-6 rounded-md bg-[#E59866] px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#15110E]">
-                  Módulo Independiente
-                </div>
                 <div>
-                  <span className="font-mono text-xs font-bold uppercase text-[#E59866]">
-                    SocialPilot Carta QR
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold uppercase text-[#E59866]">
+                      SocialPilot Carta QR
+                    </span>
+                    <span className="rounded bg-[#E59866] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#15110E]">
+                      Módulo Independiente
+                    </span>
+                  </div>
                   <h3
                     className="mt-2 text-2xl font-normal text-[#F4ECE2]"
                     style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
@@ -735,7 +707,7 @@ export default function CartaQrLandingPage() {
                   </p>
                   <ul className="mt-6 space-y-2.5 text-xs text-[#F4ECE2]">
                     <li>✓ <strong>Carta digital pública sin límite de visitas</strong></li>
-                    <li>✓ Panel de categorías, platos, fotos reales y precios</li>
+                    <li>✓ Panel de categorías, platos, fotografías y precios</li>
                     <li>✓ Promociones destacadas y apagado de platos agotados</li>
                     <li>✓ Generación y descarga de código QR imprimible</li>
                     <li>✓ Temas visuales adaptados para lectura en celular</li>
@@ -747,13 +719,13 @@ export default function CartaQrLandingPage() {
                     href="/registro?module=qr&plan=carta_qr"
                     className="block w-full rounded-xl bg-[#D96B27] hover:bg-[#E57A35] py-3.5 text-center text-xs font-semibold text-white transition-colors"
                   >
-                    Contratar solo Carta QR →
+                    Contratar solo Carta QR
                   </Link>
                   <Link
                     href={DEMO_MENU_URL}
                     className="block w-full text-center text-xs font-semibold text-[#A99B8C] hover:text-[#F4ECE2] py-1"
                   >
-                    Ver carta de ejemplo en vivo ↗
+                    Ver carta de ejemplo
                   </Link>
                 </div>
               </div>
@@ -773,7 +745,7 @@ export default function CartaQrLandingPage() {
                   <div className="mt-4 flex items-baseline gap-2">
                     <span className="font-mono text-xs text-stone-500 line-through">$99.990</span>
                     <span className="font-mono text-4xl font-bold text-[#15110E]">$89.990</span>
-                    <span className="text-xs text-stone-600 font-medium">CLP / mes · Tarifa congelada</span>
+                    <span className="text-xs text-stone-600 font-medium">CLP / mes (tarifa congelada)</span>
                   </div>
                   <p className="mt-3 text-xs text-stone-700 leading-relaxed">
                     Usa los mismos platos de tu Carta QR para publicar todos los días en 4 redes y premiar la recurrencia de tus comensales.
@@ -790,7 +762,7 @@ export default function CartaQrLandingPage() {
                   href="/registro?module=qr&plan=crecimiento"
                   className="mt-8 block w-full rounded-xl bg-[#15110E] hover:bg-stone-800 py-3.5 text-center text-xs font-semibold text-[#F4ECE2] transition-colors"
                 >
-                  Activar los 3 módulos conectados →
+                  Activar los 3 módulos conectados
                 </Link>
               </div>
             </div>
@@ -801,7 +773,7 @@ export default function CartaQrLandingPage() {
                 href="/registro?module=qr&plan=qr_fideliza"
                 className="font-semibold text-[#E59866] underline"
               >
-                Combo Local Carta QR + Fideliza por $29.990 CLP/mes →
+                Combo Local Carta QR + Fideliza por $29.990 CLP/mes
               </Link>
             </div>
           </div>
@@ -811,11 +783,8 @@ export default function CartaQrLandingPage() {
         <section id="faq" className="bg-[#1E1814] py-20 lg:py-24">
           <div className="mx-auto max-w-3xl px-4 sm:px-6">
             <div className="text-center">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#A99B8C]">
-                Dudas frecuentes
-              </div>
               <h2
-                className="mt-2 text-2xl sm:text-3xl font-normal text-[#F4ECE2]"
+                className="text-2xl sm:text-3xl font-normal text-[#F4ECE2]"
                 style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
               >
                 Respuestas claras antes de publicar tu carta
@@ -864,13 +833,13 @@ export default function CartaQrLandingPage() {
                   href="/registro?module=qr&plan=carta_qr"
                   className="w-full sm:w-auto rounded-xl bg-[#D96B27] hover:bg-[#E57A35] px-6 py-3 text-xs font-semibold text-white transition-colors"
                 >
-                  Crear mi Carta QR ahora →
+                  Crear mi Carta QR ahora
                 </Link>
                 <Link
                   href={DEMO_MENU_URL}
                   className="w-full sm:w-auto rounded-xl border border-[#F4ECE2]/20 bg-[#1E1814] hover:bg-[#27201B] px-6 py-3 text-xs font-semibold text-[#F4ECE2] transition-colors"
                 >
-                  Ver carta demo en vivo ↗
+                  Ver carta demo
                 </Link>
               </div>
             </div>
@@ -881,7 +850,7 @@ export default function CartaQrLandingPage() {
       <ProductEcosystemFooter
         currentVertical="menu"
         surface="dark"
-        tagline="SocialPilot Carta QR entrega autonomía total a restaurantes, cafeterías y bares para gestionar sus platos, precios y promociones en tiempo real."
+        tagline="SocialPilot Carta QR entrega autonomía total a restaurantes, cafeterías y bares para gestionar sus platos, precios y promociones al instante."
       />
     </div>
   );

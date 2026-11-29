@@ -190,10 +190,6 @@ export default function ProductEcosystemBar({
               aria-expanded={dropdownOpen}
               aria-label="Cambiar de módulo en el ecosistema"
             >
-              <span
-                className="h-2 w-2 rounded-full shrink-0"
-                style={{ backgroundColor: currentProduct.color }}
-              />
               <span>{currentProduct.shortName}</span>
               <svg
                 className={`h-3 w-3 opacity-60 transition-transform duration-150 ${
@@ -239,10 +235,6 @@ export default function ProductEcosystemBar({
                           : "hover:bg-stone-50"
                       }`}
                     >
-                      <span
-                        className="mt-1 h-2 w-2 rounded-full shrink-0"
-                        style={{ backgroundColor: prod.color }}
-                      />
                       <div>
                         <div
                           className={`text-xs font-bold ${
@@ -277,7 +269,7 @@ export default function ProductEcosystemBar({
                         : "text-stone-600 hover:text-stone-900"
                     }`}
                   >
-                    Ver Plataforma Central ↗
+                    Ver Plataforma Central
                   </Link>
                   <Link
                     href="/login"
@@ -288,7 +280,7 @@ export default function ProductEcosystemBar({
                         : "text-stone-800 hover:text-stone-950"
                     }`}
                   >
-                    Ingresar al panel →
+                    Ingresar al panel
                   </Link>
                 </div>
               </div>
@@ -435,11 +427,7 @@ export default function ProductEcosystemBar({
                         : "border-[#DFDAD0] bg-white text-[#635E57]"
                     }`}
                   >
-                    <span
-                      className="h-2 w-2 rounded-full shrink-0"
-                      style={{ backgroundColor: prod.color }}
-                    />
-                    <span>{prod.shortName}</span>
+                    <span className="truncate">{prod.shortName}</span>
                   </Link>
                 );
               })}
@@ -506,7 +494,7 @@ export default function ProductEcosystemBar({
                 isDark ? "text-[#B8AA9B]" : "text-stone-600"
               }`}
             >
-              Iniciar sesión →
+              Iniciar sesión
             </Link>
           </div>
         </div>

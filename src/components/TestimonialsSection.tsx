@@ -55,41 +55,31 @@ export default function TestimonialsSection({ theme = "legacy" }: TestimonialsSe
       <section id="clientes" className="border-b border-[#DFDAD0] bg-[#F6F4EF] py-20 lg:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="max-w-2xl">
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E04F26]">
-              Negocios reales en Chile
-            </div>
-            <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
               Resultados concretos en comercios como el tuyo.
             </h2>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-3">
             {TESTIMONIALS_DATA.map((t) => (
               <div
                 key={t.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#DFDAD0] bg-white p-6 sm:p-7"
+                className="flex flex-col justify-between border-t-2 border-[#181715] pt-6"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <span
-                      className="text-4xl leading-none text-[#E04F26] select-none"
-                      style={{ fontFamily: "var(--font-instrument-serif), Georgia, serif" }}
-                      aria-hidden="true"
-                    >
-                      “
-                    </span>
-                    {t.metric && (
-                      <span className="rounded-md border border-[#DFDAD0] bg-[#FAF9F6] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#181715]">
+                  {t.metric && (
+                    <div className="mb-4">
+                      <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#E04F26]">
                         {t.metric}
                       </span>
-                    )}
-                  </div>
-                  <p className="text-sm leading-relaxed text-[#3F3B36]">
-                    {t.quote}
+                    </div>
+                  )}
+                  <p className="text-base leading-relaxed text-[#181715]">
+                    &ldquo;{t.quote}&rdquo;
                   </p>
                 </div>
 
-                <div className="mt-6 flex items-center gap-3 border-t border-[#ECE8E0] pt-4">
+                <div className="mt-6 flex items-center gap-3 pt-4">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DFDAD0] bg-[#ECE8E0] font-mono text-xs font-bold text-[#181715]">
                     {t.avatarUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -115,7 +105,7 @@ export default function TestimonialsSection({ theme = "legacy" }: TestimonialsSe
                       )}
                     </div>
                     <div className="truncate text-xs text-[#635E57]">
-                      {t.business} {t.location ? `· ${t.location}` : ""}
+                      {t.business}{t.location ? `, ${t.location}` : ""}
                     </div>
                   </div>
                 </div>
@@ -130,11 +120,10 @@ export default function TestimonialsSection({ theme = "legacy" }: TestimonialsSe
   return (
     <section id="clientes">
       <div className="wrap">
-        <div className="section-head center" data-reveal>
-          <span className="eyebrow">Clientes</span>
-          <h2>Resultados <em>reales,</em> negocios reales.</h2>
+        <div className="section-head center">
+          <h2>Resultados concretos en comercios chilenos.</h2>
         </div>
-        <div className="t-grid" data-reveal>
+        <div className="t-grid">
           {TESTIMONIALS_DATA.map((t) => (
             <div key={t.id} className="t-card">
               {t.metric && (

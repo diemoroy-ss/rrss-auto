@@ -58,8 +58,7 @@ export default function ProductEcosystemFooter({
                   : "border-[#DFDAD0] bg-white text-[#181715]"
               }`}
             >
-              <span className="h-2 w-2 rounded-full bg-[#1EA866]" />
-              <span>Una sola cuenta · Catálogo central compartido</span>
+              <span>Una sola cuenta y catálogo central compartido</span>
             </div>
           </div>
 
@@ -70,45 +69,41 @@ export default function ProductEcosystemFooter({
               <li>
                 <Link
                   href="/marketing"
-                  className={`inline-flex items-center gap-2 transition-colors ${
+                  className={`inline-flex items-center transition-colors ${
                     currentVertical === "marketing" ? activeLinkClass : linkClass
                   }`}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#D64520]" />
                   <span>SocialPilot Marketing</span>
                 </Link>
               </li>
               <li>
                 <Link
                   href="/menu"
-                  className={`inline-flex items-center gap-2 transition-colors ${
+                  className={`inline-flex items-center transition-colors ${
                     currentVertical === "menu" ? activeLinkClass : linkClass
                   }`}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#D96B27]" />
                   <span>SocialPilot Carta QR</span>
                 </Link>
               </li>
               <li>
                 <Link
                   href="/fideliza"
-                  className={`inline-flex items-center gap-2 transition-colors ${
+                  className={`inline-flex items-center transition-colors ${
                     currentVertical === "fideliza" ? activeLinkClass : linkClass
                   }`}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#1EA866]" />
                   <span>SocialPilot Fideliza</span>
                 </Link>
               </li>
               <li>
                 <Link
                   href="/"
-                  className={`inline-flex items-center gap-2 transition-colors ${
+                  className={`inline-flex items-center transition-colors ${
                     currentVertical === "home" ? activeLinkClass : linkClass
                   }`}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#E04F26]" />
-                  <span>Ver plataforma completa →</span>
+                  <span>Ver plataforma completa</span>
                 </Link>
               </li>
             </ul>
@@ -160,7 +155,7 @@ export default function ProductEcosystemFooter({
                   rel="noopener noreferrer"
                   className={linkClass}
                 >
-                  Soporte WhatsApp ↗
+                  Soporte WhatsApp
                 </a>
               </li>
               <li>
@@ -185,7 +180,7 @@ export default function ProductEcosystemFooter({
           }`}
         >
           <p>
-            © {new Date().getFullYear()} Lezcom SpA · SocialPilot by Santisoft. Todos los
+            © {new Date().getFullYear()} Lezcom SpA — SocialPilot by Santisoft. Todos los
             derechos reservados.
           </p>
           <p className="font-mono text-[11px]">

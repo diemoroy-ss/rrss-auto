@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { DemoFormSchema } from '../lib/schemas';
 
 const HERO_VIDEOS = [
-  { src: '/rrss1.mp4', label: 'Intro · SocialPilot' },
+  { src: '/rrss1.mp4', label: 'Presentación SocialPilot' },
   { src: '/rrss2.mp4', label: 'Generación de Contenido' },
   { src: '/rrss3.mp4', label: 'Estrategia de 14 días' },
   { src: '/rrss4.mp4', label: 'Publicación Automática' },
@@ -20,7 +20,7 @@ export default function HeroSection() {
   const [loadingDemo, setLoadingDemo] = useState(false);
   const [demoOutput, setDemoOutput] = useState("");
   const [demoType, setDemoType] = useState<'rrss' | 'blog'>('rrss');
-  const [demoButtonText, setDemoButtonText] = useState("Generar muestra en vivo →");
+  const [demoButtonText, setDemoButtonText] = useState("Generar muestra en vivo");
   const [typedOutput, setTypedOutput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [showAdvancedModal, setShowAdvancedModal] = useState(false);
@@ -111,7 +111,7 @@ export default function HeroSection() {
       setShowAdvancedModal(false);
     } finally {
       setLoadingDemo(false);
-      setDemoButtonText("Generar muestra en vivo →");
+      setDemoButtonText("Generar muestra en vivo");
     }
   };
 
@@ -123,13 +123,6 @@ export default function HeroSection() {
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
             {/* Left Column (7 cols) */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="flex items-center justify-center lg:justify-start gap-3">
-                <span className="h-px w-8 bg-[#E04F26]" aria-hidden="true" />
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#635E57]">
-                  Plataforma modular para negocios
-                </span>
-              </div>
-
               <h1 className="text-4xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight text-[#181715] leading-[1.06]">
                 Tu negocio necesita clientes nuevos cada semana. No tardes enteras frente a Canva.
               </h1>
@@ -141,42 +134,39 @@ export default function HeroSection() {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-1">
                 <Link
                   href="/registro"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#E04F26] hover:bg-[#C7401B] px-6 py-3.5 text-sm font-semibold text-white transition-colors"
+                  className="inline-flex items-center justify-center rounded-xl bg-[#E04F26] hover:bg-[#C7401B] px-6 py-3.5 text-sm font-semibold text-white transition-colors"
                 >
-                  <span>Crear cuenta gratis →</span>
+                  <span>Crear cuenta gratis</span>
                 </Link>
                 <Link
                   href="/demo-plan-mania"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DFDAD0] bg-white hover:bg-[#ECE8E0] px-5 py-3.5 text-sm font-semibold text-[#181715] transition-colors"
+                  className="inline-flex items-center justify-center rounded-xl border border-[#DFDAD0] bg-white hover:bg-[#ECE8E0] px-5 py-3.5 text-sm font-semibold text-[#181715] transition-colors"
                 >
                   <span>Ver demostración en vivo</span>
                 </Link>
               </div>
               <p className="text-xs font-medium text-[#635E57]">
-                Sin tarjeta · Pruebas con tu negocio real en 5 minutos · Cancelas cuando quieras
+                Sin tarjeta de crédito. Pruebas con tu propio negocio en 5 minutos y cancelas cuando quieras.
               </p>
 
-              {/* 3 Clickable Vertical Pills */}
+              {/* 3 Clickable Vertical Links */}
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-2">
                 <Link
                   href="/marketing"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#DFDAD0] bg-white px-3 py-1.5 text-xs font-semibold text-[#181715] hover:border-[#D64520] transition-colors"
+                  className="inline-flex items-center rounded-lg border border-[#DFDAD0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#181715] hover:border-[#D64520] hover:text-[#D64520] transition-colors"
                 >
-                  <span className="h-2 w-2 rounded-full bg-[#D64520]" />
                   <span>Marketing Redes</span>
                 </Link>
                 <Link
                   href="/menu"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#DFDAD0] bg-white px-3 py-1.5 text-xs font-semibold text-[#181715] hover:border-[#D96B27] transition-colors"
+                  className="inline-flex items-center rounded-lg border border-[#DFDAD0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#181715] hover:border-[#D96B27] hover:text-[#D96B27] transition-colors"
                 >
-                  <span className="h-2 w-2 rounded-full bg-[#D96B27]" />
                   <span>Carta QR Digital</span>
                 </Link>
                 <Link
                   href="/fideliza"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#DFDAD0] bg-white px-3 py-1.5 text-xs font-semibold text-[#181715] hover:border-[#1EA866] transition-colors"
+                  className="inline-flex items-center rounded-lg border border-[#DFDAD0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#181715] hover:border-[#1EA866] hover:text-[#1EA866] transition-colors"
                 >
-                  <span className="h-2 w-2 rounded-full bg-[#1EA866]" />
                   <span>Fideliza Clientes</span>
                 </Link>
               </div>
@@ -254,7 +244,7 @@ export default function HeroSection() {
                 PRUEBA EN VIVO — GENERA UNA PUBLICACIÓN COMERCIAL CON NUESTROS AGENTES
               </span>
               <span className="font-mono text-[11px] text-[#635E57]">
-                Marketing · Carta QR · Fideliza
+                Marketing, Carta QR y Fideliza
               </span>
             </div>
 
@@ -262,8 +252,8 @@ export default function HeroSection() {
             <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#ECE8E0] border-b border-[#ECE8E0]">
               <div className="p-5">
                 <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#D64520]">
-                  <span>01. Marketing</span>
-                  <span className="text-[#635E57]">Independiente</span>
+                  <span>SocialPilot Marketing</span>
+                  <span className="text-[#635E57]">Módulo independiente</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[#635E57] leading-relaxed">
                   <strong className="text-[#181715]">Creación y programación:</strong> convierte productos en imágenes, Reels y calendario mensual.
@@ -271,8 +261,8 @@ export default function HeroSection() {
               </div>
               <div className="p-5">
                 <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#D96B27]">
-                  <span>02. Carta QR</span>
-                  <span className="text-[#635E57]">Independiente</span>
+                  <span>SocialPilot Carta QR</span>
+                  <span className="text-[#635E57]">Módulo independiente</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[#635E57] leading-relaxed">
                   <strong className="text-[#181715]">Menú interactivo:</strong> categorías, fotos, precios en vivo y QR imprimible para mesa.
@@ -280,8 +270,8 @@ export default function HeroSection() {
               </div>
               <div className="p-5">
                 <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#1EA866]">
-                  <span>03. Fideliza</span>
-                  <span className="text-[#635E57]">Independiente</span>
+                  <span>SocialPilot Fideliza</span>
+                  <span className="text-[#635E57]">Módulo independiente</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[#635E57] leading-relaxed">
                   <strong className="text-[#181715]">Club de sellos:</strong> acumula visitas por teléfono sin bajar apps y canjea con PIN en caja.
@@ -297,10 +287,10 @@ export default function HeroSection() {
                   onClick={() => setDemoType('rrss')}
                   className="font-mono text-xs font-semibold text-[#181715] cursor-pointer"
                 >
-                  Prueba con tu propio rubro y promoción →
+                  Prueba con tu propio rubro y promoción
                 </button>
                 <span className="hidden sm:inline font-mono text-[11px] text-[#635E57]">
-                  Resultado real en ~20 segundos
+                  Muestra lista en 20 segundos
                 </span>
               </div>
               <form onSubmit={handleDemoSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -369,10 +359,7 @@ export default function HeroSection() {
               {advancedStep < 4 ? (
                 <div className="flex flex-col items-center justify-center py-8 gap-8 w-full max-w-sm mx-auto">
                   <div className="text-center">
-                    <h3
-                      className="text-2xl font-bold mb-2 text-[#181715]"
-                      style={{ fontFamily: "var(--font-instrument-serif), Georgia, serif" }}
-                    >
+                    <h3 className="text-2xl font-bold mb-2 text-[#181715]">
                       Nuestros agentes están creando tu muestra...
                     </h3>
                     <p className="text-[#635E57] text-sm">Esto tomará unos 20 a 30 segundos.</p>
@@ -410,10 +397,7 @@ export default function HeroSection() {
               ) : (
                 <div className="flex flex-col gap-6">
                   <div className="text-center border-b border-[#ECE8E0] pb-4">
-                    <h3
-                      className="text-2xl font-bold text-[#181715]"
-                      style={{ fontFamily: "var(--font-instrument-serif), Georgia, serif" }}
-                    >
+                    <h3 className="text-2xl font-bold text-[#181715]">
                       ¡Tu contenido está listo!
                     </h3>
                     <p className="text-sm text-[#635E57] mt-1">

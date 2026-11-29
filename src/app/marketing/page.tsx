@@ -40,7 +40,7 @@ const WEEK_DAYS: DayKey[] = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
   gastronomia: {
-    label: "Gastronomía · Manía Restobar",
+    label: "Gastronomía — Manía Restobar",
     shortLabel: "Gastronomía",
     businessName: "Manía Restobar",
     category: "Gastronomía",
@@ -54,14 +54,14 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         shortFormatLabel: "Post",
         itemTitle: "4 Hand Rolls Panko (Pollo, Queso y Palta)",
         itemPrice: "$10.000",
-        itemPromo: "Lunes de Promo · 4 Hand Rolls por $10.000",
+        itemPromo: "Lunes de Promo: 4 Hand Rolls por $10.000",
         headline: "Lunes sin cocinar: 4 Hand Rolls crujientes recién apanados",
         badge: "LUNES DE PROMO",
         caption:
           "Pollo teriyaki, queso crema y palta fresca envueltos en arroz crocante en panko. Hoy lunes te llevas 4 Hand Rolls completos por $10.000 pidiendo directo por WhatsApp o en nuestra Carta QR. ¿Con quién compartes esta promo?",
-        scheduleSlot: "Lunes · 18:30 hrs",
+        scheduleSlot: "Lunes, 18:30 hrs",
         channels: ["Instagram Feed", "Facebook"],
-        ctaPreview: "Pedir por WhatsApp →",
+        ctaPreview: "Pedir por WhatsApp",
         imageSrc: "/demo-mania/d01.png",
       },
       Mar: {
@@ -70,12 +70,12 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         shortFormatLabel: "Reel",
         itemTitle: "Tabla Mar y Tierra (Comen 3)",
         itemPrice: "$15.990",
-        itemPromo: "Martes para compartir · Camarones al ajillo + mechada",
+        itemPromo: "Martes para compartir: Camarones al ajillo + mechada",
         headline: "Guion 25s: Tabla Mar y Tierra saliendo de cocina",
         badge: "GUION REEL 9:16",
         caption:
           "[0-3s Gancho visual]: Plano cercano vertiendo camarones salteados al ajillo sobre carne mechada deshilachada y papas rústicas. [4-18s]: Mostramos las 3 salsas de la casa y lo que rinde para 3 personas. [19-25s Cierre]: 'Hoy martes a $15.990 en Manía Restobar'.",
-        scheduleSlot: "Martes · 19:00 hrs",
+        scheduleSlot: "Martes, 19:00 hrs",
         channels: ["Instagram Reels", "TikTok"],
         ctaPreview: "Guardar guion",
         imageSrc: "/demo-mania/d02.png",
@@ -86,12 +86,12 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         shortFormatLabel: "Story",
         itemTitle: "Miércoles 2x1 en Mojitos (Sabores de la Casa)",
         itemPrice: "2x1",
-        itemPromo: "Maracuyá, frambuesa o clásico · Hasta las 22:00 hrs",
+        itemPromo: "Maracuyá, frambuesa o clásico hasta las 22:00 hrs",
         headline: "Corte de semana con 2x1 en Mojitos hasta las 22:00",
         badge: "STORY 2x1 MOJITOS",
         caption:
           "Historia interactiva con sticker de votación: '¿Clásico, Maracuyá o Frambuesa hoy a las 19:30?'. Incluye recordatorio de 2x1 hasta las 22:00 hrs y link directo a la carta de coctelería.",
-        scheduleSlot: "Miércoles · 18:00 hrs",
+        scheduleSlot: "Miércoles, 18:00 hrs",
         channels: ["Instagram Stories"],
         ctaPreview: "Ver carta de bar",
         imageSrc: "/demo-mania/d03.png",
@@ -107,9 +107,9 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         badge: "JUEVES CHURRASCOS",
         caption:
           "¿Team Italiano, Barros Luco o Chacarero? Este jueves no tienes que elegir uno: llévate los tres por $10.000 en pan amasado tibio para compartir en salón o retirar camino a casa.",
-        scheduleSlot: "Jueves · 19:30 hrs",
+        scheduleSlot: "Jueves, 19:30 hrs",
         channels: ["Instagram Feed", "Facebook"],
-        ctaPreview: "Pedir retiro →",
+        ctaPreview: "Pedir retiro",
         imageSrc: "/demo-mania/d04.png",
       },
       Vie: {
@@ -118,12 +118,12 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         shortFormatLabel: "Story",
         itemTitle: "Chorrillana XXL para Compartir",
         itemPrice: "$16.990",
-        itemPromo: "Viernes en mesa · Pican 4 personas + 2 huevos fritos",
+        itemPromo: "Viernes en mesa: pican 4 personas + 2 huevos fritos",
         headline: "Viernes de Chorrillana XXL humeante directo a tu mesa",
         badge: "STORY VIERNES 9:16",
         caption:
           "Secuencia lista de viernes tarde: 1) Foto directa de la paila recién salida con carne picada, papas rústicas y 2 huevos fritos, 2) Sticker de encuesta rápida para juntar al grupo, 3) Botón de reserva por mensaje directo.",
-        scheduleSlot: "Viernes · 19:15 hrs",
+        scheduleSlot: "Viernes, 19:15 hrs",
         channels: ["Instagram Stories"],
         ctaPreview: "Reservar al DM",
         imageSrc: "/demo-mania/d05.png",
@@ -132,14 +132,14 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         day: "Sáb",
         format: "reel",
         shortFormatLabel: "Reel",
-        itemTitle: "Noche de Coctelería · 2 Cócteles de Autor",
+        itemTitle: "Noche de Coctelería: 2 Cócteles de Autor",
         itemPrice: "$9.990",
-        itemPromo: "Sábado música en terraza · Reserva tu mesa",
+        itemPromo: "Sábado música en terraza — reserva tu mesa",
         headline: "Guion 20s: Barra encendida y 2 cócteles a $9.990",
         badge: "REEL COCTELERÍA",
         caption:
           "[0-3s Gancho]: Hielo cristalino cayendo en copa con humo frío y frutos rojos. [4-14s]: Planos rápidos de barra y terraza llena el sábado pasado. [15-20s Cierre]: '2 cócteles por $9.990 reservando tu mesa al DM'.",
-        scheduleSlot: "Sábado · 20:30 hrs",
+        scheduleSlot: "Sábado, 20:30 hrs",
         channels: ["Instagram Reels", "TikTok"],
         ctaPreview: "Reservar mesa",
         imageSrc: "/demo-mania/d06.png",
@@ -150,14 +150,14 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         shortFormatLabel: "Post",
         itemTitle: "Burger Doble + Papas Rústicas",
         itemPrice: "$6.990",
-        itemPromo: "Promo Bajón Domingo · Delivery directo por WhatsApp",
+        itemPromo: "Promo Bajón Domingo: delivery directo por WhatsApp",
         headline: "Domingo sin moverte del sillón: Doble Cheddar + Papas a $6.990",
         badge: "BAJÓN DOMINGO",
         caption:
           "Doble medallón a la plancha, cheddar fundido, cebolla crispy y papas rústicas crujientes por $6.990. Pide directo por nuestro WhatsApp y ahorra las comisiones de aplicaciones.",
-        scheduleSlot: "Domingo · 19:00 hrs",
+        scheduleSlot: "Domingo, 19:00 hrs",
         channels: ["Instagram Feed", "WhatsApp"],
-        ctaPreview: "Pedir por WhatsApp →",
+        ctaPreview: "Pedir por WhatsApp",
         imageSrc: "/demo-mania/d07.png",
       },
     },
@@ -182,22 +182,22 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         badge: "ENVÍO GRATIS HOY",
         caption:
           "No necesitas cambiar de botines cada temporada. Nuestro modelo Chelsea en cuero nobuck tiene suela cosida antideslizante y forro térmico suave. Pídelo hoy a $54.990 con envío sin costo a todo Chile.",
-        scheduleSlot: "Lunes · 20:00 hrs",
+        scheduleSlot: "Lunes, 20:00 hrs",
         channels: ["Instagram Feed", "Facebook"],
-        ctaPreview: "Reservar mi talla →",
+        ctaPreview: "Reservar mi talla",
       },
       Mar: {
         day: "Mar",
         format: "story",
         shortFormatLabel: "Story",
-        itemTitle: "Reposición Tallas 36 a 44 · Cuero Nobuck",
+        itemTitle: "Reposición Tallas 36 a 44 en Cuero Nobuck",
         itemPrice: "$54.990",
-        itemPromo: "Stock recién llegado a tienda · Retiro en 2 horas",
+        itemPromo: "Stock recién llegado a tienda — retiro en 2 horas",
         headline: "Llegaron tallas nuevas: revisa si está la tuya hoy",
         badge: "STOCK REPUESTO",
         caption:
           "Secuencia corta mostrando las cajas recién abiertas del taller, tabla simple de medidas del pie y cajita de pregunta directa para confirmar stock por número.",
-        scheduleSlot: "Martes · 12:30 hrs",
+        scheduleSlot: "Martes, 12:30 hrs",
         channels: ["Instagram Stories"],
         ctaPreview: "Consultar número",
       },
@@ -208,11 +208,11 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         itemTitle: "Prueba de Impermeabilidad en Vivo",
         itemPrice: "$54.990",
         itemPromo: "Tratamiento hidrófugo garantizado en cuero nacional",
-        headline: "Guion 30s: Prueba real de agua directo sobre cuero nobuck",
+        headline: "Guion 30s: Prueba de agua en vivo directo sobre cuero nobuck",
         badge: "GUION DEMOSTRACIÓN",
         caption:
           "[0-3s Gancho]: Vaso de agua cayendo sobre el botín y escurriendo sin dejar mancha. [4-20s]: Explicamos el tratamiento hidrófugo y la costura de planta. [21-30s Cierre]: 'Despacho en 24h y primer cambio de talla gratis'.",
-        scheduleSlot: "Miércoles · 20:30 hrs",
+        scheduleSlot: "Miércoles, 20:30 hrs",
         channels: ["Instagram Reels", "TikTok"],
         ctaPreview: "Ver modelo en catálogo",
       },
@@ -227,7 +227,7 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         badge: "CUIDADO DEL CUERO",
         caption:
           "Cepillo de cerda suave, bálsamo hidratante natural y spray protector sin siliconas. Cuida tus zapatos desde el primer día y mantenlos firmes frente a la lluvia.",
-        scheduleSlot: "Jueves · 19:00 hrs",
+        scheduleSlot: "Jueves, 19:00 hrs",
         channels: ["Instagram Feed", "Facebook"],
         ctaPreview: "Sumar a mi compra",
       },
@@ -235,14 +235,14 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         day: "Vie",
         format: "story",
         shortFormatLabel: "Story",
-        itemTitle: "Últimos 4 pares Color Tabaco · Edición Taller",
+        itemTitle: "Últimos 4 pares Color Tabaco — Edición Taller",
         itemPrice: "$54.990",
         itemPromo: "Despacho viernes tarde antes de las 17:00 hrs",
         headline: "Últimos 4 pares tono Tabaco para entrega mañana",
         badge: "ÚLTIMOS PARES",
         caption:
-          "Historia enfocada en urgencia real de stock: foto con luz natural en vitrina, tallas restantes marcadas y botón directo a WhatsApp para cerrar venta antes del cierre de envíos.",
-        scheduleSlot: "Viernes · 13:00 hrs",
+          "Historia enfocada en disponibilidad de stock en tienda: foto con luz natural en vitrina, tallas restantes marcadas y botón directo a WhatsApp para cerrar venta antes del cierre de envíos.",
+        scheduleSlot: "Viernes, 13:00 hrs",
         channels: ["Instagram Stories"],
         ctaPreview: "Apartar par por WhatsApp",
       },
@@ -254,10 +254,10 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         itemPrice: "$54.990",
         itemPromo: "Versatilidad de oficina a salida nocturna",
         headline: "Guion 25s: Un mismo botín para tres panoramas distintos",
-        badge: "ESTILO Y USO REAL",
+        badge: "ESTILO Y VERSATILIDAD",
         caption:
           "[0-4s]: Transición rápida con el botín puesto. [5-18s]: Jeans rectos, pantalón de gabardina y abrigo largo. [19-25s Cierre]: 'Abierto hoy sábado hasta las 19:00 hrs en Barrio Italia'.",
-        scheduleSlot: "Sábado · 11:30 hrs",
+        scheduleSlot: "Sábado, 11:30 hrs",
         channels: ["Instagram Reels", "TikTok"],
         ctaPreview: "Visitar tienda",
       },
@@ -272,9 +272,9 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         badge: "DESPACHO LUNES AM",
         caption:
           "Si haces tu pedido antes de las 22:00 de hoy, tu paquete sale a primera hora del lunes con número de seguimiento directo a tu WhatsApp y cambio de talla sin costo.",
-        scheduleSlot: "Domingo · 19:30 hrs",
+        scheduleSlot: "Domingo, 19:30 hrs",
         channels: ["Instagram Feed", "Facebook"],
-        ctaPreview: "Comprar online →",
+        ctaPreview: "Comprar online",
       },
     },
   },
@@ -298,9 +298,9 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         badge: "PACK PREVENTIVO $29.990",
         caption:
           "Postergar el control preventivo siempre sale más caro después. Esta semana incluimos evaluación clínica, radiografía bitewing y limpieza ultrasónica por $29.990. Agenda tu hora directo por WhatsApp.",
-        scheduleSlot: "Lunes · 19:00 hrs",
+        scheduleSlot: "Lunes, 19:00 hrs",
         channels: ["Instagram Feed", "LinkedIn"],
-        ctaPreview: "Agendar hora →",
+        ctaPreview: "Agendar hora",
       },
       Mar: {
         day: "Mar",
@@ -313,7 +313,7 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         badge: "GUION EDUCATIVO",
         caption:
           "[0-3s Gancho]: 'Si al cepillarte ves un poco de sangrado, no lo dejes pasar'. [4-18s]: Explicamos cómo el ultrasonido retira el sarro sin dañar el esmalte. [19-25s Cierre]: 'Pack preventivo a $29.990 esta semana'.",
-        scheduleSlot: "Martes · 20:00 hrs",
+        scheduleSlot: "Martes, 20:00 hrs",
         channels: ["Instagram Reels", "TikTok"],
         ctaPreview: "Guardar recomendación",
       },
@@ -328,7 +328,7 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         badge: "AGENDA ABIERTA",
         caption:
           "Historia orientada a completar la agenda de la semana: presenta al especialista a cargo, detalla qué incluye el pack de $29.990 y abre chat directo por WhatsApp para tomar el cupo.",
-        scheduleSlot: "Miércoles · 10:30 hrs",
+        scheduleSlot: "Miércoles, 10:30 hrs",
         channels: ["Instagram Stories"],
         ctaPreview: "Tomar cupo por WhatsApp",
       },
@@ -343,7 +343,7 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         badge: "ESTÉTICA DENTAL",
         caption:
           "Evita pastas abrasivas sin control médico. Trabajamos con gel desensibilizante antes y después de cada sesión para cuidar tu esmalte desde el minuto uno.",
-        scheduleSlot: "Jueves · 19:00 hrs",
+        scheduleSlot: "Jueves, 19:00 hrs",
         channels: ["Instagram Feed", "Facebook"],
         ctaPreview: "Pedir evaluación",
       },
@@ -353,12 +353,12 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         shortFormatLabel: "Story",
         itemTitle: "¿Miedo al dentista? Atención sin apuro",
         itemPrice: "Atención Sábados",
-        itemPromo: "Box silencioso + anestesia tópica previa",
+        itemPromo: "Atención tranquila + anestesia tópica previa",
         headline: "Si evitas el dentista por nervios, lee cómo trabajamos aquí",
         badge: "ATENCIÓN CERCANA",
         caption:
           "Secuencia humana mostrando la recepción tranquila, música ambiente y explicación paso a paso antes de tocar un diente. Encuesta rápida para agendar el sábado.",
-        scheduleSlot: "Viernes · 13:30 hrs",
+        scheduleSlot: "Viernes, 13:30 hrs",
         channels: ["Instagram Stories"],
         ctaPreview: "Escribir al equipo",
       },
@@ -373,7 +373,7 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         badge: "REEL PREVENTIVO",
         caption:
           "[0-3s]: Demostración visual con maqueta limpia. [4-15s]: Cómo pasar el hilo sin lastimar la encía en 30 segundos diarios. [16-20s]: 'Guárdalo para tu rutina de noche'.",
-        scheduleSlot: "Sábado · 11:30 hrs",
+        scheduleSlot: "Sábado, 11:30 hrs",
         channels: ["Instagram Reels", "TikTok"],
         ctaPreview: "Compartir consejo",
       },
@@ -388,9 +388,9 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
         badge: "AGENDA SEMANA",
         caption:
           "Atendemos desde las 08:30 hasta las 20:00 hrs para que no tengas que pedir permiso en el trabajo. Escríbenos directo y elige el horario que más te acomode.",
-        scheduleSlot: "Domingo · 20:00 hrs",
+        scheduleSlot: "Domingo, 20:00 hrs",
         channels: ["Instagram Feed", "LinkedIn"],
-        ctaPreview: "Elegir horario →",
+        ctaPreview: "Elegir horario",
       },
     },
   },
@@ -470,15 +470,7 @@ export default function MarketingProductLandingPage() {
           id="estudio"
           className="relative border-b border-[#E5DDD2] pt-12 pb-20 lg:pt-16 lg:pb-24 overflow-hidden"
         >
-          {/* Ambient Terracotta Radial Glows + Faint Schedule Grid */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-36 left-1/4 h-[420px] w-[420px] rounded-full bg-[#D64520]/10 blur-3xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/3 -right-24 h-80 w-80 rounded-full bg-[#E59866]/12 blur-3xl"
-          />
+          {/* Faint Schedule Grid */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#1E171408_1px,transparent_1px),linear-gradient(to_bottom,#1E171408_1px,transparent_1px)] bg-[size:3.5rem_3.5rem]"
@@ -488,13 +480,6 @@ export default function MarketingProductLandingPage() {
             <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-10">
               {/* Left Column (5 cols): Editorial Proposition */}
               <div className="lg:col-span-5 space-y-6 lg:pt-3">
-                <div className="flex items-center gap-3">
-                  <span className="h-px w-7 bg-[#D64520]" aria-hidden="true" />
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#665B53]">
-                    SocialPilot Marketing · Estudio autónomo
-                  </span>
-                </div>
-
                 <h1
                   className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#1E1714] leading-[1.04]"
                   style={{ fontFamily: "var(--font-bricolage), sans-serif" }}
@@ -514,19 +499,19 @@ export default function MarketingProductLandingPage() {
                 <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center lg:items-stretch xl:items-center gap-3 pt-1">
                   <Link
                     href="/registro?module=marketing&plan=esencial"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#D64520] hover:bg-[#B83616] px-6 py-3.5 text-sm font-semibold text-white shadow-xs transition-colors"
+                    className="inline-flex items-center justify-center rounded-xl bg-[#D64520] hover:bg-[#B83616] px-6 py-3.5 text-sm font-semibold text-white shadow-xs transition-colors"
                   >
-                    <span>Crear 5 publicaciones gratis →</span>
+                    <span>Crear 5 publicaciones gratis</span>
                   </Link>
                   <Link
                     href="/demo-plan-mania"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E5DDD2] bg-white hover:bg-[#F1ECE3] px-5 py-3.5 text-sm font-semibold text-[#1E1714] transition-colors"
+                    className="inline-flex items-center justify-center rounded-xl border border-[#E5DDD2] bg-white hover:bg-[#F1ECE3] px-5 py-3.5 text-sm font-semibold text-[#1E1714] transition-colors"
                   >
                     <span>Probar generador en vivo</span>
                   </Link>
                 </div>
                 <p className="text-xs font-medium text-[#665B53]">
-                  Sin tarjeta · Pruebas con tu negocio real en 5 minutos · Cancelas cuando quieras
+                  Sin tarjeta de crédito. Pruebas con tu propio negocio en 5 minutos y cancelas cuando quieras.
                 </p>
 
                 {/* Crisp Typographic Proof Line */}
@@ -557,7 +542,7 @@ export default function MarketingProductLandingPage() {
                         </div>
                         <div className="text-xs text-[#665B53]">
                           {selectedBiz === "gastronomia"
-                            ? "Caso activo real: Manía Restobar · Haz clic en cada día o rubro"
+                            ? "Caso activo: Manía Restobar — haz clic en cada día o rubro"
                             : "Cambia de rubro, formato o día para ver piezas listas"}
                         </div>
                       </div>
@@ -692,7 +677,7 @@ export default function MarketingProductLandingPage() {
                               Texto comercial listo para publicar
                             </span>
                             <span className="font-mono text-[10px] text-[#665B53]">
-                              Sin relleno
+                              Redacción directa
                             </span>
                           </div>
                           <p className="text-xs sm:text-[13px] leading-relaxed text-[#1E1714]">
@@ -727,10 +712,10 @@ export default function MarketingProductLandingPage() {
                     <div className="mt-4 border-t border-[#E5DDD2] pt-3.5">
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#665B53]">
-                          Parrilla semanal · Haz clic en cada día
+                          Parrilla semanal — selecciona un día
                         </span>
                         <span className="font-mono text-[10px] text-[#2347A8] font-semibold">
-                          Slot asignado: {selectedDay} ({activePost.scheduleSlot.split("·")[1]?.trim()})
+                          Horario asignado: {activePost.scheduleSlot}
                         </span>
                       </div>
                       <div className="grid grid-cols-7 gap-1.5">
@@ -769,11 +754,8 @@ export default function MarketingProductLandingPage() {
         <section id="problema" className="border-b border-[#E5DDD2] bg-[#F1ECE3] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
-              <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#D64520]">
-                El cuello de botella real
-              </div>
               <h2
-                className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1E1714]"
+                className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1E1714]"
                 style={{ fontFamily: "var(--font-bricolage), sans-serif" }}
               >
                 Si no publicas, tu negocio pierde alcance. Hacerlo a mano te quita las tardes.
@@ -809,7 +791,7 @@ export default function MarketingProductLandingPage() {
                 {
                   metric: "Coherencia de marca",
                   before: "Plantillas sueltas donde cada semana tu negocio luce distinto.",
-                  after: "Logo, colores y tono real de tu negocio firmes en cada pieza.",
+                  after: "Logo, colores y tono propio de tu negocio firmes en cada pieza.",
                 },
                 {
                   metric: "Costo y velocidad",
@@ -845,11 +827,8 @@ export default function MarketingProductLandingPage() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
               <div className="max-w-2xl">
-                <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2347A8]">
-                  Flujo de producción en 3 etapas
-                </div>
                 <h2
-                  className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1E1714]"
+                  className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1E1714]"
                   style={{ fontFamily: "var(--font-bricolage), sans-serif" }}
                 >
                   De tu catálogo al calendario de redes sin pasos enredados.
@@ -859,38 +838,38 @@ export default function MarketingProductLandingPage() {
                 href="/registro?module=marketing&plan=esencial"
                 className="font-mono text-xs font-bold uppercase tracking-wider text-[#D64520] hover:underline shrink-0"
               >
-                Configurar mi cuenta ahora →
+                Configurar mi cuenta ahora
               </Link>
             </div>
 
             <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-3">
               {[
                 {
-                  num: "01",
+                  stage: "Identidad y catálogo",
                   tag: "Una sola vez",
                   title: "Defines tu identidad y tu catálogo comercial",
                   desc: "Subes tu logo, paleta y registras tus productos, precios y promociones. Si ya usas Carta QR o Fideliza, tus productos ya están cargados.",
                   deliverable: "Logo + Paleta + Catálogo central",
                 },
                 {
-                  num: "02",
+                  stage: "Diseño y redacción",
                   tag: "Segundos por pieza",
                   title: "Nuestros agentes diseñan y redactan por ti",
                   desc: "Con un clic o enviando una foto al bot de WhatsApp, nuestros agentes generan la gráfica comercial, el texto persuasivo y los guiones de Reels.",
                   deliverable: "Afiches comerciales + Copys humanos",
                 },
                 {
-                  num: "03",
+                  stage: "Calendario y publicación",
                   tag: "Piloto automático",
                   title: "Apruebas en el calendario y se publica a tiempo",
                   desc: "Visualizas tu semana o mes completo en una pantalla ordenada y SocialPilot publica automáticamente en tus horarios clave.",
                   deliverable: "Publicación directa en Meta y redes",
                 },
               ].map((step) => (
-                <div key={step.num} className="relative flex flex-col justify-between pt-5 border-t-2 border-[#1E1714]">
+                <div key={step.stage} className="relative flex flex-col justify-between pt-5 border-t-2 border-[#1E1714]">
                   <div>
                     <div className="flex items-center justify-between font-mono text-xs">
-                      <span className="font-bold text-[#D64520]">ETAPA {step.num}</span>
+                      <span className="font-bold uppercase text-[#D64520]">{step.stage}</span>
                       <span className="text-[#665B53]">{step.tag}</span>
                     </div>
                     <h3
@@ -912,15 +891,12 @@ export default function MarketingProductLandingPage() {
           </div>
         </section>
 
-        {/* 5. 2-COLUMN EDITORIAL SPECIFICATION INDEX (Zero floating emoji cards) */}
+        {/* 5. 2-COLUMN EDITORIAL SPECIFICATION INDEX */}
         <section id="herramientas" className="border-b border-[#E5DDD2] bg-white py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
-              <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#665B53]">
-                Índice técnico de capacidades
-              </div>
               <h2
-                className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1E1714]"
+                className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1E1714]"
                 style={{ fontFamily: "var(--font-bricolage), sans-serif" }}
               >
                 Todo lo que opera dentro de SocialPilot Marketing.
@@ -930,50 +906,50 @@ export default function MarketingProductLandingPage() {
             <div className="mt-12 grid grid-cols-1 md:grid-cols-2 border-t border-[#E5DDD2]">
               {[
                 {
-                  code: "SPEC 01",
+                  area: "Producción visual",
                   name: "Estudio gráfico comercial",
                   detail:
                     "Toma una fotografía simple de tu plato o producto y transfórmala en un afiche publicitario limpio con tu logo, precio y llamado a la acción.",
                 },
                 {
-                  code: "SPEC 02",
+                  area: "Planificación",
                   name: "Calendario mensual visual",
                   detail:
                     "Organiza qué sale cada día alternando ofertas, lanzamientos y educación, y deja programada la publicación automática en cada red.",
                 },
                 {
-                  code: "SPEC 03",
+                  area: "Operación móvil",
                   name: "Publicación desde WhatsApp",
                   detail:
                     "¿Salió un producto nuevo hoy? Envía la foto al bot de WhatsApp de tu cuenta y recibe la propuesta lista para aprobar en segundos.",
                 },
                 {
-                  code: "SPEC 04",
+                  area: "Video vertical",
                   name: "Guiones de Reels y Stories",
                   detail:
                     "Nuestros agentes estructuran guiones segundo a segundo con gancho en los primeros 3 segundos, desarrollo ágil y cierre comercial.",
                 },
                 {
-                  code: "SPEC 05",
+                  area: "Inteligencia comercial",
                   name: "Radar de Nicho semanal",
                   detail:
                     "Detecta qué buscan y preguntan los clientes de tu sector cada semana para posicionar tu negocio como referente local.",
                 },
                 {
-                  code: "SPEC 06",
+                  area: "Sincronización",
                   name: "Catálogo Central compartido",
                   detail:
                     "Cero duplicación con Carta QR y Fideliza: cambias un valor una sola vez y tus futuras piezas toman el precio actualizado al instante.",
                 },
               ].map((item, idx) => (
                 <div
-                  key={item.code}
+                  key={item.name}
                   className={`py-7 ${
                     idx % 2 === 0 ? "md:pr-8" : "md:pl-8 md:border-l"
                   } border-b border-[#E5DDD2]`}
                 >
                   <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#D64520]">
-                    {item.code}
+                    {item.area}
                   </div>
                   <h3 className="mt-1.5 text-lg font-bold text-[#1E1714]">
                     {item.name}
@@ -991,11 +967,8 @@ export default function MarketingProductLandingPage() {
         <section id="planes" className="border-b border-[#E5DDD2] bg-[#F1ECE3] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="text-center max-w-2xl mx-auto">
-              <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#D64520]">
-                Inversión clara y sin ataduras
-              </div>
               <h2
-                className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1E1714]"
+                className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1E1714]"
                 style={{ fontFamily: "var(--font-bricolage), sans-serif" }}
               >
                 Elige tu frecuencia de publicación con precio de lanzamiento.
@@ -1005,8 +978,8 @@ export default function MarketingProductLandingPage() {
               </p>
             </div>
 
-            {/* Cost of Inaction + Price-Lock Strip */}
-            <div className="mt-8 rounded-2xl border border-[#E5DDD2] bg-white p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+            {/* Editorial Two-Column Context */}
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-8 border-y border-[#E5DDD2] py-6">
               <div className="space-y-1.5">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#665B53]">
                   Si lo dejas para el próximo mes
@@ -1018,12 +991,12 @@ export default function MarketingProductLandingPage() {
                   Cada día que no apareces con tus promociones antes del almuerzo o la cena, tus clientes eligen al negocio que sí estuvo en su pantalla.
                 </p>
               </div>
-              <div className="rounded-xl border border-[#D64520]/25 bg-[#FAF7F2] p-4 space-y-1.5">
+              <div className="space-y-1.5 md:border-l md:border-[#E5DDD2] md:pl-8">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D64520]">
                   Tarifa de lanzamiento congelada
                 </span>
                 <p className="text-xs text-[#1E1714] leading-relaxed">
-                  Activando hoy mantienes <strong>-$10.000/mes congelados</strong> mientras sigas activo, más carga asistida de tus primeros productos en 48 hrs (10 cupos/semana). En <strong>Crecimiento</strong> sumas Carta QR + Fideliza gratis ($34.980/mes incluidos).
+                  Activando hoy mantienes <strong>-$10.000/mes congelados</strong> mientras sigas activo, más carga asistida de tus primeros productos en 48 hrs (10 cupos por semana). En <strong>Crecimiento</strong> sumas Carta QR + Fideliza gratis ($34.980/mes incluidos).
                 </p>
               </div>
             </div>
@@ -1033,7 +1006,7 @@ export default function MarketingProductLandingPage() {
               <div className="rounded-2xl border border-[#E5DDD2] bg-white p-7 flex flex-col justify-between">
                 <div>
                   <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#665B53]">
-                    Hasta 2 redes · 12 posteos / mes
+                    Hasta 2 redes — 12 posteos / mes
                   </span>
                   <h3 className="mt-2 text-2xl font-bold text-[#1E1714]">Marketing Esencial</h3>
                   <div className="mt-4">
@@ -1060,17 +1033,16 @@ export default function MarketingProductLandingPage() {
                   href="/registro?module=marketing&plan=esencial"
                   className="mt-8 block w-full rounded-xl bg-[#1E1714] hover:bg-stone-800 py-3.5 text-center text-xs font-semibold text-white transition-colors"
                 >
-                  Activar Marketing Esencial →
+                  Activar Marketing Esencial
                 </Link>
               </div>
 
               {/* Crecimiento */}
               <div className="relative rounded-2xl bg-[#1E1714] text-[#FAF7F2] border-2 border-[#1E1714] p-7 flex flex-col justify-between shadow-lg overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-1 bg-[#D64520]" aria-hidden="true" />
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#E59866]">
-                      Hasta 4 redes · 30 posteos / mes
+                      Hasta 4 redes — 30 posteos / mes
                     </span>
                     <span className="rounded bg-[#D64520] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-white">
                       Más elegido
@@ -1102,7 +1074,7 @@ export default function MarketingProductLandingPage() {
                   href="/registro?module=marketing&plan=crecimiento"
                   className="mt-8 block w-full rounded-xl bg-[#D64520] hover:bg-[#B83616] py-3.5 text-center text-xs font-semibold text-white transition-colors"
                 >
-                  Activar Marketing Crecimiento →
+                  Activar Marketing Crecimiento
                 </Link>
               </div>
 
@@ -1110,7 +1082,7 @@ export default function MarketingProductLandingPage() {
               <div className="rounded-2xl border border-[#E5DDD2] bg-white p-7 flex flex-col justify-between">
                 <div>
                   <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#2347A8]">
-                    Todas las redes · 60 posteos / mes
+                    Todas las redes — 60 posteos / mes
                   </span>
                   <h3 className="mt-2 text-2xl font-bold text-[#1E1714]">Marketing Escala</h3>
                   <div className="mt-4">
@@ -1138,7 +1110,7 @@ export default function MarketingProductLandingPage() {
                   href="/registro?module=marketing&plan=escala"
                   className="mt-8 block w-full rounded-xl border border-[#1E1714] bg-white hover:bg-[#1E1714] text-[#1E1714] hover:text-white py-3.5 text-center text-xs font-semibold transition-colors"
                 >
-                  Elegir Marketing Escala →
+                  Elegir Marketing Escala
                 </Link>
               </div>
             </div>
@@ -1160,11 +1132,8 @@ export default function MarketingProductLandingPage() {
         <section id="faq" className="bg-[#FAF7F2] py-20 lg:py-24">
           <div className="mx-auto max-w-3xl px-4 sm:px-6">
             <div className="text-center">
-              <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#665B53]">
-                Preguntas frecuentes
-              </div>
               <h2
-                className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E1714]"
+                className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E1714]"
                 style={{ fontFamily: "var(--font-bricolage), sans-serif" }}
               >
                 Todo claro antes de empezar tu prueba gratis
@@ -1213,13 +1182,13 @@ export default function MarketingProductLandingPage() {
                   href="/registro?module=marketing&plan=esencial"
                   className="w-full sm:w-auto rounded-xl bg-[#D64520] hover:bg-[#B83616] px-6 py-3 text-xs font-semibold text-white transition-colors"
                 >
-                  Empezar 7 días gratis →
+                  Empezar 7 días gratis
                 </Link>
                 <Link
                   href="/login"
                   className="w-full sm:w-auto rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 px-6 py-3 text-xs font-semibold text-white transition-colors"
                 >
-                  Ya tengo cuenta · Iniciar sesión
+                  Ya tengo cuenta — Iniciar sesión
                 </Link>
               </div>
             </div>

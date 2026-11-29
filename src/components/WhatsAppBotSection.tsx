@@ -15,28 +15,28 @@ interface Scenario {
 const SCENARIOS: Scenario[] = [
   {
     id: "aprobar",
-    tabLabel: "1. Ver y aprobar posts",
+    tabLabel: "Ver y aprobar posts",
     userText: "1",
     userTime: "09:41",
     botTime: "09:41",
     botReply: (
       <div className="space-y-2">
         <p className="font-semibold text-slate-100">
-          📅 <strong>Tus próximos posts en fila:</strong>
+          <strong>Tus próximos posts en fila:</strong>
         </p>
         <div className="bg-[#182229] p-2.5 rounded-lg text-xs space-y-1.5 border border-white/10 font-mono text-slate-100">
           <div className="flex items-center justify-between text-slate-200">
-            <span>• Mié 18:00 · IG/FB</span>
+            <span>Mié 18:00 — IG/FB</span>
             <span className="text-amber-400 font-bold">Pendiente</span>
           </div>
-          <p className="text-white font-sans italic">
+          <p className="text-white font-sans">
             &quot;3 errores comunes al elegir software para tu negocio...&quot;
           </p>
           <div className="flex items-center justify-between text-slate-200 pt-1 border-t border-white/10">
-            <span>• Vie 12:30 · TikTok/Reels</span>
+            <span>Vie 12:30 — TikTok/Reels</span>
             <span className="text-amber-400 font-bold">Pendiente</span>
           </div>
-          <p className="text-white font-sans italic">
+          <p className="text-white font-sans">
             &quot;Cómo ahorramos 15 horas semanales con agentes dedicados...&quot;
           </p>
         </div>
@@ -48,18 +48,18 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "crear",
-    tabLabel: "4. Crear post al vuelo",
+    tabLabel: "Crear post al vuelo",
     userText: "4 Lanzamiento de promo 2x1 en asesorías por aniversario",
     userTime: "11:15",
     botTime: "11:15",
     botReply: (
       <div className="space-y-2">
         <p className="font-semibold text-slate-100">
-          ✨ <strong>¡Borrador generado por nuestros agentes!</strong>
+          <strong>Borrador generado por nuestros agentes:</strong>
         </p>
         <div className="bg-[#182229] p-2.5 rounded-lg text-xs space-y-1 border border-white/10">
           <p className="font-medium text-white">
-            🎉 Cumplimos otro año acompañando a PyMEs que no se rinden.
+            Cumplimos otro año acompañando a PyMEs que no se rinden.
           </p>
           <p className="text-slate-300">
             Para celebrarlo, durante las próximas 48 horas duplicamos cada sesión: te llevas 2 asesorías por el valor de 1.
@@ -76,21 +76,21 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "radar",
-    tabLabel: "3. Radar de Nicho",
+    tabLabel: "Radar de Nicho",
     userText: "3",
     userTime: "14:20",
     botTime: "14:20",
     botReply: (
       <div className="space-y-2">
         <p className="font-semibold text-slate-100">
-          📡 <strong>Radar de Nicho activo para tu marca:</strong>
+          <strong>Radar de Nicho activo para tu marca:</strong>
         </p>
         <div className="bg-[#182229] p-2.5 rounded-lg text-xs space-y-1.5 border border-white/10">
           <div className="text-slate-200">
-            🔥 <strong>Tendencia #1:</strong> Dudas sobre automatización de boletas y cobros recurrentes.
+            <strong>Tendencia destacada:</strong> Dudas sobre automatización de boletas y cobros recurrentes.
           </div>
           <div className="text-slate-200">
-            💡 <strong>Ángulo recomendado:</strong> Comparativa visual &quot;Cobrar manual vs. Sistema automático&quot;.
+            <strong>Ángulo recomendado:</strong> Comparativa visual &quot;Cobrar manual vs. Sistema automático&quot;.
           </div>
           <div className="text-slate-400 text-[11px]">
             Fuentes analizadas: Búsquedas locales, foros y publicaciones de alto impacto esta semana.
@@ -104,21 +104,21 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: "cuentas",
-    tabLabel: "7. Cambiar de marca",
+    tabLabel: "Cambiar de marca",
     userText: "7",
     userTime: "16:02",
     botTime: "16:02",
     botReply: (
       <div className="space-y-2">
         <p className="font-semibold text-slate-100">
-          🔄 <strong>Cuentas vinculadas a este número:</strong>
+          <strong>Cuentas vinculadas a este número:</strong>
         </p>
         <div className="bg-[#182229] p-2 rounded-lg text-xs space-y-1 font-mono border border-white/10">
           <div className="text-emerald-400 font-bold">
             ▸ C1: SocialPilot Demo (Activa actualmente)
           </div>
           <div className="text-slate-300">
-            • C2: Tienda Orgánica Sur
+            ▸ C2: Tienda Orgánica Sur
           </div>
         </div>
         <p className="text-xs text-slate-300">
@@ -143,10 +143,7 @@ export default function WhatsAppBotSection({ theme = "legacy" }: WhatsAppBotSect
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {/* Header */}
           <div className="max-w-2xl">
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1EA866]">
-              Control operativo desde el celular
-            </div>
-            <h2 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#181715]">
               Tu marketing trabaja solo. Tú decides todo por WhatsApp.
             </h2>
             <p className="mt-3 text-base leading-relaxed text-[#635E57]">
@@ -241,66 +238,54 @@ export default function WhatsAppBotSection({ theme = "legacy" }: WhatsAppBotSect
               </div>
 
               <p className="text-xs text-[#635E57] mt-3 font-mono">
-                Simulación en vivo · Cambia de comando arriba
+                Simulación interactiva — selecciona una acción arriba
               </p>
             </div>
 
-            {/* Right: 4 Crisp Letterpress Command Cards */}
-            <div className="lg:col-span-5 flex flex-col gap-3.5">
-              {[
-                {
-                  cmd: "CMD 01",
-                  title: "Aprobación en un toque",
-                  desc: "Nuestros agentes arman la parrilla del mes. Recibes el resumen en WhatsApp y respondiendo 6 autorizas todo.",
-                },
-                {
-                  cmd: "CMD 04",
-                  title: "Publica promociones al instante",
-                  desc: "¿Salió una oferta relámpago en tu local? Manda el texto o foto con el comando 4 y recibe la pieza lista.",
-                },
-                {
-                  cmd: "CMD 03",
-                  title: "Radar de Nicho en tu bolsillo",
-                  desc: "Sin ideas para grabar hoy: envía 3 y obtén temas y dudas reales que buscan tus clientes esta semana.",
-                },
-                {
-                  cmd: "CMD 07",
-                  title: "Cambia de sucursal o marca",
-                  desc: "Si administras dos negocios distintos, alternas entre ellos con el comando 7 desde el mismo chat.",
-                },
-              ].map((item) => (
-                <div
-                  key={item.cmd}
-                  className="rounded-xl border border-[#DFDAD0] bg-white p-4 sm:p-5 transition-colors hover:border-[#181715]/30"
-                >
-                  <div className="flex items-start gap-3.5">
-                    <span className="shrink-0 rounded-md border border-[#DFDAD0] bg-[#FAF9F6] px-2 py-1 font-mono text-[10px] font-bold text-[#181715]">
-                      {item.cmd}
-                    </span>
-                    <div>
-                      <h4 className="text-sm font-bold text-[#181715]">
-                        {item.title}
-                      </h4>
-                      <p className="mt-1 text-xs leading-relaxed text-[#635E57]">
-                        {item.desc}
-                      </p>
-                    </div>
+            {/* Right: Editorial Open List with Hairlines */}
+            <div className="lg:col-span-5 flex flex-col justify-between">
+              <div className="divide-y divide-[#DFDAD0] border-y border-[#DFDAD0]">
+                {[
+                  {
+                    title: "Aprobación en un toque",
+                    desc: "Nuestros agentes arman la parrilla del mes. Recibes el resumen en WhatsApp y con un mensaje autorizas todo el calendario.",
+                  },
+                  {
+                    title: "Publica promociones al instante",
+                    desc: "¿Salió una oferta relámpago en tu local? Manda el texto o foto por el chat y recibe la pieza lista para publicar.",
+                  },
+                  {
+                    title: "Radar de Nicho en tu bolsillo",
+                    desc: "Cuando no sabes qué grabar hoy, consultas el radar en el chat y obtienes temas y consultas frecuentes que buscan tus clientes esta semana.",
+                  },
+                  {
+                    title: "Cambia de sucursal o marca",
+                    desc: "Si administras dos negocios distintos, alternas entre ellos desde la misma conversación sin cerrar sesión.",
+                  },
+                ].map((item) => (
+                  <div key={item.title} className="py-5">
+                    <h4 className="text-base font-bold text-[#181715]">
+                      {item.title}
+                    </h4>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#635E57]">
+                      {item.desc}
+                    </p>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
 
-              <div className="rounded-xl border border-[#181715]/15 bg-[#181715] p-4 text-white flex items-center justify-between gap-4">
+              <div className="mt-6 flex items-center justify-between gap-4 pt-2">
                 <div>
-                  <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#E04F26]">
+                  <span className="block text-sm font-bold text-[#181715]">
                     Control sin abrir el computador
                   </span>
-                  <span className="text-xs text-stone-300">
-                    Manda en tus redes desde el mostrador.
+                  <span className="text-xs text-[#635E57]">
+                    Dirige tus redes desde el mostrador.
                   </span>
                 </div>
                 <Link
                   href="/registro?plan=free"
-                  className="shrink-0 rounded-lg bg-[#E04F26] hover:bg-[#C7401B] px-4 py-2 text-xs font-semibold text-white transition-colors"
+                  className="shrink-0 rounded-lg bg-[#E04F26] hover:bg-[#C7401B] px-4 py-2.5 text-xs font-semibold text-white transition-colors"
                 >
                   Probar gratis
                 </Link>
