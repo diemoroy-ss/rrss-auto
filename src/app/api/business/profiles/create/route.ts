@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '../../../../../lib/firebase-admin';
+import { resolveMultiAccountCapabilities } from '../../../../../lib/saas-modules';
 
 export async function POST(req: Request) {
     try {
@@ -16,9 +17,10 @@ export async function POST(req: Request) {
         const uid = decodedToken.uid;
 
         const { name, icon } = await req.json();
+        const trimmedName = typeof name === 'string' ? name.trim() : '';
 
-        if (!name) {
-            return NextResponse.json({ error: 'El nombre es obligatorio' }, { status: 400 });
+        if (!trimmedName) {
+            return NextResponse.json({ error: 'El nombre de la marca es obligatorio' }, { status: 400 });
         }
 
         const userRef = adminDb.collection('users').doc(uid);
@@ -29,18 +31,45 @@ export async function POST(req: Request) {
         }
 
         const userData = userDoc.data() || {};
-        if (userData.plan !== 'business') {
-            return NextResponse.json({ error: 'Solo usuarios Business pueden tener múltiples perfiles' }, { status: 403 });
+        const plansDoc = await adminDb.collection('system_config').doc('plans').get();
+        const allPlans = plansDoc.exists ? (plansDoc.data() as Record<string, any>) : {};
+        const userPlan = userData.plan || 'free';
+        const planInfo = allPlans[userPlan] || {};
+
+        const { canMultiAccount, maxAccounts } = resolveMultiAccountCapabilities(
+            {
+                email: decodedToken.email || userData.email,
+                role: userData.role,
+                plan: userPlan,
+                commercialMeta: userData.commercialMeta,
+                customLimits: userData.customLimits,
+            },
+            planInfo
+        );
+
+        if (!canMultiAccount) {
+            return NextResponse.json(
+                { error: 'Tu plan actual permite 1 marca. Actualiza a un plan multi-marca para agregar más cuentas.' },
+                { status: 403 }
+            );
         }
 
         const existingProfiles = userData.profiles || [];
-        if (existingProfiles.length >= 10) {
-            return NextResponse.json({ error: 'Límite de 10 perfiles alcanzado' }, { status: 400 });
+        const realProfilesCount = existingProfiles.filter(
+            (p: any) => !p?.isTestProfile && !String(p?.id || '').startsWith('prof_test_')
+        ).length;
+
+        if (realProfilesCount >= maxAccounts) {
+            return NextResponse.json(
+                { error: `Alcanzaste el límite de ${maxAccounts} marcas permitidas en tu cuenta.` },
+                { status: 400 }
+            );
         }
 
         const newProfile = {
             id: `prof_${Date.now()}`,
-            name,
+            name: trimmedName,
+            businessName: trimmedName,
             icon: icon || '🏢',
             createdAt: new Date().toISOString()
         };

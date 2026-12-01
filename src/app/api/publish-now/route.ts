@@ -3,6 +3,7 @@ import { adminAuth, adminDb } from '../../../lib/firebase-admin';
 import { decrypt, encrypt } from '../../../lib/encryption';
 import { getQuotaUsageAdmin, getPlanLimitAdmin, isAdminAdmin } from '../../../lib/quota-admin';
 import { evaluateUserModuleAccess, moduleAccessDeniedResponse } from '../../../lib/server-module-guard';
+import { resolveMultiAccountCapabilities } from '../../../lib/saas-modules';
 import nodemailer from 'nodemailer';
 import { renderAndUploadReel } from '../../../lib/video-renderer';
 
@@ -1828,7 +1829,16 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                 const plansDoc = await adminDb.collection('system_config').doc('plans').get();
                 const allPlans = plansDoc.exists ? plansDoc.data() as any : {};
                 const planInfo = allPlans[freshData.plan || 'free'] || {};
-                const isBusinessPlan = !!planInfo.multiAccount;
+                const isBusinessPlan = resolveMultiAccountCapabilities(
+                    {
+                        email: freshData.email,
+                        role: freshData.role,
+                        plan: freshData.plan || 'free',
+                        commercialMeta: freshData.commercialMeta,
+                        customLimits: freshData.customLimits,
+                    },
+                    planInfo
+                ).canMultiAccount;
 
                 if (!isBusinessPlan) {
                     const freshProfiles = freshData.profiles || [];

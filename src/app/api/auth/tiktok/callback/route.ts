@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { adminDb } from '../../../../../lib/firebase-admin';
 import { encrypt, verifySignedOAuthState, getSafeOrigin } from '../../../../../lib/encryption';
+import { resolveMultiAccountCapabilities } from '../../../../../lib/saas-modules';
 
 export async function GET(req: Request) {
     try {
@@ -97,9 +98,19 @@ export async function GET(req: Request) {
         // --- ACCOUNT LOCK VALIDATION ---
         const plansDoc = await adminDb.collection('system_config').doc('plans').get();
         const allPlans = plansDoc.exists ? plansDoc.data() as any : {};
-        const userPlan = userDoc.data()?.plan || 'free';
+        const tiktokUserData = userDoc.data() || {};
+        const userPlan = tiktokUserData.plan || 'free';
         const planInfo = allPlans[userPlan] || {};
-        const isBusinessPlan = !!planInfo.multiAccount;
+        const isBusinessPlan = resolveMultiAccountCapabilities(
+            {
+                email: tiktokUserData.email,
+                role: tiktokUserData.role,
+                plan: userPlan,
+                commercialMeta: tiktokUserData.commercialMeta,
+                customLimits: tiktokUserData.customLimits,
+            },
+            planInfo
+        ).canMultiAccount;
 
         if (!isBusinessPlan) {
             const targetProfile = profiles[index];

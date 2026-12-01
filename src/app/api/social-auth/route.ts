@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { encrypt } from '../../../lib/encryption';
+import { resolveMultiAccountCapabilities } from '../../../lib/saas-modules';
 
 async function validatefb(token: string, pageId: string) {
     try {
@@ -78,7 +79,16 @@ export async function POST(req: Request) {
         const allPlans = plansDoc.exists ? plansDoc.data() as any : {};
         const userPlan = userData.plan || 'free';
         const planInfo = allPlans[userPlan] || {};
-        const isBusinessPlan = !!planInfo.multiAccount;
+        const isBusinessPlan = resolveMultiAccountCapabilities(
+            {
+                email: userData.email,
+                role: userData.role,
+                plan: userPlan,
+                commercialMeta: userData.commercialMeta,
+                customLimits: userData.customLimits,
+            },
+            planInfo
+        ).canMultiAccount;
 
         if (!isBusinessPlan) {
             const targetProfile = profiles.find((p: any) => p.id === profileId);

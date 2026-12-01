@@ -687,10 +687,12 @@ function ConfigContent() {
       const userDoc = await getDoc(userDocRef);
       if (userDoc.exists()) {
           const data = userDoc.data();
+          const trimmedBrandName = brandName.trim();
           const updatedProfiles = (data.profiles || []).map((p: any) => 
              p.id === activeProfile.id ? {
                 ...p,
-                name: brandName,
+                name: trimmedBrandName || p.name,
+                businessName: trimmedBrandName || p.businessName || p.name,
                 website,
                 rubro,
                 businessDescription,

@@ -67,11 +67,12 @@ export default function NetworkSwitcher() {
      setIsSubmitting(true);
      setError("");
      try {
-        await addProfile(newName, newIcon);
+        await addProfile(newName.trim(), newIcon);
         setIsCreating(false);
+        setIsOpen(false);
         setNewName("");
-     } catch (e) {
-        setError("Error al crear la cuenta. Inténtalo nuevamente.");
+     } catch (e: any) {
+        setError(e?.message || "Error al crear la cuenta. Inténtalo nuevamente.");
      } finally {
         setIsSubmitting(false);
      }
@@ -148,16 +149,16 @@ export default function NetworkSwitcher() {
                         </button>
                     ))}
 
-                    {/* Botón de Agregar (Solo para Business y limitado por el plan, sin contar demos) */}
+                    {/* Botón de Agregar (para cuentas multi-marca y administradores, sin contar demos) */}
                     {isBusiness && displayProfiles.length < (planConfig?.maxAccounts || 1) && (
                         <button 
                           onClick={() => setIsCreating(true)}
-                          className="group flex flex-col items-center gap-6 transition-all hover:-translate-y-2 opacity-60 hover:opacity-100"
+                          className="group flex flex-col items-center gap-6 transition-all hover:-translate-y-2 opacity-80 hover:opacity-100 cursor-pointer"
                         >
-                          <div className="w-32 h-32 md:w-44 md:h-44 rounded-[2rem] flex items-center justify-center text-5xl md:text-6xl bg-slate-800/30 border-4 border-dashed border-slate-700 group-hover:border-indigo-500 group-hover:text-indigo-400 text-slate-600 transition-all font-light">
+                          <div className="w-32 h-32 md:w-44 md:h-44 rounded-[2rem] flex items-center justify-center text-5xl md:text-6xl bg-slate-800/30 border-4 border-dashed border-slate-600 group-hover:border-indigo-400 group-hover:text-indigo-300 text-slate-400 transition-all font-light">
                             +
                           </div>
-                          <span className="text-xl font-bold tracking-tight text-slate-500 group-hover:text-slate-300 transition-colors">
+                          <span className="text-xl font-bold tracking-tight text-slate-300 group-hover:text-white transition-colors">
                             Añadir Cuenta
                           </span>
                         </button>
@@ -165,8 +166,8 @@ export default function NetworkSwitcher() {
                   </div>
                 </>
               ) : (
-                <div className="max-w-md mx-auto animate-in slide-in-from-bottom-4 duration-300">
-                    <h2 className="text-4xl font-black text-white tracking-tight mb-8">Nueva Cuenta Business</h2>
+                <div className="max-w-md mx-auto">
+                    <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-8">Nueva Marca o Cuenta</h2>
                     <div className="bg-slate-800/50 p-8 rounded-[32px] border border-slate-700 shadow-2xl space-y-8">
                         {error && (
                            <div className="p-4 bg-rose-500/20 text-rose-300 rounded-2xl font-bold text-xs border border-rose-500/30 text-left animate-in fade-in">

@@ -8,6 +8,7 @@ import {
   ContractedModules,
   SaasModuleId,
   resolveContractedModules,
+  resolveMultiAccountCapabilities,
   hasModuleAccess,
   isGeneralAdmin,
   ModuleResolutionUserInput,
@@ -276,8 +277,22 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
           });
           
           const currentPlanInfo = allPlans[plan] || allPlans['free'] || {};
-          setPlanConfig(currentPlanInfo);
-          setIsBusiness(!!currentPlanInfo.multiAccount);
+          const { canMultiAccount, maxAccounts } = resolveMultiAccountCapabilities(
+            {
+              email: auth.currentUser.email || data.email || "",
+              role: data.role || "user",
+              plan,
+              commercialMeta: data.commercialMeta,
+              customLimits: data.customLimits,
+            },
+            currentPlanInfo
+          );
+          setPlanConfig({
+            ...currentPlanInfo,
+            multiAccount: canMultiAccount,
+            maxAccounts,
+          });
+          setIsBusiness(canMultiAccount);
 
            let userProfiles: BusinessProfile[] = data.profiles || [];
            let needsUpdate = false;
@@ -406,7 +421,14 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
            },
            body: JSON.stringify({ name, icon })
         });
-        if (!res.ok) throw new Error("Error al crear perfil");
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(payload.error || "Error al crear la cuenta");
+        }
+
+        if (payload.profile?.id) {
+          localStorage.setItem(`activeProfile_${auth.currentUser.uid}`, payload.profile.id);
+        }
         
         await loadProfiles(); // Reload everything from source of truth
      } catch (e) {

@@ -355,3 +355,71 @@ export function findMatchingPackagePreset(
       preset.modules.fideliza === modules.fideliza
   );
 }
+
+const MULTI_ACCOUNT_PLAN_DEFAULTS: Record<string, number> = {
+  escala: 2,
+  piloto_automatico: 3,
+  business: 3,
+  agency: 3,
+  agencia: 3,
+};
+
+export interface MultiAccountCapabilities {
+  canMultiAccount: boolean;
+  maxAccounts: number;
+}
+
+/**
+ * Resuelve si un usuario puede gestionar múltiples marcas/cuentas y cuántas tiene permitidas.
+ * Los administradores generales siempre tienen multi-cuenta habilitado.
+ */
+export function resolveMultiAccountCapabilities(
+  userData?: {
+    email?: string | null;
+    role?: string | null;
+    plan?: string | null;
+    commercialMeta?: {
+      customLimits?: {
+        maxBusinesses?: number | null;
+      } | null;
+    } | null;
+    customLimits?: {
+      maxBusinesses?: number | null;
+    } | null;
+  } | null,
+  planInfo?: {
+    multiAccount?: boolean | null;
+    maxAccounts?: number | null;
+  } | null
+): MultiAccountCapabilities {
+  const isAdmin = isGeneralAdmin(userData?.email, userData?.role);
+  const planId = (userData?.plan || 'free').toLowerCase().trim();
+  const planMax = Number(planInfo?.maxAccounts || 0);
+  const defaultPlanMax = MULTI_ACCOUNT_PLAN_DEFAULTS[planId] || 1;
+  const customMax = Number(
+    userData?.commercialMeta?.customLimits?.maxBusinesses ??
+      userData?.customLimits?.maxBusinesses ??
+      0
+  );
+
+  if (isAdmin) {
+    return {
+      canMultiAccount: true,
+      maxAccounts: Math.max(planMax, customMax, 20),
+    };
+  }
+
+  const effectiveMax = Math.max(
+    customMax > 0 ? customMax : 1,
+    planMax > 0 ? planMax : defaultPlanMax
+  );
+  const canMultiAccount =
+    Boolean(planInfo?.multiAccount) ||
+    effectiveMax > 1 ||
+    planId in MULTI_ACCOUNT_PLAN_DEFAULTS;
+
+  return {
+    canMultiAccount,
+    maxAccounts: canMultiAccount ? Math.max(effectiveMax, 2) : 1,
+  };
+}

@@ -29,7 +29,7 @@ export default function EcosystemClientHub({
   postsCount = 0,
 }: EcosystemClientHubProps) {
   const businessName =
-    activeProfile?.businessName || activeProfile?.name || "Mi Negocio";
+    activeProfile?.name || activeProfile?.businessName || "Mi Negocio";
   const businessRubro =
     activeProfile?.rubro || activeProfile?.businessType || "Comercio & Servicios";
   const profileId = activeProfile?.id || "default";
