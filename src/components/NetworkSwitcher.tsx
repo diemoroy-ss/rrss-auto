@@ -1,27 +1,17 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useProfile } from "../contexts/ProfileContext";
 import GuiaRapidaModal from "./GuiaRapidaModal";
 
 export default function NetworkSwitcher() {
-  const { activeProfile, profiles, setActiveProfile, addProfile, isBusiness, loading, planConfig } = useProfile();
+  const { activeProfile, profiles, setActiveProfile, addProfile, isBusiness, loading, planConfig, guiaRapidaSeen, markGuiaRapidaSeen } = useProfile();
   const [isOpen, setIsOpen] = useState(false);
   const [showGuia, setShowGuia] = useState(false);
+  const hasEvaluatedAutoGuiaRef = useRef(false);
   const pathname = usePathname();
   const isLaboratorio = pathname?.includes("/laboratorio");
-
-  // Mostrar automáticamente la guía rápida en la primera sesión
-  useEffect(() => {
-    try {
-      const seen = localStorage.getItem("santisoft_guia_rapida_seen");
-      if (!seen) {
-        localStorage.setItem("santisoft_guia_rapida_seen", "true");
-        setShowGuia(true);
-      }
-    } catch (_) {}
-  }, []);
   
   // Filtrar empresas demo: solo deben existir y gestionarse dentro del Laboratorio
   const realProfiles = profiles.filter(
@@ -34,6 +24,25 @@ export default function NetworkSwitcher() {
     !isLaboratorio && (activeProfile?.isTestProfile || activeProfile?.id?.startsWith("prof_test_")) && realProfiles.length > 0
       ? realProfiles[0]
       : activeProfile;
+
+  // Mostrar automáticamente la guía rápida SOLO a cuentas nuevas sin marca configurada y sin flag en Firestore
+  useEffect(() => {
+    if (loading || !effectiveActiveProfile || hasEvaluatedAutoGuiaRef.current) return;
+    hasEvaluatedAutoGuiaRef.current = true;
+
+    if (guiaRapidaSeen) return;
+
+    try {
+      const seenLocally = localStorage.getItem("santisoft_guia_rapida_seen");
+      if (seenLocally === "true") {
+        markGuiaRapidaSeen();
+        return;
+      }
+    } catch (_) {}
+
+    setShowGuia(true);
+    markGuiaRapidaSeen();
+  }, [loading, effectiveActiveProfile, guiaRapidaSeen, markGuiaRapidaSeen]);
 
   useEffect(() => {
     // Si el usuario sale del laboratorio teniendo una demo seleccionada, restaurar su cuenta real activa
@@ -219,8 +228,16 @@ export default function NetworkSwitcher() {
         </div>
       )}
 
-      {/* 💡 MODAL DE GUÍA RÁPIDA DE INICIO */}
-      <GuiaRapidaModal isOpen={showGuia} onClose={() => setShowGuia(false)} />
+      {/* MODAL DE GUÍA RÁPIDA DE INICIO */}
+      <GuiaRapidaModal
+        isOpen={showGuia}
+        onClose={() => {
+          setShowGuia(false);
+          if (!guiaRapidaSeen) {
+            markGuiaRapidaSeen();
+          }
+        }}
+      />
     </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode, useMemo } from "react";
 import { auth, db } from "../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
@@ -175,6 +175,40 @@ export {
 };
 
 
+function hasProfileBrandConfiguration(profile: BusinessProfile | null | undefined): boolean {
+  if (!profile) return false;
+  const hasSocial = Boolean(
+    profile.facebookPageId ||
+    profile.facebookToken_enc ||
+    profile.instagramAccountId ||
+    profile.instagramToken_enc ||
+    profile.tiktokUsername ||
+    profile.tiktokToken_enc ||
+    profile.linkedinToken_enc ||
+    profile.linkedinPersonUrn ||
+    profile.linkedinCompanyUrn ||
+    profile.googleBusinessConnected ||
+    profile.youtubeConnected ||
+    profile.xConnected
+  );
+  const hasIdentity = Boolean(
+    profile.logoUrl ||
+    profile.logo ||
+    profile.rubro ||
+    profile.businessDescription ||
+    profile.website ||
+    profile.whatsapp ||
+    profile.phone ||
+    profile.address ||
+    profile.instagramUrl ||
+    profile.facebookUrl ||
+    profile.tiktokUrl ||
+    profile.linkedinUrl ||
+    profile.businessName
+  );
+  return hasSocial || hasIdentity;
+}
+
 type ProfileContextType = {
   activeProfile: BusinessProfile | null;
   profiles: BusinessProfile[];
@@ -188,6 +222,8 @@ type ProfileContextType = {
   loading: boolean;
   contractedModules: ContractedModules;
   hasModule: (moduleId: SaasModuleId) => boolean;
+  guiaRapidaSeen: boolean;
+  markGuiaRapidaSeen: () => Promise<void>;
 };
 
 const ProfileContext = createContext<ProfileContextType>({
@@ -203,6 +239,8 @@ const ProfileContext = createContext<ProfileContextType>({
   loading: true,
   contractedModules: { marketing: true, qr: false, fideliza: false },
   hasModule: () => true,
+  guiaRapidaSeen: true,
+  markGuiaRapidaSeen: async () => {},
 });
 
 export const ProfileProvider = ({ children }: { children: ReactNode }) => {
@@ -212,6 +250,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   const [planConfig, setPlanConfig] = useState<any>(null);
   const [userRootMeta, setUserRootMeta] = useState<ModuleResolutionUserInput | null>(null);
   const [loading, setLoading] = useState(true);
+  const [guiaRapidaSeen, setGuiaRapidaSeen] = useState(true);
 
   const loadProfiles = async () => {
      if (!auth.currentUser) return;
@@ -283,39 +322,67 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
            
            setProfiles(userProfiles);
           
-          // Get saved active profile from localStorage for persistence across reloads
-          const savedActiveId = localStorage.getItem(`activeProfile_${auth.currentUser.uid}`);
-          const realProfiles = userProfiles.filter(p => !p.isTestProfile && !p.id.startsWith("prof_test_"));
-          const found = (realProfiles.length > 0 ? realProfiles : userProfiles).find(p => p.id === savedActiveId);
-          if (found && !found.isTestProfile && !found.id.startsWith("prof_test_")) {
-             setActiveProfileState(found);
-          } else if (realProfiles.length > 0) {
-             setActiveProfileState(realProfiles[0]);
-             localStorage.setItem(`activeProfile_${auth.currentUser.uid}`, realProfiles[0].id);
-          } else {
-             setActiveProfileState(userProfiles[0]);
-             localStorage.setItem(`activeProfile_${auth.currentUser.uid}`, userProfiles[0].id);
-          }
-       }
-     } catch(e) {
-       console.error("Error loading profiles", e);
-     } finally {
-       setLoading(false);
-     }
-  };
+           // Get saved active profile from localStorage for persistence across reloads
+           const savedActiveId = localStorage.getItem(`activeProfile_${auth.currentUser.uid}`);
+           const realProfiles = userProfiles.filter(p => !p.isTestProfile && !p.id.startsWith("prof_test_"));
 
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        loadProfiles();
-      } else {
-        setProfiles([]);
-        setActiveProfileState(null);
+           const hasAnyConfiguredBrand =
+             realProfiles.length > 1 ||
+             realProfiles.some((p) => hasProfileBrandConfiguration(p)) ||
+             Boolean(data.onboardingCompleted);
+
+           const alreadySeenInFirestore = Boolean(data.guiaRapidaSeen);
+           setGuiaRapidaSeen(alreadySeenInFirestore || hasAnyConfiguredBrand);
+
+           if (!alreadySeenInFirestore && hasAnyConfiguredBrand) {
+             updateDoc(userDocRef, { guiaRapidaSeen: true }).catch(console.error);
+           }
+
+           const found = (realProfiles.length > 0 ? realProfiles : userProfiles).find(p => p.id === savedActiveId);
+           if (found && !found.isTestProfile && !found.id.startsWith("prof_test_")) {
+              setActiveProfileState(found);
+           } else if (realProfiles.length > 0) {
+              setActiveProfileState(realProfiles[0]);
+              localStorage.setItem(`activeProfile_${auth.currentUser.uid}`, realProfiles[0].id);
+           } else {
+              setActiveProfileState(userProfiles[0]);
+              localStorage.setItem(`activeProfile_${auth.currentUser.uid}`, userProfiles[0].id);
+           }
+        }
+      } catch(e) {
+        console.error("Error loading profiles", e);
+      } finally {
         setLoading(false);
       }
-    });
-    return () => unsub();
-  }, []);
+   };
+
+   useEffect(() => {
+     const unsub = onAuthStateChanged(auth, (user) => {
+       if (user) {
+         loadProfiles();
+       } else {
+         setProfiles([]);
+         setActiveProfileState(null);
+         setGuiaRapidaSeen(true);
+         setLoading(false);
+       }
+     });
+     return () => unsub();
+   }, []);
+
+   const markGuiaRapidaSeen = useCallback(async () => {
+     setGuiaRapidaSeen(true);
+     try {
+       localStorage.setItem("santisoft_guia_rapida_seen", "true");
+     } catch (_) {}
+     if (!auth.currentUser) return;
+     try {
+       const userDocRef = doc(db, "users", auth.currentUser.uid);
+       await updateDoc(userDocRef, { guiaRapidaSeen: true });
+     } catch (e) {
+       console.error("Error marking guiaRapidaSeen", e);
+     }
+   }, []);
 
   const setActiveProfile = (profileId: string) => {
      const p = profiles.find(x => x.id === profileId);
@@ -410,7 +477,9 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
       planConfig,
       loading,
       contractedModules,
-      hasModule
+      hasModule,
+      guiaRapidaSeen,
+      markGuiaRapidaSeen
     }}>
       {children}
     </ProfileContext.Provider>
