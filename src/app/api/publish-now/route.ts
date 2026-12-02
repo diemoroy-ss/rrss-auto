@@ -1266,6 +1266,9 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                                 profiles[pIdx].iv_tt_refresh = encNewRef.iv;
                                 profiles[pIdx].tag_tt_refresh = encNewRef.authTag;
                             }
+                            if (refreshData.refresh_expires_in) {
+                                profiles[pIdx].tiktokRefreshExpiresAt = Date.now() + refreshData.refresh_expires_in * 1000;
+                            }
                             await userRef.update({ profiles });
                         }
                         return refreshData.access_token;

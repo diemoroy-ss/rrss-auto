@@ -154,12 +154,16 @@ function PanelLayoutContent({
     if (isMetaExpired) expiredSocialNetworks.push("Meta (Facebook / Instagram)");
 
     const isTtConnected = Boolean(activeProfile.tiktokToken_enc);
+    const hasTtRefreshToken = Boolean(activeProfile.tiktokRefreshToken_enc);
     const isTtExpired =
       isTtConnected &&
       Boolean(
         activeProfile.tiktokTokenExpired ||
-          (typeof activeProfile.tiktokTokenExpiresAt === "number" &&
-            activeProfile.tiktokTokenExpiresAt <= Date.now())
+          (hasTtRefreshToken
+            ? typeof activeProfile.tiktokRefreshExpiresAt === "number" &&
+              activeProfile.tiktokRefreshExpiresAt <= Date.now()
+            : typeof activeProfile.tiktokTokenExpiresAt === "number" &&
+              activeProfile.tiktokTokenExpiresAt <= Date.now())
       );
     if (isTtExpired) expiredSocialNetworks.push("TikTok");
   }

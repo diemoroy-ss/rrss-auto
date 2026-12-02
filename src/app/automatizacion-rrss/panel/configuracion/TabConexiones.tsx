@@ -58,8 +58,21 @@ export default function TabConexiones({
   const metaExp = getExpirationText(activeProfile?.metaTokenExpiresAt);
   const isMetaExpired = Boolean(activeProfile?.metaTokenExpired || metaExp.isExpired);
 
-  const ttExp = getExpirationText(activeProfile?.tiktokTokenExpiresAt);
-  const isTtExpired = Boolean(activeProfile?.tiktokTokenExpired || ttExp.isExpired);
+  const hasTtRefreshToken = Boolean(activeProfile?.tiktokRefreshToken_enc);
+  const ttRefreshExpired = Boolean(
+    hasTtRefreshToken &&
+      typeof activeProfile?.tiktokRefreshExpiresAt === "number" &&
+      activeProfile.tiktokRefreshExpiresAt <= Date.now()
+  );
+  const ttExp = hasTtRefreshToken
+    ? typeof activeProfile?.tiktokRefreshExpiresAt === "number"
+      ? getExpirationText(activeProfile.tiktokRefreshExpiresAt)
+      : { text: "Auto-renovable", color: "text-emerald-600", bg: "bg-emerald-100", isExpired: false }
+    : getExpirationText(activeProfile?.tiktokTokenExpiresAt);
+  const isTtExpired = Boolean(
+    activeProfile?.tiktokTokenExpired ||
+      (hasTtRefreshToken ? ttRefreshExpired : ttExp.isExpired)
+  );
 
   const isLiExpired = Boolean(activeProfile?.linkedinTokenExpired);
 

@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
     if (p.tiktokToken_enc) {
       results.tiktok.connected = true;
       results.tiktok.accountName = p.tiktokUsername || "TikTok";
-      results.tiktok.expiresAt = p.tiktokTokenExpiresAt || null;
+      results.tiktok.expiresAt = p.tiktokRefreshExpiresAt || p.tiktokTokenExpiresAt || null;
 
       let ttToken = "";
       let ttRefresh = "";
@@ -189,7 +189,7 @@ export async function POST(req: NextRequest) {
           }
 
           ttToken = tokenData.access_token;
-          results.tiktok.expiresAt = newExpiresAt;
+          results.tiktok.expiresAt = p.tiktokRefreshExpiresAt || newExpiresAt;
           results.tiktok.autoRefreshed = true;
           profileModified = true;
           return true;
