@@ -747,11 +747,14 @@ export default function RrssCreatePost() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const rawErr = String(data.error || "");
-        if (rawErr.includes("402") || rawErr.toLowerCase().includes("prepayment credits") || rawErr.toLowerCase().includes("billing")) {
-          setError("Los créditos del motor de redacción (Google AI Studio) están agotados. Recarga saldo en ai.studio/projects para reactivar la generación.");
-        } else {
-          setError(rawErr || "No pudimos generar propuestas de texto con nuestros agentes en este momento.");
-        }
+        const isInternalTechnicalError =
+          res.status >= 500 ||
+          /402|payment required|prepayment credits|billing|googlegenerativeai|generativelanguage/i.test(rawErr);
+        setError(
+          isInternalTechnicalError
+            ? "Ocurrió un problema temporal al procesar tu solicitud. Por favor, contáctate con los administradores para ayudarte."
+            : rawErr || "Ocurrió un problema temporal al procesar tu solicitud. Por favor, contáctate con los administradores para ayudarte."
+        );
         return;
       }
       if (Array.isArray(data.options) && data.options.length > 0) {
@@ -963,10 +966,14 @@ export default function RrssCreatePost() {
       if (!promptRes.ok) {
         const errPayload = await promptRes.json().catch(() => ({}));
         const rawErr = String(errPayload.error || "");
-        if (rawErr.includes("402") || rawErr.toLowerCase().includes("prepayment credits") || rawErr.toLowerCase().includes("billing")) {
-          throw new Error("Los créditos del motor de generación (Google AI Studio) están agotados. Recarga saldo en ai.studio/projects para reactivarlo.");
-        }
-        throw new Error(rawErr || "Nuestros agentes no pudieron generar una propuesta visual.");
+        const isInternalTechnicalError =
+          promptRes.status >= 500 ||
+          /402|payment required|prepayment credits|billing|googlegenerativeai|generativelanguage/i.test(rawErr);
+        throw new Error(
+          isInternalTechnicalError
+            ? "Ocurrió un problema temporal al procesar tu solicitud. Por favor, contáctate con los administradores para ayudarte."
+            : rawErr || "Ocurrió un problema temporal al procesar tu solicitud. Por favor, contáctate con los administradores para ayudarte."
+        );
       }
 
       const promptData = await promptRes.json();
