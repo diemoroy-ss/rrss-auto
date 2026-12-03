@@ -677,6 +677,25 @@ export default function RrssCreatePost() {
     const textToImprove = creationMode === 'ai' ? postText : manualCaption;
     let baseIdea = creationMode === 'ai' ? idea : manualCaption;
 
+    // Si hay un producto/servicio seleccionado del catálogo, incluirlo siempre como contexto para el copy
+    if (selectedCatalogoItem) {
+      const productParts: string[] = [`Producto/Servicio: ${selectedCatalogoItem.name}`];
+      if (selectedCatalogoItem.description?.trim()) {
+        productParts.push(`Descripción: ${selectedCatalogoItem.description.trim()}`);
+      }
+      if (selectedCatalogoItem.includePriceInCopy !== false) {
+        if (selectedCatalogoItem.offerPrice) {
+          productParts.push(`Precio oferta: ${selectedCatalogoItem.offerPrice}`);
+        } else if (selectedCatalogoItem.price) {
+          productParts.push(`Precio: ${selectedCatalogoItem.price}`);
+        }
+      }
+      const productSummary = productParts.join(". ");
+      baseIdea = baseIdea?.trim()
+        ? `${baseIdea.trim()}. ${productSummary}`
+        : productSummary;
+    }
+
     // Si es un carrusel o afiche con slides, consolidar la narrativa de todas las láminas
     if (posterConfig.enabled && posterConfig.slides && posterConfig.slides.length > 0) {
       const slidesSummaries = posterConfig.slides
@@ -699,6 +718,7 @@ export default function RrssCreatePost() {
     }
 
     setImproveLoading(true);
+    setError("");
     try {
       const idToken = await auth.currentUser?.getIdToken();
       const res = await fetch("/api/ai/copywriter", {
@@ -724,14 +744,25 @@ export default function RrssCreatePost() {
            maxWords: postType === 'Historia' ? 30 : 150
         })
       });
-      const data = await res.json();
-      if (data.options) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const rawErr = String(data.error || "");
+        if (rawErr.includes("402") || rawErr.toLowerCase().includes("prepayment credits") || rawErr.toLowerCase().includes("billing")) {
+          setError("Los créditos del motor de redacción (Google AI Studio) están agotados. Recarga saldo en ai.studio/projects para reactivar la generación.");
+        } else {
+          setError(rawErr || "No pudimos generar propuestas de texto con nuestros agentes en este momento.");
+        }
+        return;
+      }
+      if (Array.isArray(data.options) && data.options.length > 0) {
         setAiOptions(data.options);
         setShowOptionsModal(true);
+      } else {
+        setError("Nuestros agentes no devolvieron opciones de texto. Intenta nuevamente.");
       }
     } catch(err) {
       console.error(err);
-      setError("No pudimos generar sugerencias con IA en este momento.");
+      setError("No pudimos generar sugerencias con nuestros agentes en este momento.");
     } finally {
       setImproveLoading(false);
     }
@@ -929,7 +960,14 @@ export default function RrssCreatePost() {
         })
       });
 
-      if (!promptRes.ok) throw new Error("Nuestros agentes no pudieron generar una propuesta visual.");
+      if (!promptRes.ok) {
+        const errPayload = await promptRes.json().catch(() => ({}));
+        const rawErr = String(errPayload.error || "");
+        if (rawErr.includes("402") || rawErr.toLowerCase().includes("prepayment credits") || rawErr.toLowerCase().includes("billing")) {
+          throw new Error("Los créditos del motor de generación (Google AI Studio) están agotados. Recarga saldo en ai.studio/projects para reactivarlo.");
+        }
+        throw new Error(rawErr || "Nuestros agentes no pudieron generar una propuesta visual.");
+      }
 
       const promptData = await promptRes.json();
       const promptPayload = promptData.data || promptData;
