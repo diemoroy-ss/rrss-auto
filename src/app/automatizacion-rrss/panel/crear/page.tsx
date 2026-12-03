@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { auth, db, storage } from "../../../../lib/firebase";
-import { collection, addDoc, getDoc, doc, query, where, getDocs, orderBy, deleteDoc, limit } from "firebase/firestore";
+import { collection, addDoc, getDoc, doc, query, where, getDocs, orderBy, deleteDoc, limit, onSnapshot } from "firebase/firestore";
 import { sanitizeFirestorePayload } from "../../../../lib/firestore-sanitize";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { onAuthStateChanged } from "firebase/auth";
@@ -1928,6 +1928,19 @@ export default function RrssCreatePost() {
       const cleanPayload = sanitizeFirestorePayload(postPayload);
       const newPostRef = await addDoc(collection(db, "social_posts"), cleanPayload);
 
+      const networkDisplayNames: Record<string, string> = {
+        facebook: "Facebook",
+        instagram: "Instagram",
+        linkedin: "LinkedIn",
+        tiktok: "TikTok",
+        googleBusiness: "Google Business Profile",
+        youtube: "YouTube Shorts",
+        x: "X (Twitter)",
+      };
+      const selectedNetworkLabels = (postPayload.networks as string[]).map(
+        (n) => networkDisplayNames[n] || n
+      );
+
       // Si es publicacion inmediata
       if (publishNow) {
           try {
@@ -1941,14 +1954,87 @@ export default function RrssCreatePost() {
                   body: JSON.stringify({ postId: newPostRef.id })
               });
 
-              if (publishRes.ok) {
-                  router.push("/automatizacion-rrss/panel");
-              } else {
-                  const pubData = await publishRes.json();
+              if (!publishRes.ok) {
+                  const pubData = await publishRes.json().catch(() => ({}));
                   throw new Error(pubData.error || "Error publicando inmediatamente.");
               }
+
+              setShowFinalPostModal(false);
+              setStatusModal({
+                isOpen: true,
+                type: "info",
+                title: "Publicando en tus redes...",
+                message: `Estamos enviando tu publicación a ${selectedNetworkLabels.join(", ")}. Espera unos segundos mientras confirmamos el resultado.`,
+                onConfirm: () => setStatusModal((prev) => ({ ...prev, isOpen: false })),
+              });
+
+              // Escuchar el resultado real en Firestore (hasta 30 segundos)
+              let finished = false;
+              let unsubPost: (() => void) | null = null;
+              const fallbackTimer = setTimeout(() => {
+                if (finished) return;
+                finished = true;
+                if (unsubPost) unsubPost();
+                setLoading(false);
+                setStatusModal({
+                  isOpen: true,
+                  type: "info",
+                  title: "Publicación en proceso",
+                  message: `Tu publicación sigue enviándose en segundo plano a ${selectedNetworkLabels.join(", ")}. Puedes revisar el estado final en tu panel.`,
+                  onConfirm: () => {
+                    setStatusModal((prev) => ({ ...prev, isOpen: false }));
+                    router.push("/automatizacion-rrss/panel");
+                  },
+                });
+              }, 30000);
+
+              unsubPost = onSnapshot(
+                doc(db, "social_posts", newPostRef.id),
+                (snap) => {
+                  if (finished || !snap.exists()) return;
+                  const data = snap.data();
+                  if (data.status === "published") {
+                    finished = true;
+                    clearTimeout(fallbackTimer);
+                    if (unsubPost) unsubPost();
+                    setLoading(false);
+                    const publishedLabels = Array.isArray(data.publishedIn) && data.publishedIn.length > 0
+                      ? data.publishedIn.map((n: string) => networkDisplayNames[n] || n).join(", ")
+                      : selectedNetworkLabels.join(", ");
+                    const partialWarn = data.publishError
+                      ? `\n\nAviso adicional: ${data.publishError}`
+                      : "";
+                    setStatusModal({
+                      isOpen: true,
+                      type: "success",
+                      title: "¡Publicación Exitosa!",
+                      message: `Tu publicación fue enviada correctamente a: ${publishedLabels}.${partialWarn}`,
+                      onConfirm: () => {
+                        setStatusModal((prev) => ({ ...prev, isOpen: false }));
+                        router.push("/automatizacion-rrss/panel");
+                      },
+                    });
+                  } else if (data.status === "error") {
+                    finished = true;
+                    clearTimeout(fallbackTimer);
+                    if (unsubPost) unsubPost();
+                    setLoading(false);
+                    setStatusModal({
+                      isOpen: true,
+                      type: "error",
+                      title: "Error de Publicación",
+                      message: data.publishError || "No se pudo completar la publicación en las redes seleccionadas.",
+                      onConfirm: () => setStatusModal((prev) => ({ ...prev, isOpen: false })),
+                    });
+                  }
+                },
+                (snapErr) => {
+                  console.warn("Error escuchando estado de publicación:", snapErr);
+                }
+              );
           } catch (pubErr: any) {
               console.error("Error en publicación inmediata:", pubErr);
+              setShowFinalPostModal(false);
               setStatusModal({
                 isOpen: true,
                 type: "error",
@@ -1976,13 +2062,25 @@ export default function RrssCreatePost() {
               });
               
               if (!scheduleRes.ok) {
-                  const errData = await scheduleRes.json();
+                  const errData = await scheduleRes.json().catch(() => ({}));
                   throw new Error(errData.error || "No se pudo agendar la tarea.");
               }
-              
-              router.push("/automatizacion-rrss/panel");
+
+              setShowFinalPostModal(false);
+              setLoading(false);
+              setStatusModal({
+                isOpen: true,
+                type: "success",
+                title: "¡Publicación Agendada!",
+                message: `Tu post quedó programado para ${selectedNetworkLabels.join(", ")} el ${scheduledDate.toLocaleDateString("es-CL")} a las ${scheduledDate.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}.`,
+                onConfirm: () => {
+                  setStatusModal((prev) => ({ ...prev, isOpen: false }));
+                  router.push("/automatizacion-rrss/panel");
+                },
+              });
           } catch (scheduleErr: any) {
               console.error("Error scheduling GCP task", scheduleErr);
+              setShowFinalPostModal(false);
               setStatusModal({
                 isOpen: true,
                 type: "error",
@@ -2149,60 +2247,130 @@ export default function RrssCreatePost() {
         </div>
       ) : null}
 
-      {/* Selector de Modo / Stepper Asistente en 3 Pasos */}
-      <div className="mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white border border-slate-200/90 rounded-3xl p-3 sm:p-4 shadow-xs">
-        <div className="flex items-center gap-1.5 w-full sm:w-auto flex-1 max-w-xl">
+      {/* Selector de Modo / Stepper Asistente en 3 Pasos + Resumen persistente de canales */}
+      <div className="mb-8 bg-white border border-slate-200/90 rounded-3xl p-3 sm:p-4 shadow-xs space-y-3">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-1.5 w-full sm:w-auto flex-1 max-w-xl">
+            <button
+              type="button"
+              onClick={() => setWizardStep(1)}
+              className={`flex-1 py-2 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                wizardStep === 1
+                  ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${wizardStep === 1 ? "bg-white text-orange-600" : "bg-slate-100 text-slate-700"}`}>1</span>
+              <span>Idea y Canales</span>
+            </button>
+
+            <span className="text-slate-300 font-bold">›</span>
+
+            <button
+              type="button"
+              onClick={() => setWizardStep(2)}
+              className={`flex-1 py-2 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                wizardStep === 2
+                  ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${wizardStep === 2 ? "bg-white text-orange-600" : "bg-slate-100 text-slate-700"}`}>2</span>
+              <span>Diseño y Copy</span>
+            </button>
+
+            <span className="text-slate-300 font-bold">›</span>
+
+            <button
+              type="button"
+              onClick={() => setWizardStep(3)}
+              className={`flex-1 py-2 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                wizardStep === 3
+                  ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${wizardStep === 3 ? "bg-white text-orange-600" : "bg-slate-100 text-slate-700"}`}>3</span>
+              <span>Revisar y Programar</span>
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => setWizardStep(1)}
-            className={`flex-1 py-2 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
-              wizardStep === 1
-                ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm"
-                : "text-slate-600 hover:bg-slate-50"
-            }`}
+            onClick={() => setIsExpertMode(!isExpertMode)}
+            className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors px-3 py-1.5 rounded-xl hover:bg-slate-100 border border-slate-200 cursor-pointer"
           >
-            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${wizardStep === 1 ? "bg-white text-orange-600" : "bg-slate-100 text-slate-700"}`}>1</span>
-            <span>Idea y Canales</span>
-          </button>
-
-          <span className="text-slate-300 font-bold">›</span>
-
-          <button
-            type="button"
-            onClick={() => setWizardStep(2)}
-            className={`flex-1 py-2 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
-              wizardStep === 2
-                ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm"
-                : "text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${wizardStep === 2 ? "bg-white text-orange-600" : "bg-slate-100 text-slate-700"}`}>2</span>
-            <span>Diseño y Copy</span>
-          </button>
-
-          <span className="text-slate-300 font-bold">›</span>
-
-          <button
-            type="button"
-            onClick={() => setWizardStep(3)}
-            className={`flex-1 py-2 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
-              wizardStep === 3
-                ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm"
-                : "text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${wizardStep === 3 ? "bg-white text-orange-600" : "bg-slate-100 text-slate-700"}`}>3</span>
-            <span>Revisar y Programar</span>
+            {isExpertMode ? "⚡ Modo Paso a Paso" : "⚙️ Vista Completa"}
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsExpertMode(!isExpertMode)}
-          className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors px-3 py-1.5 rounded-xl hover:bg-slate-100 border border-slate-200"
-        >
-          {isExpertMode ? "⚡ Modo Paso a Paso" : "⚙️ Vista Completa"}
-        </button>
+        {/* Barra persistente de Redes de Destino y Formato visible en todos los pasos */}
+        <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+              Publicando en:
+            </span>
+            {networks.facebook && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1877F2] text-white text-[11px] font-bold shadow-xs">
+                <FaFacebookF className="text-[10px]" /> Facebook
+              </span>
+            )}
+            {networks.instagram && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-pink-500 to-orange-500 text-white text-[11px] font-bold shadow-xs">
+                <FaInstagram className="text-[11px]" /> Instagram
+              </span>
+            )}
+            {networks.linkedin && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0077b5] text-white text-[11px] font-bold shadow-xs">
+                <FaLinkedinIn className="text-[10px]" /> LinkedIn
+              </span>
+            )}
+            {networks.tiktok && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black text-white text-[11px] font-bold shadow-xs">
+                <FaTiktok className="text-[10px]" /> TikTok
+              </span>
+            )}
+            {networks.googleBusiness && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EA4335] text-white text-[11px] font-bold shadow-xs">
+                <FaGoogle className="text-[10px]" /> Google Business
+              </span>
+            )}
+            {networks.youtube && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FF0000] text-white text-[11px] font-bold shadow-xs">
+                <FaYoutube className="text-[11px]" /> YouTube
+              </span>
+            )}
+            {networks.x && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-white text-[11px] font-bold shadow-xs">
+                <FaTwitter className="text-[10px]" /> X
+              </span>
+            )}
+            {Object.values(networks).filter(Boolean).length === 0 && (
+              <button
+                type="button"
+                onClick={() => setWizardStep(1)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold cursor-pointer hover:bg-amber-100"
+              >
+                ⚠️ Sin red seleccionada (elegir en Paso 1)
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              Formato: {postType}
+            </span>
+            {!isExpertMode && wizardStep !== 1 && (
+              <button
+                type="button"
+                onClick={() => setWizardStep(1)}
+                className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
+              >
+                Cambiar canales
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* 1. SECCIÓN SUPERIOR: SELECTOR DE FLUJO VISUAL (VIÑETAS UNIFICADAS - PASO 2) */}
@@ -3224,15 +3392,17 @@ export default function RrssCreatePost() {
                         />
                       </div>
                     )}
-                    <button 
-                      type="button" 
-                      onClick={openFinalPostModal}
-                      disabled={loading || !isReady} 
-                      title={!isReady ? "Falta agregar el copy de la publicación" : ""}
-                      className="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-black text-sm py-3.5 rounded-2xl transition-all shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 hover:-translate-y-0.5 cursor-pointer"
-                    >
-                      {loading ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : (!isReady ? '⚠️ POSTEAR (Falta Copy)' : '🚀 POSTEAR')}
-                    </button>
+                    {(isExpertMode || wizardStep === 3) && (
+                      <button 
+                        type="button" 
+                        onClick={openFinalPostModal}
+                        disabled={loading || !isReady} 
+                        title={!isReady ? "Falta agregar el copy de la publicación" : ""}
+                        className="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-black text-sm py-3.5 rounded-2xl transition-all shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 hover:-translate-y-0.5 cursor-pointer"
+                      >
+                        {loading ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : (!isReady ? '⚠️ POSTEAR (Falta Copy)' : '🚀 POSTEAR')}
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="p-8 border-2 border-dashed border-indigo-200 rounded-[28px] text-center flex flex-col items-center justify-center min-h-[260px] text-indigo-400 bg-indigo-50/20 transition-all w-full">
@@ -3301,15 +3471,17 @@ export default function RrssCreatePost() {
                         />
                       </div>
                     )}
-                    <button 
-                      type="button" 
-                      onClick={openFinalPostModal}
-                      disabled={loading || !isReady} 
-                      title={!isReady ? "Falta agregar el copy de la publicación" : ""}
-                      className="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-black text-sm py-3.5 rounded-2xl transition-all shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 hover:-translate-y-0.5 cursor-pointer"
-                    >
-                      {loading ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : (!isReady ? '⚠️ POSTEAR (Falta Copy)' : '🚀 POSTEAR')}
-                    </button>
+                    {(isExpertMode || wizardStep === 3) && (
+                      <button 
+                        type="button" 
+                        onClick={openFinalPostModal}
+                        disabled={loading || !isReady} 
+                        title={!isReady ? "Falta agregar el copy de la publicación" : ""}
+                        className="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-black text-sm py-3.5 rounded-2xl transition-all shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 hover:-translate-y-0.5 cursor-pointer"
+                      >
+                        {loading ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : (!isReady ? '⚠️ POSTEAR (Falta Copy)' : '🚀 POSTEAR')}
+                      </button>
+                    )}
                   </div>
                 )
               ) : previewLoading ? (

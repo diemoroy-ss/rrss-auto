@@ -32,7 +32,13 @@ function explainError(msg: string): string {
     if (lower.includes('unaudited_client') || lower.includes('sandbox') || lower.includes('guidelines')) {
         return "Tu App de TikTok está en modo desarrollo (Sandbox). En Sandbox, TikTok exige que tu cuenta esté agregada como tester en tu Developer Portal y en modo privado en el celular.";
     }
-    if (lower.includes('token') || lower.includes('expired') || lower.includes('unauthorized') || lower.includes('code 190') || lower.includes('auth') || lower.includes('scope_not_authorized')) {
+    if (lower.includes('has not been used') || lower.includes('accessnotconfigured') || (lower.includes('api') && lower.includes('disabled'))) {
+        return "Falta habilitar una API de Google Business en Google Cloud Console (por ejemplo My Business API / Local Posts). Detalle: " + msg.slice(0, 220);
+    }
+    if (lower.includes('quota exceeded') || lower.includes('rate limit') || lower.includes('resource_exhausted') || lower.includes('429')) {
+        return "Límite de cuota excedido en la API de la plataforma. Detalle: " + msg.slice(0, 200);
+    }
+    if (lower.includes('token') || lower.includes('expired') || lower.includes('unauthorized') || lower.includes('unauthenticated') || lower.includes('code 190') || lower.includes('scope_not_authorized')) {
         return "La conexión de la red social expiró o el permiso fue revocado. Ve a Configuración y vuelve a conectar tu cuenta.";
     }
     if (lower.includes('video_url is required') || lower.includes('uploading your video file') || lower.includes('media_type') || lower.includes('format') || lower.includes('file_format')) {
@@ -41,10 +47,10 @@ function explainError(msg: string): string {
     if (lower.includes('buffer') || lower.includes('tostring') || lower.includes('undefined')) {
         return "Error al procesar el archivo multimedia antes de enviarlo.";
     }
-    if (lower.includes('timeout') || lower.includes('agotado') || lower.includes('wait') || lower.includes('not ready')) {
+    if (lower.includes('timeout') || lower.includes('timed out') || lower.includes('etimedout') || lower.includes('econnreset') || lower.includes('tiempo agotado') || lower.includes('not ready')) {
         return "El servidor de la red social tardó demasiado en responder.";
     }
-    return "Error reportado por la plataforma: " + msg.slice(0, 120);
+    return "Error reportado por la plataforma: " + msg.slice(0, 240);
 }
 
 export async function POST(req: Request) {
@@ -1458,45 +1464,56 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
             try {
                 // Function to perform the API sequence
                 const executeGooglePost = async (token: string) => {
-                    // 1. Get Accounts
-                    const accRes = await fetch("https://mybusinessaccountmanagement.googleapis.com/v1/accounts", {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    const accData = await accRes.json();
-                    if (accData.error) {
-                        if (accData.error.status === 'UNAUTHENTICATED' || accData.error.code === 401) {
+                    let parentPath = targetProfile?.googleBusinessLocationPath || "";
+
+                    // Solo consultar accounts/locations si no tenemos guardado googleBusinessLocationPath
+                    if (!parentPath) {
+                        // 1. Get Accounts
+                        const accRes = await fetch("https://mybusinessaccountmanagement.googleapis.com/v1/accounts", {
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        const accData = await accRes.json().catch(() => ({}));
+                        if (accRes.status === 401 || accData.error?.status === 'UNAUTHENTICATED' || accData.error?.code === 401) {
                             throw new Error("UNAUTHENTICATED");
                         }
-                        throw new Error(accData.error.message || "Failed to fetch Google Business accounts");
+                        if (!accRes.ok || accData.error) {
+                            throw new Error(accData.error?.message || `Error al consultar cuentas de Google Business (HTTP ${accRes.status})`);
+                        }
+
+                        const accounts = accData.accounts || [];
+                        if (accounts.length === 0) throw new Error("No se encontraron cuentas de Google Business Profile asociadas.");
+
+                        const accountName = accounts[0].name;
+
+                        // 2. Get Locations
+                        const locRes = await fetch(`https://mybusinessbusinessinformation.googleapis.com/v1/${accountName}/locations?readMask=name,title`, {
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        const locData = await locRes.json().catch(() => ({}));
+                        if (locRes.status === 401 || locData.error?.status === 'UNAUTHENTICATED' || locData.error?.code === 401) {
+                            throw new Error("UNAUTHENTICATED");
+                        }
+                        if (!locRes.ok || locData.error) {
+                            throw new Error(locData.error?.message || `Error al consultar locales de Google Business (HTTP ${locRes.status})`);
+                        }
+
+                        const locations = locData.locations || [];
+                        if (locations.length === 0) throw new Error("No se encontraron fichas/locales verificados en esta cuenta de Google Business.");
+
+                        const locationName = locations[0].name;
+                        parentPath = `${accountName}/${locationName}`;
                     }
-                    
-                    const accounts = accData.accounts || [];
-                    if (accounts.length === 0) throw new Error("No Google Business accounts found");
-                    
-                    const accountName = accounts[0].name;
-                    
-                    // 2. Get Locations
-                    const locRes = await fetch(`https://mybusinessbusinessinformation.googleapis.com/v1/${accountName}/locations?readMask=name,title`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    const locData = await locRes.json();
-                    if (locData.error) throw new Error(locData.error.message || "Failed to fetch Google Business locations");
-                    
-                    const locations = locData.locations || [];
-                    if (locations.length === 0) throw new Error("No verified locations found in this account");
-                    
-                    const locationName = locations[0].name;
-                    const parentPath = targetProfile?.googleBusinessLocationPath || `${accountName}/${locationName}`;
 
                     // 3. Post to mybusiness.googleapis.com v4
                     const rawWebsite = (targetProfile?.website || targetProfile?.websiteUrl || '').trim();
                     const normalizedWebsite = rawWebsite
                         ? (rawWebsite.startsWith('http://') || rawWebsite.startsWith('https://') ? rawWebsite : `https://${rawWebsite}`)
                         : '';
+                    const gbSummary = (caption || "").trim().slice(0, 1500);
                     const postPayload: any = {
                        languageCode: "es",
                        topicType: "STANDARD",
-                       summary: caption,
+                       summary: gbSummary,
                        ...(normalizedWebsite ? { callToAction: { actionType: "LEARN_MORE", url: normalizedWebsite } } : {})
                     };
 
@@ -1517,9 +1534,16 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                         },
                         body: JSON.stringify(postPayload)
                     });
-                    const postData = await postRes.json();
-                    
-                    if (postData.error) throw new Error(postData.error.message || "Failed to publish on Google Business");
+                    const postData = await postRes.json().catch(() => ({}));
+
+                    if (postRes.status === 401 || postData.error?.status === 'UNAUTHENTICATED' || postData.error?.code === 401) {
+                        throw new Error("UNAUTHENTICATED");
+                    }
+                    if (!postRes.ok || postData.error) {
+                        const errDetail = postData.error?.message || `HTTP ${postRes.status}`;
+                        const errStatus = postData.error?.status ? ` [${postData.error.status}]` : "";
+                        throw new Error(`${errDetail}${errStatus}`);
+                    }
 
                     return postData;
                 };
@@ -1539,7 +1563,6 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                 } catch (e: any) {
                     if (e.message === "UNAUTHENTICATED" && creds.plainGbRefreshToken) {
                         console.log("[Google Business] Access token expired, attempting to refresh...");
-                        // Refresh Token
                         const tokenUrl = 'https://oauth2.googleapis.com/token';
                         const res = await fetch(tokenUrl, {
                             method: 'POST',
@@ -1552,32 +1575,30 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                             })
                         });
                         const refreshData = await res.json();
-                        if (refreshData.error) {
-                            throw new Error("El token de Google ha expirado y no se pudo renovar. Por favor reconecta Google Business en Configuración.");
+                        if (refreshData.error || !refreshData.access_token) {
+                            throw new Error("El token de Google Business expiró y no se pudo renovar. Por favor reconecta Google Business en Configuración.");
                         }
                         const newAccessToken = refreshData.access_token;
-                        
-                        // Update in DB (fire-and-forget for speed)
+
+                        // Persist refreshed token on the matching profile (including 'default') and root fallback
                         const encNewToken = encrypt(newAccessToken);
-                        
                         const userRef = adminDb.collection('users').doc(creds.uid);
-                        if (creds.profileId && creds.profileId !== 'default') {
-                            const userDoc = await userRef.get();
-                            const profiles = userDoc.data()?.profiles || [];
-                            const pIdx = profiles.findIndex((p: any) => p.id === creds.profileId);
-                            if (pIdx !== -1) {
-                                profiles[pIdx].googleBusinessToken_enc = encNewToken.encryptedData;
-                                profiles[pIdx].iv_gb = encNewToken.iv;
-                                profiles[pIdx].tag_gb = encNewToken.authTag;
-                                userRef.update({ profiles }).catch(console.error);
-                            }
-                        } else {
-                            userRef.update({
-                                googleBusinessToken_enc: encNewToken.encryptedData,
-                                iv_gb: encNewToken.iv,
-                                tag_gb: encNewToken.authTag
-                            }).catch(console.error);
+                        const userDoc = await userRef.get();
+                        const profiles = userDoc.data()?.profiles || [];
+                        const targetProfileId = creds.profileId || 'default';
+                        const pIdx = profiles.findIndex((p: any) => p.id === targetProfileId);
+                        const updatePayload: Record<string, any> = {
+                            googleBusinessToken_enc: encNewToken.encryptedData,
+                            iv_gb: encNewToken.iv,
+                            tag_gb: encNewToken.authTag,
+                        };
+                        if (pIdx !== -1) {
+                            profiles[pIdx].googleBusinessToken_enc = encNewToken.encryptedData;
+                            profiles[pIdx].iv_gb = encNewToken.iv;
+                            profiles[pIdx].tag_gb = encNewToken.authTag;
+                            updatePayload.profiles = profiles;
                         }
+                        userRef.update(updatePayload).catch(console.error);
 
                         // Retry the post
                         const postData = await executeGooglePost(newAccessToken);

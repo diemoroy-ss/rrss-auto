@@ -195,7 +195,7 @@ export default function PostConfigForm({
   const maxChars = constraints.safeCharLimit;
   const isOverLimit = creationMode === 'ai' ? postText.length > maxChars : manualCaption.length > maxChars;
 
-  const { activeProfile } = useProfile();
+  const { activeProfile, updateActiveProfile } = useProfile();
   const [availableTemplates, setAvailableTemplates] = useState<PromptTemplate[]>(HARDCODED_STYLES);
   const [preferredStyleIds, setPreferredStyleIds] = useState<string[]>(DEFAULT_PREFERRED_STYLE_IDS);
   const [showPreferredModal, setShowPreferredModal] = useState(false);
@@ -241,32 +241,29 @@ export default function PostConfigForm({
     };
   }, []);
 
-  // Cargar IDs de estilos favoritos del usuario / perfil
+  // Cargar IDs de estilos favoritos del usuario / perfil (desde perfil activo y localStorage)
   useEffect(() => {
     if (renderSection !== 'content') return;
-    const uid = auth.currentUser?.uid;
     const profileId = activeProfile?.id || "default";
 
-    // 1. LocalStorage
+    if (Array.isArray(activeProfile?.selectedPromptStyleIds)) {
+      setPreferredStyleIds(activeProfile.selectedPromptStyleIds);
+      try {
+        localStorage.setItem(
+          `preferred_style_ids_${profileId}`,
+          JSON.stringify(activeProfile.selectedPromptStyleIds)
+        );
+      } catch (_) {}
+      return;
+    }
+
     try {
       const cached = localStorage.getItem(`preferred_style_ids_${profileId}`);
       if (cached) {
         setPreferredStyleIds(JSON.parse(cached));
       }
     } catch (_) {}
-
-    // 2. Firestore
-    if (uid) {
-      getDoc(doc(db, "users", uid, "preferences", `styles_${profileId}`)).then((snap) => {
-        if (snap.exists() && Array.isArray(snap.data().styleIds)) {
-          setPreferredStyleIds(snap.data().styleIds);
-          try {
-            localStorage.setItem(`preferred_style_ids_${profileId}`, JSON.stringify(snap.data().styleIds));
-          } catch (_) {}
-        }
-      }).catch(err => console.warn("Error loading preferred styles:", err));
-    }
-  }, [renderSection, activeProfile?.id]);
+  }, [renderSection, activeProfile?.id, activeProfile?.selectedPromptStyleIds]);
 
   const handleTogglePreferredStyle = (styleId: string) => {
     const nextIds = preferredStyleIds.includes(styleId)
@@ -286,21 +283,17 @@ export default function PostConfigForm({
 
   const savePreferredStyles = async (newIds: string[]) => {
     setPreferredStyleIds(newIds);
-    const uid = auth.currentUser?.uid;
     const profileId = activeProfile?.id || "default";
     try {
       localStorage.setItem(`preferred_style_ids_${profileId}`, JSON.stringify(newIds));
     } catch (_) {}
 
-    if (uid) {
+    if (auth.currentUser && activeProfile) {
       setSavingPreferences(true);
       try {
-        await setDoc(doc(db, "users", uid, "preferences", `styles_${profileId}`), {
-          styleIds: newIds,
-          updatedAt: new Date(),
-        }, { merge: true });
+        await updateActiveProfile({ selectedPromptStyleIds: newIds });
       } catch (err) {
-        console.error("Error saving preferred styles:", err);
+        console.warn("No se pudieron sincronizar los estilos preferidos:", err);
       } finally {
         setSavingPreferences(false);
       }
