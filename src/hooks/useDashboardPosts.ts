@@ -6,12 +6,26 @@ import {
   orderBy,
   onSnapshot,
   limit,
-  doc,
-  updateDoc,
 } from "firebase/firestore";
-import { subDays, isSameDay, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths } from "date-fns";
+import {
+  isSameDay,
+  startOfMonth,
+  endOfMonth,
+  eachDayOfInterval,
+  getDay,
+  addMonths,
+  subMonths,
+} from "date-fns";
 import { db } from "../lib/firebase";
 import { SocialPost } from "../types/dashboard";
+import {
+  PostStatusFilter,
+  PostStatusCounts,
+  computeStatusCounts,
+  filterAndSortDashboardPosts,
+  getNextScheduledPostId,
+  getPostRelevantDate,
+} from "../lib/dashboard-posts";
 
 const POSTS_PER_PAGE = 12;
 
@@ -24,15 +38,21 @@ export interface UseDashboardPostsReturn {
   // Data
   posts: SocialPost[];
   blogPosts: SocialPost[];
+  combinedPosts: SocialPost[];
   loading: boolean;
 
   // Derived / computed
+  statusCounts: PostStatusCounts;
+  statusAndNetworkPosts: SocialPost[];
   filteredPosts: SocialPost[];
   paginatedPosts: SocialPost[];
   totalPages: number;
+  nextUpPostId: string | null;
   getDotsForDate: (date: Date) => UseNetworkDots[];
 
   // Filters
+  statusFilter: PostStatusFilter;
+  setStatusFilter: Dispatch<SetStateAction<PostStatusFilter>>;
   activeTab: "upcoming" | "published";
   setActiveTab: Dispatch<SetStateAction<"upcoming" | "published">>;
   historyRange: "30days" | "all";
@@ -65,9 +85,9 @@ export interface UseDashboardPostsReturn {
  *
  * Gestiona el estado de posts del dashboard:
  * - Suscripción en tiempo real a `social_posts` y `blog_posts` de Firestore
- * - Filtros de red social, fecha y pestaña upcoming/published
- * - Paginación
- * - Navegación del calendario
+ * - Filtros por estado (en cola, borradores, con error, publicados), red social y fecha
+ * - Contadores consistentes por estado y por día
+ * - Paginación y navegación del calendario
  * - Cache local para actualizaciones optimistas
  */
 export function useDashboardPosts(
@@ -82,11 +102,29 @@ export function useDashboardPosts(
   const [selectedPost, setSelectedPost] = useState<SocialPost | null>(null);
 
   // Filters
-  const [activeTab, setActiveTab] = useState<"upcoming" | "published">(initialTab);
+  const [statusFilter, setStatusFilter] = useState<PostStatusFilter>(
+    initialTab === "published" ? "published" : "scheduled"
+  );
   const [historyRange, setHistoryRange] = useState<"30days" | "all">("30days");
   const [networkFilter, setNetworkFilter] = useState<string>("all");
   const [selectedDateFilter, setSelectedDateFilter] = useState<Date | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+
+  // Compatibilidad con callers que aún usan activeTab
+  const activeTab: "upcoming" | "published" =
+    statusFilter === "published" ? "published" : "upcoming";
+
+  const setActiveTab: Dispatch<SetStateAction<"upcoming" | "published">> = useCallback(
+    (value) => {
+      setStatusFilter((prev) => {
+        const currentTab: "upcoming" | "published" =
+          prev === "published" ? "published" : "upcoming";
+        const nextTab = typeof value === "function" ? value(currentTab) : value;
+        return nextTab === "published" ? "published" : "scheduled";
+      });
+    },
+    []
+  );
 
   // Calendar
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -94,7 +132,7 @@ export function useDashboardPosts(
   // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [activeTab, historyRange, selectedDateFilter, networkFilter]);
+  }, [statusFilter, historyRange, selectedDateFilter, networkFilter]);
 
   // --- Firestore subscriptions ---
   useEffect(() => {
@@ -154,6 +192,8 @@ export function useDashboardPosts(
             text: data.metaDescription || "Visita nuestro blog para leer más.",
             type: "Blog",
             scheduledFor: data.scheduledFor || data.createdAt,
+            publishedAt: data.publishedAt || null,
+            createdAt: data.createdAt || null,
             networks: ["blog"],
             status: data.status,
             imageUrl: data.imageUrl || null,
@@ -172,6 +212,41 @@ export function useDashboardPosts(
     };
   }, [userId, profileId, enabled]);
 
+  // --- Combined posts ---
+  const combinedPosts = useMemo<SocialPost[]>(() => {
+    return [...posts, ...blogPosts];
+  }, [posts, blogPosts]);
+
+  // --- Contadores por estado ---
+  const statusCounts = useMemo<PostStatusCounts>(() => {
+    return computeStatusCounts(combinedPosts, historyRange);
+  }, [combinedPosts, historyRange]);
+
+  // --- Próximo post real en cola (solo confirmed/publishing) ---
+  const nextUpPostId = useMemo<string | null>(() => {
+    return getNextScheduledPostId(combinedPosts);
+  }, [combinedPosts]);
+
+  // --- Posts filtrados por estado y red (sin filtro de fecha) para chips de días y puntos del calendario ---
+  const statusAndNetworkPosts = useMemo<SocialPost[]>(() => {
+    return filterAndSortDashboardPosts(combinedPosts, {
+      statusFilter,
+      networkFilter,
+      selectedDateFilter: null,
+      historyRange,
+    });
+  }, [combinedPosts, statusFilter, networkFilter, historyRange]);
+
+  // --- Posts finales filtrados (estado + red + fecha) ---
+  const filteredPosts = useMemo<SocialPost[]>(() => {
+    return filterAndSortDashboardPosts(combinedPosts, {
+      statusFilter,
+      networkFilter,
+      selectedDateFilter,
+      historyRange,
+    });
+  }, [combinedPosts, statusFilter, networkFilter, selectedDateFilter, historyRange]);
+
   // --- Calendar helpers ---
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(monthStart);
@@ -183,10 +258,10 @@ export function useDashboardPosts(
 
   const getDotsForDate = useCallback(
     (date: Date): UseNetworkDots[] => {
-      return posts
+      return statusAndNetworkPosts
         .filter((p) => {
-          const postDate = p.scheduledFor?.toDate ? p.scheduledFor.toDate() : new Date();
-          return isSameDay(postDate, date);
+          const postDate = getPostRelevantDate(p);
+          return postDate !== null && isSameDay(postDate, date);
         })
         .map((p) => {
           const t = p.type?.toLowerCase() ?? "";
@@ -196,68 +271,8 @@ export function useDashboardPosts(
           return { color: "bg-blue-500", title: "Post/Imagen" };
         });
     },
-    [posts]
+    [statusAndNetworkPosts]
   );
-
-  // --- Sorting + filtering ---
-  const combinedPosts = useMemo<SocialPost[]>(() => {
-    const all = [...posts, ...blogPosts];
-    all.sort((a, b) => {
-      const getMillis = (item: any) => {
-        const val = item.publishedAt || item.scheduledFor || item.createdAt;
-        if (!val) return 0;
-        if (val.toMillis) return val.toMillis();
-        if (val.toDate) return val.toDate().getTime();
-        if (val.seconds) return val.seconds * 1000;
-        if (val._seconds) return val._seconds * 1000;
-        const d = new Date(val);
-        return isNaN(d.getTime()) ? 0 : d.getTime();
-      };
-      return activeTab === "published"
-        ? getMillis(b) - getMillis(a)
-        : getMillis(a) - getMillis(b);
-    });
-    return all;
-  }, [posts, blogPosts, activeTab]);
-
-  const filteredPosts = useMemo<SocialPost[]>(() => {
-    const thirtyDaysAgo = subDays(new Date(), 30);
-
-    return combinedPosts.filter((p) => {
-      if (activeTab === "upcoming" && p.status === "published") return false;
-      if (activeTab === "published" && p.status !== "published") return false;
-
-      // Por defecto en publicados se muestran los últimos 30 días, salvo que el usuario active 'all' o un filtro de fecha específico
-      if (activeTab === "published" && historyRange === "30days" && !selectedDateFilter) {
-        const val = p.publishedAt || p.scheduledFor || p.createdAt;
-        let postDate: Date | null = null;
-        if (val?.toDate) postDate = val.toDate();
-        else if (val?.seconds) postDate = new Date(val.seconds * 1000);
-        else if (val) postDate = new Date(val);
-
-        if (postDate && !isNaN(postDate.getTime()) && postDate < thirtyDaysAgo) {
-          return false;
-        }
-      }
-
-      if (selectedDateFilter) {
-        const postDate = p.scheduledFor?.toDate ? p.scheduledFor.toDate() : null;
-        if (!postDate) return false;
-        return isSameDay(postDate, selectedDateFilter);
-      }
-
-      if (networkFilter !== "all") {
-        const nets = Array.isArray(p.networks)
-          ? p.networks
-          : Object.entries(p.networks || {})
-              .filter(([, v]) => v)
-              .map(([k]) => k);
-        if (!nets.includes(networkFilter)) return false;
-      }
-
-      return true;
-    });
-  }, [combinedPosts, activeTab, historyRange, selectedDateFilter, networkFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPosts.length / POSTS_PER_PAGE));
   const paginatedPosts = filteredPosts.slice(
@@ -299,11 +314,17 @@ export function useDashboardPosts(
   return {
     posts,
     blogPosts,
+    combinedPosts,
     loading,
+    statusCounts,
+    statusAndNetworkPosts,
     filteredPosts,
     paginatedPosts,
     totalPages,
+    nextUpPostId,
     getDotsForDate,
+    statusFilter,
+    setStatusFilter,
     activeTab,
     setActiveTab,
     historyRange,

@@ -18,6 +18,7 @@ interface PostCardProps {
   onGenerateMedia: (postId: string, e: React.MouseEvent) => void;
   onResetGenerating: (postId: string, e: React.MouseEvent) => void;
   activeTab: "upcoming" | "published";
+  isNextUp?: boolean;
 }
 
 /** Configuración visual por status */
@@ -48,15 +49,24 @@ export default function PostCard({
   onGenerateMedia,
   onResetGenerating,
   activeTab,
+  isNextUp = false,
 }: PostCardProps) {
-  const dateObj = post.scheduledFor?.toDate ? post.scheduledFor.toDate() : new Date();
+  const dateObj =
+    post.status === "published" && post.publishedAt?.toDate
+      ? post.publishedAt.toDate()
+      : post.scheduledFor?.toDate
+      ? post.scheduledFor.toDate()
+      : new Date();
   const formattedTime = format(dateObj, "HH:mm");
 
   const isBlog = Array.isArray(post.networks) && post.networks.includes("blog");
   const isPending =
     post.status === "pending" || post.status === "draft" || post.status === "strategy_draft";
 
-  const effectiveStatus = isBlog && post.status !== "published" ? "confirmed" : post.status;
+  const effectiveStatus =
+    isBlog && post.status !== "published" && post.status !== "error" && post.status !== "draft" && post.status !== "pending"
+      ? "confirmed"
+      : post.status;
   const statusCfg = STATUS_STYLES[effectiveStatus] ?? {
     color: "text-slate-600 bg-slate-50 border-slate-200",
     text: effectiveStatus,
@@ -87,7 +97,11 @@ export default function PostCard({
         isBlog ? (window.location.href = "/automatizacion-rrss/panel/blog") : onClick(post)
       }
       className={`premium-card !p-0 overflow-hidden flex flex-col group hover:-translate-y-1 transition-all cursor-pointer shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 relative ${
-        isSelected ? "ring-2 ring-indigo-500 ring-offset-4" : ""
+        isSelected
+          ? "ring-2 ring-indigo-500 ring-offset-4"
+          : isNextUp
+          ? "ring-2 ring-orange-400/80"
+          : ""
       }`}
     >
       {/* Checkbox overlay */}
@@ -106,11 +120,18 @@ export default function PostCard({
 
       {/* Status header */}
       <div className={`px-5 py-4 border-b flex flex-col gap-3 ${statusBg} ${statusBorder}`}>
-        <div className="flex items-center gap-2 pl-8">
-          <span className={`w-2 h-2 rounded-full animate-pulse ${statusText.replace("text-", "bg-")}`} />
-          <span className={`text-[10px] uppercase tracking-[0.2em] font-black ${statusText}`}>
-            {statusCfg.text}
-          </span>
+        <div className="flex items-center justify-between gap-2 pl-8">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className={`w-2 h-2 rounded-full shrink-0 animate-pulse ${statusText.replace("text-", "bg-")}`} />
+            <span className={`text-[10px] uppercase tracking-[0.2em] font-black truncate ${statusText}`}>
+              {statusCfg.text}
+            </span>
+          </div>
+          {isNextUp && (
+            <span className="shrink-0 bg-orange-500 text-white text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs">
+              Siguiente a salir
+            </span>
+          )}
         </div>
 
         <div className="flex items-center justify-between w-full">
@@ -271,6 +292,16 @@ export default function PostCard({
           </div>
         )}
 
+        {/* Detalle rápido de error si falló la publicación */}
+        {(post.status === "error" || post.status === "quota_exceeded") && post.publishError && (
+          <div className="mb-4 px-3 py-2.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-800 text-[11px] font-semibold leading-snug line-clamp-2">
+            <span className="font-black uppercase text-[9px] tracking-wider text-rose-600 block mb-0.5">
+              Motivo del error
+            </span>
+            {post.publishError}
+          </div>
+        )}
+
         {/* Footer actions */}
         <div className="mt-auto pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1">
@@ -282,7 +313,7 @@ export default function PostCard({
                 Pasar a Borrador
               </button>
             )}
-            {activeTab === "upcoming" && (
+            {activeTab === "upcoming" && post.status !== "published" && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();

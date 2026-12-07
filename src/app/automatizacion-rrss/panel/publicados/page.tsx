@@ -256,6 +256,8 @@ export default function PublicadosPage() {
         currentPage={dashboard.currentPage}
         selectedPostIds={selectedPostIds}
         activeTab="published"
+        statusFilter="published"
+        networkFilter={dashboard.networkFilter}
         selectedDateFilter={dashboard.selectedDateFilter}
         userPlan={quota.userPlan}
         onSelectPost={actions.toggleSelectPost}
@@ -270,6 +272,10 @@ export default function PublicadosPage() {
         onGenerateMedia={actions.handleGenerateMedia}
         onResetGenerating={actions.handleResetGeneratingState}
         onClearDateFilter={() => dashboard.setSelectedDateFilter(null)}
+        onClearAllFilters={() => {
+          dashboard.setSelectedDateFilter(null);
+          dashboard.setNetworkFilter("all");
+        }}
         onPageChange={dashboard.setCurrentPage}
       />
 

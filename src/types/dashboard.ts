@@ -15,7 +15,7 @@ export interface SocialPost {
   format?: string;
   scheduledFor: any; // Firestore Timestamp
   networks: string[]; // ['facebook', 'instagram', ...]
-  status: 'pending' | 'confirmed' | 'published' | 'error' | 'publishing' | 'draft' | 'strategy_draft';
+  status: 'pending' | 'confirmed' | 'published' | 'error' | 'publishing' | 'draft' | 'strategy_draft' | 'quota_exceeded' | 'strategy';
   imageUrl?: string;
   imageUrls?: string[];
   baseImageUrl?: string;

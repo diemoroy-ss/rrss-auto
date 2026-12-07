@@ -19,8 +19,6 @@ import QrHomeWidget from "../../../components/panel/QrHomeWidget";
 import FidelizaHomeWidget from "../../../components/panel/FidelizaHomeWidget";
 import OnboardingChecklist from "../../../components/panel/OnboardingChecklist";
 import UpcomingTimeline from "../../../components/panel/UpcomingTimeline";
-import PublishedStatsHero from "../../../components/panel/PublishedStatsHero";
-import PostFilters from "../../../components/panel/PostFilters";
 import PostGrid from "../../../components/panel/PostGrid";
 import BulkActionBar from "../../../components/panel/BulkActionBar";
 
@@ -228,34 +226,19 @@ export default function RrssDashboard() {
             }}
           />
 
-          {/* Selector de Días/Semanas y Cards Destacadas Inmediatas (Estilo Flow / Santisoft) */}
-          {dashboard.activeTab === "upcoming" && (
-            <UpcomingTimeline
-              posts={dashboard.posts}
-              selectedDateFilter={dashboard.selectedDateFilter}
-              onSelectDateFilter={dashboard.setSelectedDateFilter}
-              onGenerateMedia={actions.handleGenerateMedia}
-              onClickPost={dashboard.setSelectedPost}
-            />
-          )}
-
-          {/* Historial, Estadísticas de Efectividad y Selector Días/Semanas para Posts Publicados */}
-          {dashboard.activeTab === "published" && (
-            <PublishedStatsHero
-              posts={dashboard.posts}
-              selectedDateFilter={dashboard.selectedDateFilter}
-              onSelectDateFilter={dashboard.setSelectedDateFilter}
-              networkFilter={dashboard.networkFilter}
-              onSelectNetworkFilter={dashboard.setNetworkFilter}
-            />
-          )}
-
-          {/* Filtros + calendario */}
-          <PostFilters
+          {/* Programación unificada: 7 días + Calendario mensual + Alerta errores + Filtros de estado y RRSS */}
+          <UpcomingTimeline
+            statusAndNetworkPosts={dashboard.statusAndNetworkPosts}
+            statusFilter={dashboard.statusFilter}
+            onSelectStatusFilter={(status) => {
+              dashboard.setStatusFilter(status);
+              setSelectedPostIds([]);
+            }}
+            statusCounts={dashboard.statusCounts}
             networkFilter={dashboard.networkFilter}
-            setNetworkFilter={dashboard.setNetworkFilter}
+            onSelectNetworkFilter={dashboard.setNetworkFilter}
             selectedDateFilter={dashboard.selectedDateFilter}
-            setSelectedDateFilter={dashboard.setSelectedDateFilter}
+            onSelectDateFilter={dashboard.setSelectedDateFilter}
             isCalendarOpen={isCalendarOpen}
             setIsCalendarOpen={setIsCalendarOpen}
             currentMonth={dashboard.currentMonth}
@@ -266,7 +249,7 @@ export default function RrssDashboard() {
             getDotsForDate={dashboard.getDotsForDate}
           />
 
-          {/* Grid de posts */}
+          {/* Grid único de posts */}
           <div id="post-grid-container">
             <PostGrid
               filteredPosts={dashboard.filteredPosts}
@@ -275,7 +258,11 @@ export default function RrssDashboard() {
               currentPage={dashboard.currentPage}
               selectedPostIds={selectedPostIds}
               activeTab={dashboard.activeTab}
+              statusFilter={dashboard.statusFilter}
+              networkFilter={dashboard.networkFilter}
               selectedDateFilter={dashboard.selectedDateFilter}
+              nextUpPostId={dashboard.nextUpPostId}
+              errorCount={dashboard.statusCounts.error}
               userPlan={quota.userPlan}
               onSelectPost={actions.toggleSelectPost}
               onToggleSelectAll={actions.toggleSelectAll}
@@ -289,6 +276,15 @@ export default function RrssDashboard() {
               onGenerateMedia={actions.handleGenerateMedia}
               onResetGenerating={actions.handleResetGeneratingState}
               onClearDateFilter={() => dashboard.setSelectedDateFilter(null)}
+              onClearAllFilters={() => {
+                dashboard.setSelectedDateFilter(null);
+                dashboard.setNetworkFilter("all");
+              }}
+              onSwitchToError={() => {
+                dashboard.setStatusFilter("error");
+                dashboard.setSelectedDateFilter(null);
+                setSelectedPostIds([]);
+              }}
               onPageChange={dashboard.setCurrentPage}
             />
           </div>
