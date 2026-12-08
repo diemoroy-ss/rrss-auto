@@ -51,15 +51,13 @@ export default function ProductEcosystemFooter({
             >
               {tagline}
             </p>
-            <div
-              className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
-                isDark
-                  ? "border-[#F4ECE2]/15 bg-[#1E1814] text-[#F4ECE2]"
-                  : "border-[#DFDAD0] bg-white text-[#181715]"
+            <p
+              className={`text-xs font-medium ${
+                isDark ? "text-[#8F8173]" : "text-[#7A746C]"
               }`}
             >
-              <span>Una sola cuenta y catálogo central compartido</span>
-            </div>
+              Una sola cuenta y catálogo central compartido entre módulos.
+            </p>
           </div>
 
           {/* Col 2: Ecosistema */}
@@ -180,7 +178,7 @@ export default function ProductEcosystemFooter({
           }`}
         >
           <p>
-            © {new Date().getFullYear()} Lezcom SpA — SocialPilot by Santisoft. Todos los
+            © {new Date().getFullYear()} Lezcom SpA · SocialPilot by Santisoft. Todos los
             derechos reservados.
           </p>
           <p className="font-mono text-[11px]">

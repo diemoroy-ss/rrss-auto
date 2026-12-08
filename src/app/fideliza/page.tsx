@@ -39,7 +39,6 @@ const CLUB_PRESETS: Record<
     label: string;
     businessName: string;
     programName: string;
-    stampIcon: string;
     stampWord: string;
     targetGoal: number;
     initialStamps: number;
@@ -51,61 +50,58 @@ const CLUB_PRESETS: Record<
   cafeteria: {
     label: "Cafetería",
     businessName: "Tostaduría Central",
-    programName: "Club Amantes del Café",
-    stampIcon: "☕",
+    programName: "Club del Café",
     stampWord: "OK",
     targetGoal: 6,
     initialStamps: 4,
-    rewardTitle: "Cappuccino Doble + Croissant de Mantequilla de Regalo",
-    rewardValue: "Valor premio: $6.490",
+    rewardTitle: "Cappuccino doble y croissant de mantequilla gratis",
+    rewardValue: "Valor $6.490",
     ruleText: "1 sello por cada compra sobre $3.500",
   },
   barberia: {
     label: "Barbería",
     businessName: "Estudio Nomo Barber",
-    programName: "Club Clientes Frecuentes",
-    stampIcon: "✂️",
+    programName: "Club Frecuente",
     stampWord: "LISTO",
     targetGoal: 5,
     initialStamps: 3,
-    rewardTitle: "Corte Clásico + Perfilado de Barba con 50% de Descuento",
-    rewardValue: "Ahorro cliente: $9.000",
-    ruleText: "1 sello por cada sesión agendada",
+    rewardTitle: "Corte clásico + perfilado de barba con 50% menos",
+    rewardValue: "Ahorras $9.000",
+    ruleText: "1 sello en cada sesión agendada",
   },
   restaurante: {
     label: "Restaurante",
     businessName: "Koi Nikkei y Ramen",
-    programName: "Pasaporte Koi VIP",
-    stampIcon: "🍜",
+    programName: "Pasaporte Koi",
     stampWord: "VIP",
     targetGoal: 5,
     initialStamps: 4,
-    rewardTitle: "Entrada de Gyozas o Postre de la Casa de Cortesía",
-    rewardValue: "Vinculado a Carta QR",
-    ruleText: "1 sello por cada visita en salón o retiro",
+    rewardTitle: "Gyozas de entrada o postre de la casa gratis",
+    rewardValue: "Desde Carta QR",
+    ruleText: "1 sello por visita en salón o retiro",
   },
 };
 
 const FAQS_FIDELIZA = [
   {
-    q: "¿Mis clientes tienen que descargar alguna aplicación en App Store o Google Play?",
-    a: "No. Esa es la razón principal por la que Fideliza funciona en la fila de la caja: el cliente solo entrega su número de teléfono (o escanea el QR del mostrador) y ve su tarjeta de sellos directo en el navegador de su teléfono en 3 segundos.",
+    q: "¿Mis clientes tienen que bajar una app de App Store o Google Play?",
+    a: "No. Nadie baja una app de 80 MB en medio de la fila. Tu cliente solo te dicta su número en caja (o escanea el QR del mesón) y su tarjeta de sellos se abre directo en el navegador del celular en segundos.",
   },
   {
-    q: "¿Cómo evito que alguien se sume sellos por su cuenta o invente un premio?",
-    a: "Ningún cliente puede autoasignarse puntos. Cada sello o canje se registra únicamente desde la Terminal de Caja (/fideliza/caja) protegida con el PIN privado de tu local, dejando registro exacto de fecha, hora y movimiento.",
+    q: "¿Cómo evito que alguien se sume sellos solo o invente un premio?",
+    a: "Ningún cliente puede agregarse puntos por su cuenta. Cada sello y cada canje se registra únicamente desde la Terminal de Caja (/fideliza/caja) con el PIN privado de tu local, dejando fecha y hora de cada movimiento.",
   },
   {
-    q: "¿Puedo contratar SocialPilot Fideliza sin contratar Marketing ni Carta QR?",
-    a: "Sí. Puedes contratar Fideliza de forma totalmente independiente para tu negocio. Y si más adelante decides activar Carta QR o Marketing, tus productos y promociones ya registrados servirán para tus premios sin volver a escribirlos.",
+    q: "¿Puedo contratar solo Fideliza sin Marketing ni Carta QR?",
+    a: "Sí. Funciona de manera completamente independiente. Si después decides sumar Carta QR o Marketing, los productos y premios que ya cargaste quedan disponibles sin volver a escribirlos.",
   },
   {
-    q: "¿Cómo cobra su premio el cliente cuando completa la meta?",
-    a: "Al alcanzar la meta (por ejemplo, 6 de 6 sellos), el sistema desbloquea la recompensa en la tarjeta del cliente y emite un código único de canje. Tu cajero ingresa ese código o el número de teléfono en la Terminal de Caja, valida con su PIN y el contador se reinicia para un nuevo ciclo de visitas.",
+    q: "¿Cómo cobra su premio el cliente cuando llega a la meta?",
+    a: "Al completar los sellos, su tarjeta muestra un código único de canje. Quien atiende en caja ingresa ese código o el teléfono del cliente, confirma con el PIN del local y el contador parte de cero para la siguiente ronda.",
   },
   {
-    q: "¿Qué pasa si el cliente cambia de teléfono o borra el historial del navegador?",
-    a: "No pierde sus puntos. Sus sellos e historial quedan respaldados en la nube asociados a su número de teléfono, no en un cartón físico que se desgasta ni en una cookie temporal.",
+    q: "¿Qué pasa si el cliente cambia de teléfono o borra el historial?",
+    a: "Sus sellos siguen intactos. Todo queda respaldado en la nube asociado a su número de teléfono, no en un cartón arrugado ni en la memoria temporal del navegador.",
   },
 ];
 
@@ -158,7 +154,7 @@ function FidelizaLandingAndWalletContent() {
   const fetchCards = async (targetPhone: string) => {
     const cleanDigits = targetPhone.replace(/\D/g, "");
     if (!cleanDigits || cleanDigits.length < 8) {
-      setError("Por favor ingresa al menos 8 dígitos de tu número de teléfono.");
+      setError("Ingresa al menos 8 dígitos de tu número de teléfono.");
       return;
     }
 
@@ -194,10 +190,10 @@ function FidelizaLandingAndWalletContent() {
 
   return (
     <div
-      className="theme-hum min-h-screen bg-[#F6F3EA] text-[#151E28] selection:bg-[#F2DC4E] selection:text-[#151E28] overflow-x-clip"
+      className="theme-hum min-h-screen bg-[var(--paper)] text-[var(--ink)] selection:bg-[var(--accent)] selection:text-[var(--ink)] overflow-x-clip"
       style={{ fontFamily: "var(--font-outfit), sans-serif" }}
     >
-      {/* 1. Unified Barra Switcher (Hum Card-Stock Variant) */}
+      {/* 1. Barra del ecosistema */}
       <ProductEcosystemBar
         vertical="fideliza"
         productBadge="Fideliza"
@@ -213,86 +209,70 @@ function FidelizaLandingAndWalletContent() {
           onClick: () => setShowWalletModal(true),
         }}
         navItems={[
-          { label: "Tarjeta de Sellos", href: "#simulador" },
+          { label: "Tarjeta", href: "#simulador" },
           { label: "Billetera", href: "#billetera-clientes" },
-          { label: "Control en Caja", href: "#control-caja" },
+          { label: "En caja", href: "#control-caja" },
           { label: "Planes", href: "#planes" },
           { label: "Preguntas", href: "#faq" },
         ]}
       />
 
       <main>
-        {/* 2. HERO: Tactile Card-Stock + Perforated Physical Punch-Card Pass */}
+        {/* 2. HERO: Tarjeta física perforada directamente sobre cartulina (sin doble caja) */}
         <section id="simulador" className="border-b-2 border-[#151E28]/12 pt-12 pb-20 lg:pt-16 lg:pb-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-              {/* Left (6 cols): Warm Neighborhood Proposition */}
+              {/* Columna izquierda */}
               <div className="lg:col-span-6 space-y-6">
-                <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#151E28] leading-[1.08]">
-                  Convierte una visita casual en tu{" "}
-                  <mark className="bg-[#F2DC4E] text-[#151E28] px-2 py-0.5 rounded-md inline-block">
-                    cliente de todas las semanas.
-                  </mark>
+                <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[var(--ink)] leading-[1.07]">
+                  Haz que quien entra una vez{" "}
+                  <span className="bg-[var(--accent)] px-1.5 py-0.5 rounded decoration-clone box-decoration-clone">
+                    vuelva todas las semanas.
+                  </span>
                 </h1>
 
-                <p className="max-w-xl text-base sm:text-lg leading-relaxed text-[#55606E]">
-                  Reemplaza el cartón que siempre se pierde por una tarjeta de sellos que se abre en 5 segundos con el teléfono de tu cliente. Cero aplicaciones que descargar y control antifraude con PIN en caja.
+                <p className="max-w-xl text-base sm:text-lg leading-relaxed text-[var(--muted)]">
+                  El cartón de sellos se pierde en el bolsillo y nadie baja una app en la fila. Con Fideliza tu cliente dicta su teléfono, suma su sello en 5 segundos y cobra su premio con PIN en caja.
                 </p>
 
-                {/* Tactile 3D Press Buttons */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
                   <Link
                     href="/registro?module=fideliza&plan=fideliza"
-                    className="hum-press inline-flex items-center justify-center rounded-xl bg-[#F2DC4E] hover:bg-[#F7E56C] px-6 py-3.5 text-sm font-bold text-[#151E28]"
+                    className="hum-press inline-flex items-center justify-center rounded-xl bg-[var(--accent)] hover:bg-[#F7E56C] px-6 py-3.5 text-sm font-bold text-[var(--ink)]"
                   >
-                    <span>Activar Fideliza — $19.990/mes</span>
+                    Activar Fideliza ($19.990/mes)
                   </Link>
                   <button
                     type="button"
                     onClick={() => setShowWalletModal(true)}
-                    className="hum-press inline-flex items-center justify-center rounded-xl bg-white hover:bg-[#ECE7D8] px-5 py-3.5 text-sm font-bold text-[#151E28] cursor-pointer"
+                    className="hum-press inline-flex items-center justify-center rounded-xl bg-white hover:bg-[var(--well)] px-5 py-3.5 text-sm font-bold text-[var(--ink)] cursor-pointer"
                   >
-                    <span>Consultar mis sellos</span>
+                    Consultar mis sellos
                   </button>
                 </div>
-                <p className="text-xs font-medium text-[#55606E]">
-                  Sin contratos. Configuras tu club en 5 minutos con carga inicial de premios asistida.
+
+                <p className="text-xs font-medium text-[var(--muted)]">
+                  Sin contratos. Dejas tus reglas y premios listos en 5 minutos.
                 </p>
 
-                {/* Crisp Editorial Proof Line */}
-                <div className="border-t-2 border-[#151E28]/15 pt-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-[#55606E]">
+                <div className="border-t-2 border-[#151E28]/12 pt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--muted)]">
                   <span>
-                    <strong className="text-[#151E28]">0 Apps</strong> (solo navegador)
+                    <strong className="text-[var(--ink)]">Sin apps</strong> (abre en el navegador)
                   </span>
-                  <span aria-hidden="true" className="text-[#1EA866]">/</span>
                   <span>
-                    <strong className="text-[#151E28]">5 seg</strong> en caja
+                    <strong className="text-[var(--ink)]">5 segundos</strong> en caja
                   </span>
-                  <span aria-hidden="true" className="text-[#1EA866]">/</span>
                   <span>
-                    <strong className="text-[#151E28]">PIN antifraude</strong> en cada canje
+                    <strong className="text-[var(--ink)]">PIN privado</strong> en cada sello
                   </span>
                 </div>
               </div>
 
-              {/* Right (6 cols): Signature Physical Perforated Punch-Card Simulator */}
-              <div className="lg:col-span-6">
-                <div className="rounded-2xl border-2 border-[#151E28] bg-white p-5 sm:p-6 shadow-[0_6px_0_#151E28]">
-                  {/* Top Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-[#151E28]/10">
-                    <span className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#151E28]">
-                      Simulador de Tarjeta Física Digital
-                    </span>
-                    <Link
-                      href="/fideliza/caja"
-                      className="font-mono text-xs font-bold text-[#245AE5] hover:underline"
-                    >
-                      Terminal de Caja
-                    </Link>
-                  </div>
-
-                  {/* Business Preset Switcher */}
-                  <div className="mt-3 grid grid-cols-3 gap-2">
+              {/* Columna derecha: Ticket perforado protagonista, sin caja blanca envolvente */}
+              <div className="lg:col-span-6 space-y-4">
+                {/* Selector de rubro + acceso caja */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="inline-flex items-center gap-1.5">
                     {(Object.keys(CLUB_PRESETS) as ClubPresetKey[]).map((k) => {
                       const active = selectedClub === k;
                       return (
@@ -300,10 +280,10 @@ function FidelizaLandingAndWalletContent() {
                           key={k}
                           type="button"
                           onClick={() => handleSelectClub(k)}
-                          className={`rounded-lg border-2 px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                          className={`rounded-lg border-2 px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                             active
-                              ? "border-[#151E28] bg-[#151E28] text-[#F2DC4E]"
-                              : "border-[#151E28]/20 bg-[#F6F3EA] text-[#151E28] hover:border-[#151E28]"
+                              ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--accent)]"
+                              : "border-[#151E28]/20 bg-white text-[var(--ink)] hover:border-[var(--ink)]"
                           }`}
                         >
                           {CLUB_PRESETS[k].label}
@@ -311,148 +291,151 @@ function FidelizaLandingAndWalletContent() {
                       );
                     })}
                   </div>
+                  <Link
+                    href="/fideliza/caja"
+                    className="text-xs font-bold text-[#245AE5] hover:underline"
+                  >
+                    Ir a Terminal de Caja →
+                  </Link>
+                </div>
 
-                  {/* SIGNATURE TICKET PASS WITH SIDE NOTCHES + DASHED PERFORATION */}
-                  <div className="relative mt-5 rounded-2xl bg-[#151E28] text-[#F6F3EA] border-2 border-[#151E28] overflow-visible">
-                    {/* Upper Stamp Grid Area */}
-                    <div className="p-5 pb-6">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1EA866]">
-                            {activeClub.programName}
-                          </div>
-                          <div className="text-xl font-extrabold text-white mt-0.5">
-                            {activeClub.businessName}
-                          </div>
-                          <div className="text-xs text-stone-300 mt-0.5">
-                            {activeClub.ruleText}
-                          </div>
+                {/* Tarjeta perforada protagonista */}
+                <div className="relative rounded-2xl bg-[var(--ink)] text-[var(--paper)] border-2 border-[var(--ink)] shadow-[0_8px_0_#151E28] overflow-visible">
+                  <div className="p-6 pb-7">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="text-xs font-bold text-[#1EA866]">
+                          {activeClub.programName}
                         </div>
-                        <div className="rounded-xl bg-[#F6F3EA] text-[#151E28] border-2 border-[#F2DC4E] px-3 py-1.5 text-right font-mono shrink-0">
-                          <span className="text-base font-black">{simStamps}</span>
-                          <span className="text-xs font-bold text-[#55606E]">
-                            {" "}
-                            / {activeClub.targetGoal}
-                          </span>
+                        <div className="text-2xl font-extrabold text-white mt-0.5 tracking-tight">
+                          {activeClub.businessName}
+                        </div>
+                        <div className="text-xs text-stone-300 mt-1">
+                          {activeClub.ruleText}
                         </div>
                       </div>
-
-                      {/* Circular Perforated Stamp Wells */}
-                      <div className="mt-5 grid grid-cols-6 gap-2 sm:gap-2.5">
-                        {Array.from({ length: activeClub.targetGoal }).map((_, idx) => {
-                          const earned = idx < simStamps;
-                          return (
-                            <div
-                              key={idx}
-                              className={`aspect-square rounded-full flex flex-col items-center justify-center text-xs font-black transition-transform duration-150 ${
-                                earned
-                                  ? "bg-[#1EA866] text-white border-2 border-[#F2DC4E] shadow-xs"
-                                  : "bg-white/8 text-white/40 border-2 border-dashed border-white/25"
-                              }`}
-                            >
-                              {earned ? (
-                                <span
-                                  className="font-mono text-[10px] font-black tracking-tight -rotate-12 border border-white/60 rounded px-1"
-                                  title="Sello timbrado"
-                                >
-                                  {activeClub.stampWord}
-                                </span>
-                              ) : (
-                                <span className="font-mono text-xs">{idx + 1}</span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Dashed Tear-off Perforation Line with Semicircular Ticket Notches */}
-                    <div className="relative flex items-center">
-                      <span
-                        aria-hidden="true"
-                        className="absolute -left-3 h-5 w-5 rounded-full bg-white border-r-2 border-[#151E28]"
-                      />
-                      <div className="w-full border-t-2 border-dashed border-white/25 mx-4" />
-                      <span
-                        aria-hidden="true"
-                        className="absolute -right-3 h-5 w-5 rounded-full bg-white border-l-2 border-[#151E28]"
-                      />
-                    </div>
-
-                    {/* Tear-off Reward Coupon Stub */}
-                    <div
-                      className={`p-4 px-5 rounded-b-xl transition-colors ${
-                        isGoalReached ? "bg-[#F2DC4E] text-[#151E28]" : "bg-[#1B2633] text-[#F6F3EA]"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <div
-                            className={`font-mono text-[10px] font-extrabold uppercase tracking-wider ${
-                              isGoalReached ? "text-[#151E28]" : "text-[#F2DC4E]"
-                            }`}
-                          >
-                            {isGoalReached
-                              ? "Meta completada — Código listo: VIP-8492"
-                              : `Faltan ${activeClub.targetGoal - simStamps} visitas para desbloquear`}
-                          </div>
-                          <div className="text-xs sm:text-sm font-bold mt-0.5">
-                            {activeClub.rewardTitle}
-                          </div>
-                        </div>
-                        <span
-                          className={`rounded-md px-2.5 py-1 font-mono text-[10px] font-bold shrink-0 ${
-                            isGoalReached
-                              ? "bg-[#151E28] text-[#F2DC4E]"
-                              : "bg-white/10 text-stone-200"
-                          }`}
-                        >
-                          {activeClub.rewardValue}
+                      <div className="rounded-xl bg-[var(--paper)] text-[var(--ink)] border-2 border-[var(--accent)] px-3 py-1.5 text-right font-mono shrink-0">
+                        <span className="text-lg font-black">{simStamps}</span>
+                        <span className="text-xs font-bold text-[var(--muted)]">
+                          /{activeClub.targetGoal}
                         </span>
                       </div>
                     </div>
+
+                    {/* Espacios circulares de sellos */}
+                    <div className="mt-6 grid grid-cols-6 gap-2.5">
+                      {Array.from({ length: activeClub.targetGoal }).map((_, idx) => {
+                        const earned = idx < simStamps;
+                        return (
+                          <div
+                            key={idx}
+                            className={`aspect-square rounded-full flex items-center justify-center text-xs font-black transition-transform duration-150 ${
+                              earned
+                                ? "bg-[#1EA866] text-white border-2 border-[var(--accent)]"
+                                : "bg-white/8 text-white/40 border-2 border-dashed border-white/25"
+                            }`}
+                          >
+                            {earned ? (
+                              <span
+                                className="font-mono text-[10px] font-black tracking-tight -rotate-12 border border-white/60 rounded px-1"
+                                title="Sello timbrado"
+                              >
+                                {activeClub.stampWord}
+                              </span>
+                            ) : (
+                              <span className="font-mono text-xs">{idx + 1}</span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  {/* Cashier Terminal Action Controls (Tactile 3D Press) */}
-                  <div className="mt-4 rounded-xl border-2 border-[#151E28]/15 bg-[#F6F3EA] p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                    <div>
-                      <div className="font-mono text-[10px] font-bold uppercase text-[#55606E]">
-                        Acción en caja
-                      </div>
-                      <div className="text-xs font-bold text-[#151E28]">
-                        {redeemedInSim
-                          ? "✓ Premio validado con PIN — Nuevo ciclo listo"
-                          : isGoalReached
-                          ? "Valida el código VIP-8492 con el PIN de tu cajero"
-                          : "Prueba marcar una visita como si el cliente pagara hoy"}
-                      </div>
-                    </div>
+                  {/* Línea perforada con muescas laterales que calzan con el papel del fondo */}
+                  <div className="relative flex items-center">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-3 h-5 w-5 rounded-full bg-[var(--paper)] border-r-2 border-[var(--ink)]"
+                    />
+                    <div className="w-full border-t-2 border-dashed border-white/25 mx-4" />
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-3 h-5 w-5 rounded-full bg-[var(--paper)] border-l-2 border-[var(--ink)]"
+                    />
+                  </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      {!isGoalReached ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRedeemedInSim(false);
-                            setSimStamps((prev) => Math.min(activeClub.targetGoal, prev + 1));
-                          }}
-                          className="hum-press rounded-xl bg-[#1EA866] hover:bg-[#199258] px-4 py-2 font-mono text-xs font-bold text-white cursor-pointer"
+                  {/* Cupón desprendible de recompensa */}
+                  <div
+                    className={`p-5 rounded-b-xl transition-colors ${
+                      isGoalReached
+                        ? "bg-[var(--accent)] text-[var(--ink)]"
+                        : "bg-[#1B2633] text-[var(--paper)]"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div
+                          className={`font-mono text-[11px] font-bold ${
+                            isGoalReached ? "text-[var(--ink)]" : "text-[var(--accent)]"
+                          }`}
                         >
-                          + Sumar 1 Sello en Caja
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRedeemedInSim(true);
-                            setSimStamps(0);
-                          }}
-                          className="hum-press rounded-xl bg-[#F2DC4E] hover:bg-[#F7E56C] px-4 py-2 font-mono text-xs font-bold text-[#151E28] cursor-pointer"
-                        >
-                          Validar Canje con PIN
-                        </button>
-                      )}
+                          {isGoalReached
+                            ? "Meta lista · Código de canje: VIP-8492"
+                            : `Faltan ${activeClub.targetGoal - simStamps} ${
+                                activeClub.targetGoal - simStamps === 1 ? "visita" : "visitas"
+                              } para el premio`}
+                        </div>
+                        <div className="text-sm font-bold mt-0.5">
+                          {activeClub.rewardTitle}
+                        </div>
+                      </div>
+                      <span
+                        className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-bold shrink-0 ${
+                          isGoalReached
+                            ? "bg-[var(--ink)] text-[var(--accent)]"
+                            : "bg-white/10 text-stone-200"
+                        }`}
+                      >
+                        {activeClub.rewardValue}
+                      </span>
                     </div>
+                  </div>
+                </div>
+
+                {/* Control directo de prueba debajo del ticket */}
+                <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                  <p className="text-xs font-medium text-[var(--muted)]">
+                    {redeemedInSim
+                      ? "Premio entregado con PIN. La tarjeta partió un ciclo nuevo."
+                      : isGoalReached
+                      ? "Ahora valida el código VIP-8492 como lo haría tu cajero."
+                      : "Pruébalo: marca una visita como si el cliente pagara hoy."}
+                  </p>
+
+                  <div className="shrink-0">
+                    {!isGoalReached ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRedeemedInSim(false);
+                          setSimStamps((prev) => Math.min(activeClub.targetGoal, prev + 1));
+                        }}
+                        className="hum-press w-full sm:w-auto rounded-xl bg-[#1EA866] hover:bg-[#199258] px-4 py-2.5 text-xs font-bold text-white cursor-pointer"
+                      >
+                        + Sumar 1 sello en caja
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRedeemedInSim(true);
+                          setSimStamps(0);
+                        }}
+                        className="hum-press w-full sm:w-auto rounded-xl bg-[var(--accent)] hover:bg-[#F7E56C] px-4 py-2.5 text-xs font-bold text-[var(--ink)] cursor-pointer"
+                      >
+                        Validar canje con PIN
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -460,43 +443,40 @@ function FidelizaLandingAndWalletContent() {
           </div>
         </section>
 
-        {/* 3. UTILITY BAND: End-Customer Phone Lookup (100% Preserved Logic) */}
-        <section id="billetera-clientes" className="border-b-2 border-[#151E28] bg-[#151E28] py-12 text-[#F6F3EA]">
+        {/* 3. BILLETERA PARA CLIENTES FINALES (Sobre papel kraft claro para no competir con la tarjeta oscura) */}
+        <section id="billetera-clientes" className="border-b-2 border-[#151E28]/12 bg-[var(--well)] py-12">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
               <div className="lg:col-span-6 space-y-1.5">
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-                  ¿Compraste en un local adherido? Revisa tus sellos aquí.
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--ink)] tracking-tight">
+                  ¿Compraste en un local con Fideliza? Revisa tus sellos aquí.
                 </h2>
-                <p className="text-xs sm:text-sm text-stone-300">
-                  Ingresa tu número de teléfono para ver tus visitas y códigos de premio activos en cualquier comercio de la red.
+                <p className="text-sm text-[var(--muted)]">
+                  Escribe tu número y revisa al tiro cuántas visitas llevas o si ya tienes un premio listo para cobrar.
                 </p>
               </div>
 
               <div className="lg:col-span-6">
-                <form
-                  onSubmit={handleWalletSubmit}
-                  className="flex flex-col sm:flex-row gap-2.5 rounded-2xl bg-white/8 p-2.5 border border-white/15"
-                >
+                <form onSubmit={handleWalletSubmit} className="flex flex-col sm:flex-row gap-2.5">
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="Ej: +56 9 8765 4321"
-                    className="flex-1 rounded-xl bg-white px-4 py-3 font-mono text-sm font-bold text-[#151E28] placeholder:text-stone-400 focus:outline-none"
+                    className="flex-1 rounded-xl border-2 border-[var(--ink)] bg-white px-4 py-3 font-mono text-sm font-bold text-[var(--ink)] placeholder:text-stone-400 focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={loading}
-                    className="hum-press rounded-xl bg-[#F2DC4E] hover:bg-[#F7E56C] px-5 py-3 font-mono text-xs font-extrabold uppercase tracking-wider text-[#151E28] shrink-0 cursor-pointer"
+                    className="hum-press rounded-xl bg-[var(--accent)] hover:bg-[#F7E56C] px-5 py-3 text-xs font-extrabold text-[var(--ink)] shrink-0 cursor-pointer"
                   >
-                    {loading ? "Buscando..." : "Ver mis Tarjetas"}
+                    {loading ? "Buscando..." : "Ver mis tarjetas"}
                   </button>
                 </form>
-                <div className="mt-2.5 flex items-center justify-between text-xs text-stone-400 px-1">
-                  <span>Sin contraseñas — acceso directo con tu número</span>
-                  <Link href="/fideliza/caja" className="font-bold text-[#F2DC4E] hover:underline">
-                    Terminal Cajero
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
+                  <span>Sin contraseñas, directo con tu teléfono.</span>
+                  <Link href="/fideliza/caja" className="font-bold text-[var(--ink)] hover:underline">
+                    Acceso cajeros (/fideliza/caja)
                   </Link>
                 </div>
               </div>
@@ -504,54 +484,51 @@ function FidelizaLandingAndWalletContent() {
           </div>
         </section>
 
-        {/* 4. COUNTER CONTROL & FRAUD PREVENTION */}
+        {/* 4. CÓMO OPERA EN EL MOSTRADOR */}
         <section id="control-caja" className="border-b-2 border-[#151E28]/12 bg-white py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#151E28]">
-                Cero cartones perdidos. Cero aplicaciones que nadie baja. Cero timbres falsos.
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">
+                Pensado para la fila de la caja, no para llenar formularios.
               </h2>
-              <p className="mt-3 text-base text-[#55606E] leading-relaxed">
-                Los programas clásicos fracasan porque los cartones se olvidan en casa o porque nadie quiere descargar una app de 80 MB en medio de la fila.
+              <p className="mt-3 text-base text-[var(--muted)] leading-relaxed">
+                Un programa de lealtad solo sirve si tu equipo lo puede usar en hora punta sin frenar la atención y sin depender de cartones que terminan en la lavadora.
               </p>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
+            <div className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-3">
               {[
                 {
-                  stage: "En la fila",
+                  num: "01",
                   accent: "#1EA866",
-                  title: "Registro en 5 segundos en el mostrador",
-                  desc: "Tu cliente dicta su teléfono en caja o escanea el QR del mostrador. Sin claves ni formularios eternos.",
+                  title: "Registro en 5 segundos",
+                  desc: "Tu cliente dicta su teléfono mientras paga o escanea el QR del mostrador. Sin cuentas, sin claves y sin bajar nada.",
                 },
                 {
-                  stage: "Seguridad en caja",
+                  num: "02",
                   accent: "#E65540",
-                  title: "Validación protegida con PIN",
-                  desc: "Cada sello sumado y cada premio entregado exige el PIN privado de tu comercio en la Terminal de Caja.",
+                  title: "Cada sello pide tu PIN",
+                  desc: "Solo quien tiene el PIN de caja puede sumar visitas o validar premios en /fideliza/caja. Cero timbres inventados.",
                 },
                 {
-                  stage: "Retención activa",
+                  num: "03",
                   accent: "#245AE5",
-                  title: "Historial de clientes frecuentes",
-                  desc: "Identifica quiénes vuelven todas las semanas, cuántos sellos acumulan y qué premios se han canjeado.",
+                  title: "Ves quién vuelve de verdad",
+                  desc: "Tu panel guarda el historial real de visitas y canjes para saber qué clientes sostienen tu caja cada mes.",
                 },
-              ].map((card) => (
-                <div
-                  key={card.stage}
-                  className="border-t-2 border-[#151E28] pt-6"
-                >
+              ].map((item) => (
+                <div key={item.num} className="border-t-2 border-[var(--ink)] pt-5">
                   <span
-                    className="font-mono text-xs font-extrabold uppercase tracking-wider"
-                    style={{ color: card.accent }}
+                    className="font-mono text-sm font-black"
+                    style={{ color: item.accent }}
                   >
-                    {card.stage}
+                    {item.num}
                   </span>
-                  <h3 className="mt-2 text-lg font-extrabold text-[#151E28]">
-                    {card.title}
+                  <h3 className="mt-2 text-lg font-extrabold text-[var(--ink)]">
+                    {item.title}
                   </h3>
-                  <p className="mt-2 text-xs sm:text-sm text-[#55606E] leading-relaxed">
-                    {card.desc}
+                  <p className="mt-2 text-sm text-[var(--muted)] leading-relaxed">
+                    {item.desc}
                   </p>
                 </div>
               ))}
@@ -559,23 +536,23 @@ function FidelizaLandingAndWalletContent() {
           </div>
         </section>
 
-        {/* 5. NEIGHBORHOOD RETAIL USE CASES */}
-        <section id="casos" className="border-b-2 border-[#151E28]/12 bg-[#ECE7D8] py-20 lg:py-24">
+        {/* 5. REGLAS FLEXIBLES POR RUBRO */}
+        <section id="casos" className="border-b-2 border-[#151E28]/12 bg-[var(--paper)] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
+            <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
               <div className="lg:col-span-5 space-y-4">
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#151E28]">
-                  Tú decides cuántas visitas piden y qué recompensa motiva más.
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">
+                  Tú pones la meta y el premio que mejor mueve tu caja.
                 </h2>
-                <p className="text-sm sm:text-base text-[#55606E] leading-relaxed">
-                  Configura el sello, la meta de visitas y las reglas desde tu panel cuando quieras. Si usas el Catálogo Central de SocialPilot, vinculas los productos de tu catálogo como recompensa directa.
+                <p className="text-sm sm:text-base text-[var(--muted)] leading-relaxed">
+                  Cambias la cantidad de sellos o la recompensa cuando quieras desde tu panel. Si además usas el Catálogo Central de SocialPilot, eliges el premio directo de tus productos sin reescribir nada.
                 </p>
                 <div className="pt-2">
                   <Link
                     href="/registro?module=fideliza&plan=fideliza"
-                    className="hum-press inline-flex items-center rounded-xl bg-[#151E28] px-5 py-3 text-xs font-bold text-[#F2DC4E]"
+                    className="hum-press inline-flex items-center rounded-xl bg-[var(--ink)] px-5 py-3 text-xs font-bold text-[var(--accent)]"
                   >
-                    <span>Configurar las reglas de mi club</span>
+                    Configurar mi club
                   </Link>
                 </div>
               </div>
@@ -583,48 +560,43 @@ function FidelizaLandingAndWalletContent() {
               <div className="lg:col-span-7 grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2">
                 {[
                   {
-                    rule: "6 CAFÉS = 7° DE CORTESÍA",
+                    rule: "6 cafés → 7° gratis",
                     accent: "#1EA866",
-                    biz: "Cafeterías y Panaderías",
-                    text: "Fideliza a quienes trabajan o viven cerca de tu local para que vuelvan de lunes a viernes por su café.",
+                    biz: "Cafeterías y panaderías",
+                    text: "Asegura que quienes trabajan o viven cerca pasen por tu mesón de lunes a viernes.",
                   },
                   {
-                    rule: "5 PEDIDOS = POSTRE GRATIS",
+                    rule: "5 pedidos → postre de cortesía",
                     accent: "#E65540",
-                    biz: "Restaurantes y Pizzerías",
-                    text: "Motiva a que te pidan directo a ti en lugar de irse a aplicaciones de reparto con 30% de comisión.",
+                    biz: "Restaurantes y pizzerías",
+                    text: "Premia a quien te pide directo por WhatsApp o salón en vez de apps con 30% de comisión.",
                   },
                   {
-                    rule: "5 VISITAS = 50% DESCUENTO",
+                    rule: "5 sesiones → 50% menos",
                     accent: "#245AE5",
-                    biz: "Barberías y Estética",
-                    text: "Asegura que el cliente agende su corte o tratamiento contigo todos los meses.",
+                    biz: "Barberías y estética",
+                    text: "Mantén la agenda llena haciendo que el cliente vuelva todos los meses contigo.",
                   },
                   {
-                    rule: "6 COMPRAS = BONO VIP",
+                    rule: "6 compras → bono en tienda",
                     accent: "#151E28",
-                    biz: "Tiendas y Pet Shops",
-                    text: "Premia la recompra periódica de alimento, accesorios o productos de uso frecuente.",
+                    biz: "Tiendas de barrio y pet shops",
+                    text: "Recompensa la recompra mensual de alimento, insumos o productos de uso frecuente.",
                   },
                 ].map((c) => (
-                  <div
-                    key={c.biz}
-                    className="border-t-2 border-[#151E28] pt-5 flex flex-col justify-between"
-                  >
-                    <div>
-                      <span
-                        className="font-mono text-xs font-black tracking-wider uppercase"
-                        style={{ color: c.accent }}
-                      >
-                        {c.rule}
-                      </span>
-                      <h3 className="mt-2 text-base font-extrabold text-[#151E28]">
-                        {c.biz}
-                      </h3>
-                      <p className="mt-1.5 text-xs text-[#55606E] leading-relaxed">
-                        {c.text}
-                      </p>
-                    </div>
+                  <div key={c.biz} className="border-t-2 border-[var(--ink)] pt-4">
+                    <span
+                      className="font-mono text-xs font-black"
+                      style={{ color: c.accent }}
+                    >
+                      {c.rule}
+                    </span>
+                    <h3 className="mt-1.5 text-base font-extrabold text-[var(--ink)]">
+                      {c.biz}
+                    </h3>
+                    <p className="mt-1.5 text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
+                      {c.text}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -632,89 +604,68 @@ function FidelizaLandingAndWalletContent() {
           </div>
         </section>
 
-        {/* 6. PLANES CLAROS */}
+        {/* 6. PLANES DIRECTOS (Sin banda artificial de FOMO) */}
         <section id="planes" className="border-b-2 border-[#151E28]/12 bg-white py-20 lg:py-24">
           <div className="mx-auto max-w-5xl px-4 sm:px-6">
-            <div className="text-center max-w-2xl mx-auto">
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#151E28]">
-                Activa tu sistema de fidelización hoy.
+            <div className="max-w-2xl">
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink)]">
+                Un precio simple para partir hoy.
               </h2>
-              <p className="mt-2 text-sm text-[#55606E]">
-                Con dos clientes frecuentes que vuelvan una vez más al mes, el plan se paga solo.
+              <p className="mt-2 text-sm sm:text-base text-[var(--muted)]">
+                Con dos clientes frecuentes que vuelvan una vez más al mes, el plan se paga solo. Sin contratos ni cobros por tarjeta emitida.
               </p>
             </div>
 
-            {/* Editorial Retention Strip */}
-            <div className="mt-10 grid grid-cols-1 md:grid-cols-12 gap-8 border-y-2 border-[#151E28]/15 py-6 items-center">
-              <div className="md:col-span-7 space-y-1.5">
-                <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#E65540]">
-                  Lo que ocurre cuando no registras a tus clientes
-                </span>
-                <h3 className="text-lg font-extrabold text-[#151E28] leading-snug">
-                  Cada boleta sin sello digital es un cliente que no sabes cómo hacer volver el próximo martes.
-                </h3>
-                <p className="text-xs text-[#55606E] leading-relaxed">
-                  Si hoy atiendes 30 personas al día sin capturarlas en tu club, esta semana se van <strong>210 clientes</strong> a los que tendrás que volver a pagar publicidad para atraer de nuevo.
-                </p>
-              </div>
-              <div className="md:col-span-5 md:border-l-2 md:border-[#151E28]/15 md:pl-8 space-y-2">
-                <div className="flex items-baseline justify-between border-b border-[#151E28]/10 pb-2">
-                  <span className="font-mono text-[10px] font-bold uppercase text-[#55606E]">Clientes sin retorno</span>
-                  <span className="font-mono text-sm font-extrabold text-[#E65540]">210 / semana</span>
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <span className="font-mono text-[10px] font-bold uppercase text-[#55606E]">Solo Fideliza</span>
-                  <span className="font-mono text-sm font-extrabold text-[#1EA866]">$19.990 / mes</span>
-                </div>
-                <p className="text-[11px] text-[#55606E] leading-snug pt-1">
-                  O activa <strong>Marketing Crecimiento</strong> con tarifa de lanzamiento congelada y llévate Fideliza + Carta QR incluidos sin costo extra.
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 items-stretch">
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 items-stretch">
               {/* Plan Solo Fideliza */}
-              <div className="rounded-2xl border-2 border-[#151E28] bg-[#F6F3EA] p-7 flex flex-col justify-between shadow-[0_6px_0_#151E28] relative">
+              <div className="rounded-2xl border-2 border-[var(--ink)] bg-[var(--paper)] p-7 flex flex-col justify-between shadow-[0_6px_0_#151E28]">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold uppercase text-[#1EA866]">
-                      SocialPilot Fideliza + Catálogo Central
+                    <span className="text-xs font-bold text-[#1EA866]">
+                      Módulo independiente
                     </span>
-                    <span className="rounded border border-[#151E28] bg-[#F2DC4E] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#151E28]">
-                      Módulo Independiente
+                    <span className="rounded border border-[var(--ink)] bg-[var(--accent)] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[var(--ink)]">
+                      Solo Fideliza
                     </span>
                   </div>
-                  <h3 className="mt-2 text-2xl font-extrabold text-[#151E28]">
-                    Plan SocialPilot Fideliza
+                  <h3 className="mt-2 text-2xl font-extrabold text-[var(--ink)]">
+                    SocialPilot Fideliza
                   </h3>
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="font-mono text-4xl font-extrabold text-[#151E28]">$19.990</span>
-                    <span className="text-xs text-[#55606E] font-medium">CLP / mes (IVA incl.)</span>
+                  <div className="mt-4 flex items-baseline gap-1.5">
+                    <span className="font-mono text-4xl font-extrabold text-[var(--ink)]">$19.990</span>
+                    <span className="text-xs text-[var(--muted)] font-medium">CLP / mes (IVA incl.)</span>
                   </div>
-                  <p className="mt-3 text-xs text-[#55606E] leading-relaxed">
-                    Contrata Fideliza de forma independiente sin Marketing ni Carta QR. Tarjetas ilimitadas, Terminal de Caja con PIN y control de canjes.
+                  <p className="mt-3 text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
+                    Todo lo necesario para operar tu club de sellos sin contratar Marketing ni Carta QR.
                   </p>
-                  <ul className="mt-6 space-y-2.5 text-xs text-[#151E28] font-medium">
-                    <li>✓ <strong>Clientes y tarjetas de fidelización ilimitadas</strong></li>
-                    <li>✓ Metas, sellos y premios vinculados a tu catálogo</li>
-                    <li>✓ Terminal de Caja (/fideliza/caja) con PIN antifraude</li>
-                    <li>✓ Billetera digital sin descargar apps</li>
-                    <li>✓ Código QR de mostrador listo para imprimir</li>
+                  <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-[var(--ink)] font-medium">
+                    {[
+                      "Clientes y tarjetas digitales ilimitadas",
+                      "Metas, sellos y premios conectados a tu catálogo",
+                      "Terminal de Caja (/fideliza/caja) protegida con PIN",
+                      "Billetera web sin descargar aplicaciones",
+                      "Código QR de mostrador listo para imprimir",
+                    ].map((feat) => (
+                      <li key={feat} className="flex items-start gap-2.5">
+                        <span className="font-mono font-bold text-[#1EA866] shrink-0">✓</span>
+                        <span>{feat}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
                 <Link
                   href="/registro?module=fideliza&plan=fideliza"
-                  className="hum-press mt-8 block w-full rounded-xl bg-[#F2DC4E] hover:bg-[#F7E56C] py-3.5 text-center text-xs font-extrabold text-[#151E28]"
+                  className="hum-press mt-8 block w-full rounded-xl bg-[var(--accent)] hover:bg-[#F7E56C] py-3.5 text-center text-xs font-extrabold text-[var(--ink)]"
                 >
                   Contratar solo Fideliza ($19.990/mes)
                 </Link>
               </div>
 
               {/* Plan Ecosistema Completo */}
-              <div className="rounded-2xl border-2 border-[#151E28] bg-[#151E28] text-[#F6F3EA] p-7 flex flex-col justify-between">
+              <div className="rounded-2xl border-2 border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] p-7 flex flex-col justify-between">
                 <div>
-                  <span className="font-mono text-xs font-bold uppercase text-[#F2DC4E]">
-                    Fideliza + Carta QR + Redes Sociales
+                  <span className="text-xs font-bold text-[var(--accent)]">
+                    Fideliza + Carta QR + Redes
                   </span>
                   <h3 className="mt-2 text-2xl font-extrabold text-white">
                     Marketing Crecimiento
@@ -722,28 +673,35 @@ function FidelizaLandingAndWalletContent() {
                   <div className="mt-4 flex items-baseline gap-2">
                     <span className="font-mono text-sm text-stone-400 line-through">$99.990</span>
                     <span className="font-mono text-4xl font-extrabold text-[#1EA866]">$89.990</span>
-                    <span className="text-xs text-stone-300">CLP / mes (tarifa congelada)</span>
+                    <span className="text-xs text-stone-300">CLP / mes</span>
                   </div>
-                  <p className="mt-3 text-xs text-stone-300 leading-relaxed">
-                    Atrae clientes todos los días con 30 publicaciones mensuales en 4 redes y retén cada visita con Carta QR y Fideliza incluidos gratis.
+                  <p className="mt-3 text-xs sm:text-sm text-stone-300 leading-relaxed">
+                    Atrae clientes nuevos con 30 publicaciones mensuales en 4 redes y llévate Carta QR y Fideliza incluidos en la misma suscripción.
                   </p>
-                  <ul className="mt-6 space-y-2.5 text-xs text-stone-200">
-                    <li>✓ <strong>Todo lo incluido en SocialPilot Fideliza</strong></li>
-                    <li>✓ <strong>SocialPilot Carta QR incluido</strong> para salón y delivery</li>
-                    <li>✓ <strong>Marketing Crecimiento:</strong> 30 posteos/mes en hasta 4 redes</li>
-                    <li>✓ Un solo Catálogo Central conectado entre los 3 módulos</li>
+                  <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-stone-200">
+                    {[
+                      "Todo lo incluido en SocialPilot Fideliza",
+                      "SocialPilot Carta QR incluido para salón y delivery",
+                      "30 publicaciones al mes en hasta 4 redes sociales",
+                      "Un solo Catálogo Central compartido entre los 3 módulos",
+                    ].map((feat) => (
+                      <li key={feat} className="flex items-start gap-2.5">
+                        <span className="font-mono font-bold text-[#1EA866] shrink-0">✓</span>
+                        <span>{feat}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
-                <div className="mt-8 space-y-2.5">
+                <div className="mt-8 space-y-3">
                   <Link
                     href="/registro?module=fideliza&plan=crecimiento"
-                    className="block w-full rounded-xl bg-white hover:bg-stone-100 py-3.5 text-center text-xs font-extrabold text-[#151E28] transition-colors"
+                    className="block w-full rounded-xl bg-white hover:bg-stone-100 py-3.5 text-center text-xs font-extrabold text-[var(--ink)] transition-colors"
                   >
-                    Activar Ecosistema Completo ($89.990)
+                    Activar ecosistema completo ($89.990)
                   </Link>
                   <Link
                     href="/registro?module=fideliza&plan=qr_fideliza"
-                    className="block w-full text-center text-xs font-bold text-[#F2DC4E] hover:underline py-1"
+                    className="block w-full text-center text-xs font-bold text-[var(--accent)] hover:underline py-1"
                   >
                     ¿Solo Carta QR + Fideliza? Combo Local $29.990/mes
                   </Link>
@@ -753,42 +711,58 @@ function FidelizaLandingAndWalletContent() {
           </div>
         </section>
 
-        {/* 7. PREGUNTAS FRECUENTES */}
-        <section id="faq" className="bg-[#F6F3EA] py-20 lg:py-24">
-          <div className="mx-auto max-w-3xl px-4 sm:px-6">
-            <div className="text-center">
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#151E28]">
-                Todo claro sobre SocialPilot Fideliza
-              </h2>
-            </div>
-
-            <div className="mt-10 border-t-2 border-[#151E28]/15">
-              {FAQS_FIDELIZA.map((item, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div
-                    key={item.q}
-                    className="border-b-2 border-[#151E28]/15"
+        {/* 7. FAQ EN 2 COLUMNAS (Distinto al bloque centrado genérico) */}
+        <section id="faq" className="bg-[var(--paper)] py-20 lg:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
+              <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)]">
+                  Dudas habituales antes de activar tu club.
+                </h2>
+                <p className="text-sm text-[var(--muted)] leading-relaxed">
+                  Si prefieres probar cómo atiende un cajero antes de registrarte, puedes mirar directo la terminal o activar tu cuenta ahora.
+                </p>
+                <div className="pt-2 flex flex-col items-start gap-2.5">
+                  <Link
+                    href="/registro?module=fideliza&plan=fideliza"
+                    className="hum-press inline-flex items-center rounded-xl bg-[var(--accent)] hover:bg-[#F7E56C] px-5 py-2.5 text-xs font-extrabold text-[var(--ink)]"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="flex w-full items-center justify-between gap-4 py-4 text-left text-sm font-bold text-[#151E28] hover:text-[#1EA866] transition-colors cursor-pointer"
-                      aria-expanded={isOpen}
-                    >
-                      <span>{item.q}</span>
-                      <span className="font-mono text-lg text-[#1EA866] shrink-0">
-                        {isOpen ? "−" : "+"}
-                      </span>
-                    </button>
-                    {isOpen && (
-                      <div className="pb-5 pr-8 text-xs sm:text-sm leading-relaxed text-[#55606E]">
-                        {item.a}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                    Crear mi club hoy
+                  </Link>
+                  <Link
+                    href="/fideliza/caja"
+                    className="text-xs font-bold text-[#245AE5] hover:underline"
+                  >
+                    Abrir Terminal de Caja →
+                  </Link>
+                </div>
+              </div>
+
+              <div className="lg:col-span-8 border-t-2 border-[#151E28]/15">
+                {FAQS_FIDELIZA.map((item, idx) => {
+                  const isOpen = openFaq === idx;
+                  return (
+                    <div key={item.q} className="border-b-2 border-[#151E28]/15">
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaq(isOpen ? null : idx)}
+                        className="flex w-full items-center justify-between gap-4 py-5 text-left text-sm sm:text-base font-bold text-[var(--ink)] hover:text-[#1EA866] transition-colors cursor-pointer"
+                        aria-expanded={isOpen}
+                      >
+                        <span>{item.q}</span>
+                        <span className="font-mono text-lg text-[#1EA866] shrink-0">
+                          {isOpen ? "−" : "+"}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div className="pb-5 pr-8 text-sm leading-relaxed text-[var(--muted)]">
+                          {item.a}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>
@@ -802,20 +776,20 @@ function FidelizaLandingAndWalletContent() {
           aria-modal="true"
           aria-label="Billetera Digital de Clientes Fideliza"
         >
-          <div className="relative w-full max-w-lg rounded-2xl border-2 border-[#F2DC4E] bg-[#151E28] p-6 text-[#F6F3EA] shadow-2xl my-8">
+          <div className="relative w-full max-w-lg rounded-2xl border-2 border-[var(--accent)] bg-[var(--ink)] p-6 text-[var(--paper)] shadow-2xl my-8">
             <div className="flex items-center justify-between border-b border-white/15 pb-3">
               <div>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#F2DC4E]">
-                  Billetera Digital SocialPilot Fideliza
+                <span className="font-mono text-[11px] font-bold text-[var(--accent)]">
+                  Billetera Fideliza
                 </span>
                 <h3 className="text-lg font-extrabold text-white">
-                  Tus Sellos y Recompensas
+                  Tus sellos y premios
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowWalletModal(false)}
-                className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/20 cursor-pointer"
+                className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/20 transition-colors cursor-pointer"
               >
                 Cerrar ✕
               </button>
@@ -827,12 +801,12 @@ function FidelizaLandingAndWalletContent() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Tu teléfono (ej: +56 9 8765 4321)"
-                className="flex-1 rounded-xl border-2 border-white/20 bg-white px-3.5 py-2.5 font-mono text-sm font-bold text-[#151E28] placeholder:text-stone-400 focus:border-[#F2DC4E] focus:outline-none"
+                className="flex-1 rounded-xl border-2 border-white/20 bg-white px-3.5 py-2.5 font-mono text-sm font-bold text-[var(--ink)] placeholder:text-stone-400 focus:border-[var(--accent)] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={loading}
-                className="hum-press rounded-xl bg-[#F2DC4E] hover:bg-[#F7E56C] px-4 py-2.5 font-mono text-xs font-extrabold uppercase text-[#151E28] cursor-pointer"
+                className="hum-press rounded-xl bg-[var(--accent)] hover:bg-[#F7E56C] px-4 py-2.5 text-xs font-extrabold text-[var(--ink)] cursor-pointer"
               >
                 {loading ? "Buscando..." : "Buscar"}
               </button>
@@ -864,7 +838,7 @@ function FidelizaLandingAndWalletContent() {
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <p className="text-sm font-bold text-white">{card.businessName}</p>
-                          <p className="text-xs text-[#F2DC4E] font-medium">{card.programName}</p>
+                          <p className="text-xs text-[var(--accent)] font-medium">{card.programName}</p>
                         </div>
                         <span className="rounded-lg bg-[#1EA866] px-2.5 py-1 font-mono text-xs font-bold text-white">
                           {card.stampIcon} {card.currentStamps} / {card.targetGoal}
@@ -884,9 +858,9 @@ function FidelizaLandingAndWalletContent() {
                         </span>
                         <Link
                           href={`/fideliza/${card.clubId}?phone=${card.cleanPhone}`}
-                          className="rounded-lg bg-[#F2DC4E] px-3 py-1 font-mono text-xs font-bold text-[#151E28] hover:bg-[#F7E56C] shrink-0"
+                          className="rounded-lg bg-[var(--accent)] px-3 py-1 font-mono text-xs font-bold text-[var(--ink)] hover:bg-[#F7E56C] transition-colors shrink-0"
                         >
-                          Ver Tarjeta
+                          Ver tarjeta
                         </Link>
                       </div>
                     </div>
@@ -901,7 +875,7 @@ function FidelizaLandingAndWalletContent() {
       <ProductEcosystemFooter
         currentVertical="fideliza"
         surface="light"
-        tagline="SocialPilot Fideliza transforma visitas casuales en clientes frecuentes con tarjetas digitales sin fricción y control de caja seguro."
+        tagline="Tarjetas de sellos digitales en el navegador de tus clientes, con validación por PIN en caja y sin apps de por medio."
       />
     </div>
   );

@@ -22,7 +22,7 @@ const MENU_THEMES: Record<
   }
 > = {
   nocturno: {
-    name: "Restobar de Noche",
+    name: "Restobar",
     bg: "bg-[#15110E]",
     cardBg: "bg-[#211A16] border-[#F4ECE2]/12",
     text: "text-[#F4ECE2]",
@@ -31,7 +31,7 @@ const MENU_THEMES: Record<
     badgeBg: "bg-[#E59866]/15 text-[#E59866]",
   },
   bistro: {
-    name: "Bistró de Día",
+    name: "Bistró",
     bg: "bg-[#FAF6EF]",
     cardBg: "bg-white border-stone-200",
     text: "text-[#1E1714]",
@@ -40,7 +40,7 @@ const MENU_THEMES: Record<
     badgeBg: "bg-amber-100 text-amber-900",
   },
   cafeteria: {
-    name: "Cafetería Botánica",
+    name: "Cafetería",
     bg: "bg-[#F3F6F2]",
     cardBg: "bg-white border-emerald-900/15",
     text: "text-[#141E18]",
@@ -52,29 +52,28 @@ const MENU_THEMES: Record<
 
 const FAQS_QR = [
   {
-    q: "¿Puedo contratar solo la Carta QR sin contratar Marketing ni Fideliza?",
-    a: "Sí, 100%. SocialPilot Carta QR es un producto independiente. Por $14.990 al mes tienes acceso completo a tu panel para crear categorías, subir platos con fotografía, cambiar precios, activar promociones del día y descargar tu código QR listo para imprimir.",
+    q: "¿Puedo contratar solo Carta QR sin Marketing ni Fideliza?",
+    a: "Sí. Por $14.990 al mes tienes acceso completo a tu panel para armar categorías, subir fotos de platos, cambiar precios, destacar promociones del día y descargar tu código QR listo para imprimir.",
   },
   {
-    q: "Si cambio un precio o agrego un plato nuevo, ¿tengo que volver a imprimir los códigos QR de las mesas?",
-    a: "Nunca. Tu código QR es dinámico y apunta a tu carta digital en vivo. Cualquier cambio de precio, foto o plato que hagas desde tu celular se actualiza en el acto en todos los códigos QR que ya tienes en tus mesas.",
+    q: "Si cambio un precio o agrego un plato, ¿tengo que volver a imprimir los QR de las mesas?",
+    a: "Nunca. El código QR de tus mesas apunta siempre a tu carta en vivo. Si subes un valor o cambias una foto desde tu teléfono, todas las mesas ven el ajuste al segundo.",
   },
   {
-    q: "¿Qué pasa si más adelante quiero usar mis platos para publicar en redes o crear premios en Fideliza?",
-    a: "Como tu Carta QR guarda tus platos en el Catálogo Central de SocialPilot, no tendrás que volver a cargar fotos ni valores. Si más adelante decides activar Marketing o Fideliza, todos tus productos ya estarán registrados y listos para usarse.",
+    q: "¿Qué pasa si más adelante quiero usar mis platos en redes o en Fideliza?",
+    a: "Tus platos se guardan en el Catálogo Central de SocialPilot. Si algún día activas Marketing o Fideliza, ya están cargados con sus fotos y precios sin tener que digitarlos de nuevo.",
   },
   {
-    q: "¿Mis clientes tienen que descargar alguna aplicación para ver la carta?",
-    a: "No. Apuntan con la cámara de su celular al código QR de la mesa y la carta se abre de inmediato en el navegador, optimizada para cargar rápido incluso con señal débil.",
+    q: "¿Mis comensales necesitan bajar alguna aplicación?",
+    a: "No. Apuntan la cámara al código QR de la mesa y la carta abre de inmediato en el navegador del celular, pensada para cargar rápido incluso cuando hay poca señal.",
   },
   {
-    q: "¿Puedo ocultar un plato cuando se agota en la cocina durante el turno?",
-    a: "Sí. Desde tu celular puedes cambiar la disponibilidad de cualquier producto en 5 segundos para que nadie pida algo que ya no queda, y volver a encenderlo al día siguiente con un solo toque.",
+    q: "¿Puedo apagar un plato si se agota en medio del turno?",
+    a: "Sí. Desde tu teléfono lo marcas como agotado en 5 segundos para que nadie pida algo que ya no queda en cocina, y al día siguiente lo vuelves a encender con un toque.",
   },
 ];
 
 export default function CartaQrLandingPage() {
-  // Spore defaults to nocturno ("Restobar de Noche") in the mobile preview
   const [churrascoPrice, setChurrascoPrice] = useState<"$8.990" | "$7.990">("$8.990");
   const [promoActive, setPromoActive] = useState<boolean>(true);
   const [rollsAvailable, setRollsAvailable] = useState<boolean>(true);
@@ -86,10 +85,10 @@ export default function CartaQrLandingPage() {
 
   return (
     <div
-      className="theme-spore min-h-screen bg-[#15110E] text-[#F4ECE2] selection:bg-[#E59866]/25 selection:text-[#F4ECE2] overflow-x-clip"
+      className="theme-spore min-h-screen bg-[var(--paper)] text-[var(--ink)] selection:bg-[#E59866]/25 selection:text-[var(--ink)] overflow-x-clip"
       style={{ fontFamily: "var(--font-instrument-sans), sans-serif" }}
     >
-      {/* 1. Unified Barra Switcher (Dark Candlelit Surface) */}
+      {/* 1. Barra del ecosistema (Oscura cálida) */}
       <ProductEcosystemBar
         vertical="menu"
         productBadge="Carta QR"
@@ -104,337 +103,307 @@ export default function CartaQrLandingPage() {
           href: DEMO_MENU_URL,
         }}
         navItems={[
-          { label: "Simulador", href: "#simulador" },
-          { label: "El Fin del PDF", href: "#por-que-no-pdf" },
-          { label: "Catálogo Único", href: "#independencia" },
+          { label: "En vivo", href: "#simulador" },
+          { label: "Sin PDFs", href: "#por-que-no-pdf" },
+          { label: "Catálogo único", href: "#independencia" },
           { label: "Planes", href: "#planes" },
           { label: "Preguntas", href: "#faq" },
         ]}
       />
 
       <main>
-        {/* 2. HERO: Candlelit Bistro Spread + Kitchen-to-Table Simulator */}
-        <section id="simulador" className="relative border-b border-[#F4ECE2]/10 pt-12 pb-20 lg:pt-16 lg:pb-24">
-          <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-            {/* Asymmetric Editorial Hero */}
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-              <div className="lg:col-span-7 space-y-6">
-                <h1
-                  className="text-4xl sm:text-5xl lg:text-[52px] font-normal tracking-tight text-[#F4ECE2] leading-[1.08]"
-                  style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
-                >
-                  Tu carta digital siempre al día,{" "}
-                  <span className="underline decoration-[#E59866] decoration-2 underline-offset-8">
-                    sin reimprimir un solo código QR.
-                  </span>
-                </h1>
-
-                <p className="max-w-xl text-base sm:text-lg leading-relaxed text-[#A99B8C]">
-                  Reemplaza los PDFs pesados que nadie puede leer con luz tenue por un menú gastronómico interactivo. Ajusta precios en segundos, apaga platos agotados desde cocina y mantén tus mesas actualizadas al instante.
-                </p>
-
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-                  <Link
-                    href="/registro?module=qr&plan=carta_qr"
-                    className="inline-flex items-center justify-center rounded-xl bg-[#D96B27] hover:bg-[#E57A35] px-6 py-3.5 text-sm font-semibold text-white transition-colors"
-                  >
-                    <span>Crear mi Carta QR — $14.990/mes</span>
-                  </Link>
-                  <Link
-                    href={DEMO_MENU_URL}
-                    className="inline-flex items-center justify-center rounded-xl border border-[#F4ECE2]/20 bg-[#1E1814] hover:bg-[#27201B] px-5 py-3.5 text-sm font-semibold text-[#F4ECE2] transition-colors"
-                  >
-                    <span>Ver carta en funcionamiento</span>
-                  </Link>
-                </div>
-                <p className="text-xs text-[#A99B8C]">
-                  Sube tu carta hoy y llega al fin de semana con precios editables en 10 segundos. Sin comisiones por pedido.
-                </p>
-              </div>
-
-              {/* Right: Editorial Framed Candlelit Culinary Photo */}
-              <div className="lg:col-span-5">
-                <div className="relative rounded-2xl border border-[#F4ECE2]/15 bg-[#1E1814] p-2.5 shadow-2xl">
-                  <div className="relative overflow-hidden rounded-xl aspect-[4/3]">
-                    <img
-                      src="/demo-mania/churrascos.jpg"
-                      alt="Churrascos artesanales y cerveza de bar en tabla de madera"
-                      className="h-full w-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#15110E]/85 via-transparent to-transparent" />
-                    <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-xs">
-                      <span className="font-mono text-[11px] font-semibold text-[#6EBF8B]">
-                        Sincronizado — Mesa 04
-                      </span>
-                      <span className="rounded bg-[#15110E]/85 border border-[#F4ECE2]/15 px-2.5 py-1 font-mono text-[10px] text-[#F4ECE2]">
-                        Manía Restobar
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Interactive Kitchen-to-Table Controller on Stepped Dark Walnut */}
-            <div className="mt-16 rounded-2xl border border-[#F4ECE2]/12 bg-[#1E1814] p-5 sm:p-8 shadow-2xl">
-              <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-                {/* Left: Kitchen Controls */}
-                <div className="lg:col-span-6 space-y-4">
-                  <h2
-                    className="text-2xl sm:text-3xl font-normal text-[#F4ECE2] leading-snug"
+        {/* 2. HERO UNIFICADO: Propuesta + Controles de cocina + Teléfono en vivo en un solo golpe de vista */}
+        <section id="simulador" className="border-b border-[#F4ECE2]/10 pt-10 pb-20 lg:pt-14 lg:pb-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
+              {/* Izquierda (7 cols): Titular editorial + CTAs + Libro de controles en vivo */}
+              <div className="lg:col-span-7 space-y-8 lg:pt-2">
+                <div className="space-y-5">
+                  <h1
+                    className="text-4xl sm:text-5xl lg:text-[52px] font-normal tracking-tight text-[var(--ink)] leading-[1.07]"
                     style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
                   >
-                    Toca un ajuste aquí y mira cómo cambia al segundo en la mesa de tu cliente.
-                  </h2>
+                    Cambia un precio en cocina y{" "}
+                    <span className="underline decoration-[var(--accent)] decoration-2 underline-offset-8">
+                      se actualiza en todas tus mesas.
+                    </span>
+                  </h1>
 
-                  <p className="text-sm text-[#A99B8C] leading-relaxed">
-                    Cuando sube un insumo o se agotan los hand rolls un viernes a las 10 de la noche, lo resuelves tú desde tu teléfono:
+                  <p className="max-w-xl text-base sm:text-lg leading-relaxed text-[var(--muted)]">
+                    Deja atrás los PDFs borrosos que obligan a hacer zoom con luz tenue. Tu carta abre al instante en el celular, sin apps, sin comisiones por pedido y sin volver a imprimir un código QR.
                   </p>
 
-                  {/* Control 1: Price Toggle */}
-                  <div className="rounded-xl border border-[#F4ECE2]/10 bg-[#27201B] p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <span className="block font-mono text-[10px] font-semibold uppercase text-[#A99B8C]">
-                        Precio en salón
-                      </span>
-                      <p className="text-sm font-semibold text-[#F4ECE2]">
-                        Churrasco Italiano Artesanal
-                      </p>
-                    </div>
-                    <div className="inline-flex rounded-lg border border-[#F4ECE2]/10 bg-[#15110E] p-1">
-                      {(["$8.990", "$7.990"] as const).map((p) => (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => setChurrascoPrice(p)}
-                          className={`rounded-md px-3 py-1 font-mono text-xs font-semibold transition-colors cursor-pointer ${
-                            churrascoPrice === p
-                              ? "bg-[#D96B27] text-white"
-                              : "text-[#A99B8C] hover:text-[#F4ECE2]"
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Control 2: Promo Banner */}
-                  <div className="rounded-xl border border-[#F4ECE2]/10 bg-[#27201B] p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <span className="block font-mono text-[10px] font-semibold uppercase text-[#A99B8C]">
-                        Promoción destacada
-                      </span>
-                      <p className="text-sm font-semibold text-[#F4ECE2]">
-                        4 Hand Rolls Panko ($10.000)
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPromoActive((prev) => !prev)}
-                      className={`rounded-lg px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors cursor-pointer ${
-                        promoActive
-                          ? "bg-[#6EBF8B] text-[#15110E]"
-                          : "bg-[#15110E] border border-[#F4ECE2]/15 text-[#A99B8C]"
-                      }`}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                    <Link
+                      href="/registro?module=qr&plan=carta_qr"
+                      className="inline-flex items-center justify-center rounded-xl bg-[#D96B27] hover:bg-[#E57A35] px-6 py-3.5 text-sm font-semibold text-white transition-colors"
                     >
-                      {promoActive ? "PROMO ACTIVA" : "PROMO APAGADA"}
-                    </button>
-                  </div>
-
-                  {/* Control 3: Kitchen Stock */}
-                  <div className="rounded-xl border border-[#F4ECE2]/10 bg-[#27201B] p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <span className="block font-mono text-[10px] font-semibold uppercase text-[#A99B8C]">
-                        Disponibilidad en cocina
-                      </span>
-                      <p className="text-sm font-semibold text-[#F4ECE2]">
-                        Hand Rolls Panko Crispy
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setRollsAvailable((prev) => !prev)}
-                      className={`rounded-lg px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors cursor-pointer ${
-                        rollsAvailable
-                          ? "bg-[#6EBF8B] text-[#15110E]"
-                          : "bg-[#E06C65] text-[#15110E]"
-                      }`}
+                      Crear mi Carta QR ($14.990/mes)
+                    </Link>
+                    <Link
+                      href={DEMO_MENU_URL}
+                      className="inline-flex items-center justify-center rounded-xl border border-[#F4ECE2]/20 bg-[var(--well)] hover:bg-[var(--card)] px-5 py-3.5 text-sm font-semibold text-[var(--ink)] transition-colors"
                     >
-                      {rollsAvailable ? "DISPONIBLE HOY" : "AGOTADO EN COCINA"}
-                    </button>
-                  </div>
-
-                  {/* Control 4: In-phone Theme Selector */}
-                  <div className="rounded-xl border border-[#F4ECE2]/10 bg-[#27201B] p-4">
-                    <span className="block font-mono text-[10px] font-semibold uppercase text-[#A99B8C] mb-2">
-                      Estilo visual de la carta en mesa
-                    </span>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(Object.keys(MENU_THEMES) as MenuThemeKey[]).map((tKey) => (
-                        <button
-                          key={tKey}
-                          type="button"
-                          onClick={() => setSelectedTheme(tKey)}
-                          className={`rounded-lg border px-2 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                            selectedTheme === tKey
-                              ? "border-[#E59866] bg-[#E59866] text-[#15110E]"
-                              : "border-[#F4ECE2]/15 bg-[#15110E] text-[#A99B8C] hover:text-[#F4ECE2]"
-                          }`}
-                        >
-                          {MENU_THEMES[tKey].name}
-                        </button>
-                      ))}
-                    </div>
+                      Ver carta real en vivo
+                    </Link>
                   </div>
                 </div>
 
-                {/* Right: Diner Mobile Phone */}
-                <div className="lg:col-span-6 flex justify-center">
-                  <div className="w-full max-w-[375px] rounded-[34px] border-[6px] border-[#0C0907] bg-[#0C0907] shadow-2xl overflow-hidden ring-1 ring-[#F4ECE2]/15">
-                    {/* Top Bar */}
-                    <div className="bg-[#0C0907] px-4 py-2 flex items-center justify-between text-[11px] font-mono text-[#A99B8C]">
-                      <span>Mesa 04 — Carta Digital</span>
-                      <span className="text-[#6EBF8B]">Sincronizada</span>
+                {/* Controles de cocina con divisores limpios de 1px (sin 4 cajas anidadas) */}
+                <div className="border-t border-[#F4ECE2]/15 pt-6">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                    <p className="text-sm font-semibold text-[var(--ink)]">
+                      Pruébalo aquí: toca un ajuste y mira el teléfono al lado.
+                    </p>
+                    <span className="font-mono text-[11px] text-[#6EBF8B]">
+                      Sincronización en vivo
+                    </span>
+                  </div>
+
+                  <div className="divide-y divide-[#F4ECE2]/10 border-y border-[#F4ECE2]/10">
+                    {/* Ajuste 1: Precio */}
+                    <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-medium text-[var(--ink)]">
+                          Churrasco Italiano Artesanal
+                        </p>
+                        <p className="text-xs text-[var(--muted)]">
+                          Cambia el precio para almuerzo o fin de semana
+                        </p>
+                      </div>
+                      <div className="inline-flex rounded-lg border border-[#F4ECE2]/15 bg-[var(--well)] p-0.5">
+                        {(["$8.990", "$7.990"] as const).map((p) => (
+                          <button
+                            key={p}
+                            type="button"
+                            onClick={() => setChurrascoPrice(p)}
+                            className={`rounded-md px-3 py-1 font-mono text-xs font-semibold transition-colors cursor-pointer ${
+                              churrascoPrice === p
+                                ? "bg-[#D96B27] text-white"
+                                : "text-[var(--muted)] hover:text-[var(--ink)]"
+                            }`}
+                          >
+                            {p}
+                          </button>
+                        ))}
+                      </div>
                     </div>
 
-                    {/* Menu Canvas */}
-                    <div className={`${currentTheme.bg} ${currentTheme.text} p-4 min-h-[470px] flex flex-col justify-between`}>
+                    {/* Ajuste 2: Promoción */}
+                    <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        {/* Restaurant Header */}
-                        <div className="flex items-center justify-between border-b border-current/15 pb-3">
-                          <div>
-                            <div
-                              className="text-lg font-bold leading-tight"
-                              style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
-                            >
-                              Restobar Manía
-                            </div>
-                            <div className={`text-[11px] ${currentTheme.muted}`}>
-                              Cocina artesanal y terraza — Abierto ahora
-                            </div>
-                          </div>
-                          <span className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold ${currentTheme.badgeBg}`}>
-                            QR Activo
-                          </span>
-                        </div>
+                        <p className="text-sm font-medium text-[var(--ink)]">
+                          Promo destacada: 4 Hand Rolls ($10.000)
+                        </p>
+                        <p className="text-xs text-[var(--muted)]">
+                          Enciéndela arriba de la carta apenas parte el turno
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPromoActive((prev) => !prev)}
+                        className={`rounded-lg px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors cursor-pointer ${
+                          promoActive
+                            ? "bg-[#6EBF8B] text-[#15110E]"
+                            : "bg-[var(--well)] border border-[#F4ECE2]/15 text-[var(--muted)]"
+                        }`}
+                      >
+                        {promoActive ? "Visible" : "Oculta"}
+                      </button>
+                    </div>
 
-                        {/* Promo Banner */}
-                        {promoActive && (
-                          <div className="mt-3 rounded-xl bg-gradient-to-r from-[#D96B27] to-[#B84318] p-3 text-white shadow-xs">
-                            <div className="flex items-center justify-between">
-                              <span className="font-mono text-[10px] font-bold uppercase tracking-wider">
-                                Promoción del Día
-                              </span>
-                              <span className="rounded bg-white/20 px-1.5 py-0.5 font-mono text-[10px] font-bold">
-                                $10.000
-                              </span>
+                    {/* Ajuste 3: Stock en cocina */}
+                    <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-medium text-[var(--ink)]">
+                          Stock de Hand Rolls Panko
+                        </p>
+                        <p className="text-xs text-[var(--muted)]">
+                          Márcalo agotado un viernes a las 22:00 en un toque
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setRollsAvailable((prev) => !prev)}
+                        className={`rounded-lg px-3.5 py-1.5 font-mono text-xs font-semibold transition-colors cursor-pointer ${
+                          rollsAvailable
+                            ? "bg-[#6EBF8B] text-[#15110E]"
+                            : "bg-[#E06C65] text-[#15110E]"
+                        }`}
+                      >
+                        {rollsAvailable ? "Disponible" : "Agotado"}
+                      </button>
+                    </div>
+
+                    {/* Ajuste 4: Estilo de la carta */}
+                    <div className="py-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-medium text-[var(--ink)]">
+                          Ambiente visual en mesa
+                        </p>
+                        <p className="text-xs text-[var(--muted)]">
+                          Adapta la carta al estilo de tu local
+                        </p>
+                      </div>
+                      <div className="inline-flex gap-1.5">
+                        {(Object.keys(MENU_THEMES) as MenuThemeKey[]).map((tKey) => (
+                          <button
+                            key={tKey}
+                            type="button"
+                            onClick={() => setSelectedTheme(tKey)}
+                            className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                              selectedTheme === tKey
+                                ? "border-[var(--accent)] bg-[var(--accent)] text-[#15110E]"
+                                : "border-[#F4ECE2]/15 bg-[var(--well)] text-[var(--muted)] hover:text-[var(--ink)]"
+                            }`}
+                          >
+                            {MENU_THEMES[tKey].name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Derecha (5 cols): Teléfono del comensal en vivo */}
+              <div className="lg:col-span-5 flex justify-center lg:justify-end">
+                <div className="w-full max-w-[370px] rounded-[34px] border-[6px] border-[#0C0907] bg-[#0C0907] shadow-2xl overflow-hidden ring-1 ring-[#F4ECE2]/15">
+                  <div className="bg-[#0C0907] px-4 py-2 flex items-center justify-between text-[11px] font-mono text-[var(--muted)]">
+                    <span>Mesa 04</span>
+                    <span className="text-[#6EBF8B]">En vivo</span>
+                  </div>
+
+                  <div className={`${currentTheme.bg} ${currentTheme.text} p-4 min-h-[480px] flex flex-col justify-between`}>
+                    <div>
+                      <div className="flex items-center justify-between border-b border-current/15 pb-3">
+                        <div>
+                          <div
+                            className="text-lg font-bold leading-tight"
+                            style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
+                          >
+                            Restobar Manía
+                          </div>
+                          <div className={`text-[11px] ${currentTheme.muted}`}>
+                            Cocina artesanal y terraza · Abierto
+                          </div>
+                        </div>
+                        <span className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold ${currentTheme.badgeBg}`}>
+                          QR activo
+                        </span>
+                      </div>
+
+                      {promoActive && (
+                        <div className="mt-3 rounded-xl bg-[#D96B27] p-3 text-white">
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono text-[10px] font-bold uppercase tracking-wider">
+                              Promoción del día
+                            </span>
+                            <span className="rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px] font-bold">
+                              $10.000
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs font-semibold">
+                            4 Hand Rolls Panko (Pollo, Queso y Palta)
+                          </p>
+                        </div>
+                      )}
+
+                      <div className="mt-3 flex gap-1.5 overflow-x-auto no-scrollbar py-1">
+                        {(
+                          [
+                            { id: "todos", label: "Todo" },
+                            { id: "sandwiches", label: "Sándwiches" },
+                            { id: "rolls", label: "Sushi y Rolls" },
+                          ] as const
+                        ).map((cat) => (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => setActiveCategory(cat.id)}
+                            className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                              activeCategory === cat.id
+                                ? currentTheme.accent
+                                : "bg-current/10 opacity-75"
+                            }`}
+                          >
+                            {cat.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="mt-3 space-y-2.5">
+                        {(activeCategory === "todos" || activeCategory === "sandwiches") && (
+                          <div className={`rounded-xl border p-2.5 ${currentTheme.cardBg}`}>
+                            <div className="flex items-start gap-2.5">
+                              <img
+                                src="/demo-mania/churrascos.jpg"
+                                alt="Churrasco Italiano Artesanal"
+                                className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-bold truncate">
+                                    Churrasco Italiano Artesanal
+                                  </span>
+                                  <span className="shrink-0 font-mono text-xs font-bold">
+                                    {churrascoPrice}
+                                  </span>
+                                </div>
+                                {churrascoPrice === "$7.990" && (
+                                  <span className="inline-block mt-0.5 rounded bg-[#6EBF8B]/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#6EBF8B]">
+                                    PRECIO HOY
+                                  </span>
+                                )}
+                                <p className={`mt-1 text-[11px] leading-snug ${currentTheme.muted}`}>
+                                  Carne a la plancha, palta hass molida y pan brioche tostado con papas.
+                                </p>
+                              </div>
                             </div>
-                            <p className="mt-1 text-xs font-semibold">
-                              4 Hand Rolls Panko (Pollo, Queso y Palta)
-                            </p>
                           </div>
                         )}
 
-                        {/* Category Tabs */}
-                        <div className="mt-3 flex gap-1.5 overflow-x-auto no-scrollbar py-1">
-                          {(
-                            [
-                              { id: "todos", label: "Todo el menú" },
-                              { id: "sandwiches", label: "Sándwiches" },
-                              { id: "rolls", label: "Sushi & Rolls" },
-                            ] as const
-                          ).map((cat) => (
-                            <button
-                              key={cat.id}
-                              type="button"
-                              onClick={() => setActiveCategory(cat.id)}
-                              className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                                activeCategory === cat.id
-                                  ? currentTheme.accent
-                                  : "bg-current/10 opacity-75"
-                              }`}
-                            >
-                              {cat.label}
-                            </button>
-                          ))}
-                        </div>
-
-                        {/* Dish Cards with REAL Photos */}
-                        <div className="mt-3 space-y-2.5">
-                          {(activeCategory === "todos" || activeCategory === "sandwiches") && (
-                            <div className={`rounded-xl border p-2.5 ${currentTheme.cardBg}`}>
-                              <div className="flex items-start gap-2.5">
-                                <img
-                                  src="/demo-mania/churrascos.jpg"
-                                  alt="Churrasco Italiano"
-                                  className="h-14 w-14 shrink-0 rounded-lg object-cover"
-                                />
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-bold truncate">
-                                      Churrasco Italiano Artesanal
-                                    </span>
-                                    <span className="shrink-0 font-mono text-xs font-bold">
-                                      {churrascoPrice}
-                                    </span>
-                                  </div>
-                                  {churrascoPrice === "$7.990" && (
-                                    <span className="inline-block mt-0.5 rounded bg-[#6EBF8B]/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#6EBF8B]">
-                                      PRECIO ESPECIAL HOY
-                                    </span>
-                                  )}
-                                  <p className={`mt-1 text-[11px] leading-snug ${currentTheme.muted}`}>
-                                    Carne sellada a la plancha, palta hass molida y pan brioche tostado con papas.
-                                  </p>
+                        {(activeCategory === "todos" || activeCategory === "rolls") && (
+                          <div
+                            className={`rounded-xl border p-2.5 transition-opacity ${currentTheme.cardBg} ${
+                              !rollsAvailable ? "opacity-55" : ""
+                            }`}
+                          >
+                            <div className="flex items-start gap-2.5">
+                              <img
+                                src="/demo-mania/hand_rolls.jpg"
+                                alt="Hand Rolls Panko Crispy"
+                                className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-bold truncate">
+                                    Hand Rolls Panko Crispy
+                                  </span>
+                                  <span className="shrink-0 font-mono text-xs font-bold">
+                                    $4.490
+                                  </span>
                                 </div>
+                                {!rollsAvailable && (
+                                  <span className="inline-block mt-0.5 rounded bg-[#E06C65]/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#E06C65]">
+                                    AGOTADO HOY
+                                  </span>
+                                )}
+                                <p className={`mt-1 text-[11px] leading-snug ${currentTheme.muted}`}>
+                                  Pollo teriyaki, queso crema y palta en crocante panko.
+                                </p>
                               </div>
                             </div>
-                          )}
-
-                          {(activeCategory === "todos" || activeCategory === "rolls") && (
-                            <div
-                              className={`rounded-xl border p-2.5 transition-opacity ${currentTheme.cardBg} ${
-                                !rollsAvailable ? "opacity-55" : ""
-                              }`}
-                            >
-                              <div className="flex items-start gap-2.5">
-                                <img
-                                  src="/demo-mania/hand_rolls.jpg"
-                                  alt="Hand Rolls Panko Crispy"
-                                  className="h-14 w-14 shrink-0 rounded-lg object-cover"
-                                />
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-bold truncate">
-                                      Hand Rolls Panko Crispy
-                                    </span>
-                                    <span className="shrink-0 font-mono text-xs font-bold">
-                                      $4.490
-                                    </span>
-                                  </div>
-                                  {!rollsAvailable && (
-                                    <span className="inline-block mt-0.5 rounded bg-[#E06C65]/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#E06C65]">
-                                      AGOTADO HOY
-                                    </span>
-                                  )}
-                                  <p className={`mt-1 text-[11px] leading-snug ${currentTheme.muted}`}>
-                                    Rellenos con pollo teriyaki, queso crema y palta en crocante panko.
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </div>
+                    </div>
 
-                      {/* Footer inside phone */}
-                      <div className="mt-4 pt-3 border-t border-current/15 flex items-center justify-between text-[11px]">
-                        <span className={currentTheme.muted}>Cambio en 1 segundo</span>
-                        <Link href={DEMO_MENU_URL} className="font-bold underline">
-                          Abrir carta demo
-                        </Link>
-                      </div>
+                    <div className="mt-4 pt-3 border-t border-current/15 flex items-center justify-between text-[11px]">
+                      <span className={currentTheme.muted}>Actualizado al instante</span>
+                      <Link href={DEMO_MENU_URL} className="font-bold underline">
+                        Abrir carta completa
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -443,153 +412,152 @@ export default function CartaQrLandingPage() {
           </div>
         </section>
 
-        {/* 3. EL FIN DEL PDF (Ruled Hospitality Section on Dark Walnut) */}
-        <section id="por-que-no-pdf" className="border-b border-[#F4ECE2]/10 bg-[#1E1814] py-20 lg:py-24">
+        {/* 3. POR QUÉ DEJAR EL PDF (Fotografía real + 3 puntos concretos de salón) */}
+        <section id="por-que-no-pdf" className="border-b border-[#F4ECE2]/10 bg-[var(--well)] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="max-w-2xl">
-              <h2
-                className="text-3xl sm:text-4xl font-normal text-[#F4ECE2] leading-tight"
-                style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
-              >
-                Un PDF en Google Drive no es una carta digital. Es una traba para tus ventas.
-              </h2>
-              <p className="mt-3 text-base text-[#A99B8C] leading-relaxed">
-                Cuando tu cliente escanea un QR en mesa y tiene que esperar que baje un archivo de 15 MB para pellizcar la pantalla buscando el precio de un trago, pide menos y tarda más en ordenar.
-              </p>
+            <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12">
+              <div className="lg:col-span-7 space-y-3">
+                <h2
+                  className="text-3xl sm:text-4xl font-normal text-[var(--ink)] leading-tight"
+                  style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
+                >
+                  Un PDF colgado en Drive hace esperar a la mesa y frena el pedido.
+                </h2>
+                <p className="text-base text-[var(--muted)] leading-relaxed">
+                  Cuando tu cliente tiene que descargar un archivo de 15 MB y pellizcar la pantalla para ver cuánto cuesta un trago, pide lo mínimo y se demora el doble en ordenar.
+                </p>
+              </div>
+              <div className="lg:col-span-5">
+                <div className="overflow-hidden rounded-xl border border-[#F4ECE2]/12 aspect-[16/9]">
+                  <img
+                    src="/demo-mania/churrascos.jpg"
+                    alt="Churrascos artesanales servidos en tabla de madera en Restobar Manía"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="mt-12 grid grid-cols-1 md:grid-cols-3 border-t border-[#F4ECE2]/12">
               <div className="py-7 md:pr-8 border-b md:border-b-0 md:border-r border-[#F4ECE2]/12">
-                <div className="font-mono text-[11px] font-bold uppercase text-[#E06C65]">
-                  La fricción del PDF estático
-                </div>
+                <span className="font-mono text-xs font-semibold text-[#E06C65]">01</span>
                 <h3
-                  className="mt-2 text-xl font-normal text-[#F4ECE2]"
+                  className="mt-2 text-xl font-normal text-[var(--ink)]"
                   style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
                 >
-                  Zoom incómodo y precios viejos
+                  Sin pedirle cambios a nadie
                 </h3>
-                <p className="mt-2 text-sm text-[#A99B8C] leading-relaxed">
-                  Cada alza de precios implica pedirle a un diseñador otro PDF, subirlo de nuevo y cruzar los dedos para que no cambie el link de las mesas.
+                <p className="mt-2 text-sm text-[var(--muted)] leading-relaxed">
+                  Cuando sube un insumo no tienes que esperar a que un diseñador arme otro PDF ni preocuparte por si cambió el enlace de las mesas.
                 </p>
               </div>
 
               <div className="py-7 md:px-8 border-b md:border-b-0 md:border-r border-[#F4ECE2]/12">
-                <div className="font-mono text-[11px] font-bold uppercase text-[#E59866]">
-                  Lectura móvil nativa
-                </div>
+                <span className="font-mono text-xs font-semibold text-[var(--accent)]">02</span>
                 <h3
-                  className="mt-2 text-xl font-normal text-[#F4ECE2]"
+                  className="mt-2 text-xl font-normal text-[var(--ink)]"
                   style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
                 >
-                  Diseñada para el pulgar y el apetito
+                  Fotos claras y lectura cómoda
                 </h3>
-                <p className="mt-2 text-sm text-[#A99B8C] leading-relaxed">
-                  Fotos nítidas de tus platos, pestañas limpias por sección (Entradas, Fondos, Coctelería, Postres) y precios claros sin forzar la vista.
+                <p className="mt-2 text-sm text-[var(--muted)] leading-relaxed">
+                  Secciones limpias para Entradas, Fondos, Coctelería y Postres que se leen bien con una mano y con la luz baja del salón.
                 </p>
               </div>
 
               <div className="py-7 md:pl-8">
-                <div className="font-mono text-[11px] font-bold uppercase text-[#6EBF8B]">
-                  Ticket promedio más alto
-                </div>
+                <span className="font-mono text-xs font-semibold text-[#6EBF8B]">03</span>
                 <h3
-                  className="mt-2 text-xl font-normal text-[#F4ECE2]"
+                  className="mt-2 text-xl font-normal text-[var(--ink)]"
                   style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
                 >
-                  Promociones arriba desde el segundo cero
+                  Tus promos siempre primero
                 </h3>
-                <p className="mt-2 text-sm text-[#A99B8C] leading-relaxed">
-                  Destaca el menú de almuerzo o tus tablas para compartir apenas abren la carta, guiando el pedido hacia tus platos más rentables.
+                <p className="mt-2 text-sm text-[var(--muted)] leading-relaxed">
+                  Muestra el menú de almuerzo o tus tablas para compartir apenas abren la carta, empujando los platos con mejor margen.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 4. INDEPENDENCIA + CATÁLOGO ÚNICO */}
-        <section id="independencia" className="border-b border-[#F4ECE2]/10 bg-[#15110E] py-20 lg:py-24">
+        {/* 4. INDEPENDENCIA + CATÁLOGO CENTRAL (Una sola superficie limpia) */}
+        <section id="independencia" className="border-b border-[#F4ECE2]/10 bg-[var(--paper)] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-              <div className="lg:col-span-6 space-y-4">
+            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+              <div className="lg:col-span-6 space-y-5">
                 <h2
-                  className="text-3xl sm:text-4xl font-normal text-[#F4ECE2] leading-tight"
+                  className="text-3xl sm:text-4xl font-normal text-[var(--ink)] leading-tight"
                   style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
                 >
-                  Contrata solo Carta QR hoy. Si mañana creces, tus platos ya están listos para redes.
+                  Parte solo con tu Carta QR. Si después sumas redes, tus platos ya están cargados.
                 </h2>
-                <p className="text-sm sm:text-base text-[#A99B8C] leading-relaxed">
-                  No te obligamos a pagar herramientas que aún no necesitas. Con el{" "}
-                  <strong className="text-[#F4ECE2]">Plan Carta Digital ($14.990/mes)</strong> administras tu restaurante con total independencia.
+                <p className="text-sm sm:text-base text-[var(--muted)] leading-relaxed">
+                  Con el <strong className="text-[var(--ink)]">Plan Carta Digital ($14.990/mes)</strong> manejas tu menú con total autonomía, sin pagar módulos que hoy no necesitas.
                 </p>
-                <ul className="space-y-2.5 text-xs sm:text-sm text-[#D6CBC0]">
+                <ul className="space-y-3 text-sm text-[#D6CBC0]">
                   <li className="flex items-start gap-2.5">
-                    <span className="font-mono font-bold text-[#6EBF8B]">✓</span>
+                    <span className="font-mono font-bold text-[#6EBF8B] shrink-0">✓</span>
                     <span>
-                      <strong className="text-[#F4ECE2]">Panel autónomo:</strong> creas categorías, subes fotos de tus platos, fijas precios y editas promociones al instante.
+                      <strong className="text-[var(--ink)]">Panel propio:</strong> ordenas categorías, subes fotos, ajustas valores y enciendes promos desde el teléfono.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <span className="font-mono font-bold text-[#6EBF8B]">✓</span>
+                    <span className="font-mono font-bold text-[#6EBF8B] shrink-0">✓</span>
                     <span>
-                      <strong className="text-[#F4ECE2]">QR listo para imprimir:</strong> descarga en alta resolución para mesas, barras y delivery desde el día uno.
+                      <strong className="text-[var(--ink)]">QR descargable:</strong> archivo listo para imprimir en mesas, barras y bolsas de delivery desde el primer día.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <span className="font-mono font-bold text-[#6EBF8B]">✓</span>
+                    <span className="font-mono font-bold text-[#6EBF8B] shrink-0">✓</span>
                     <span>
-                      <strong className="text-[#F4ECE2]">Cero doble trabajo:</strong> si después activas Marketing o Fideliza, toman tus platos sin digitar nada nuevo.
+                      <strong className="text-[var(--ink)]">Un solo registro:</strong> si luego activas Marketing o Fideliza, leen los mismos platos sin escribir nada dos veces.
                     </span>
                   </li>
                 </ul>
               </div>
 
               <div className="lg:col-span-6">
-                <div className="rounded-2xl border border-[#F4ECE2]/12 bg-[#1E1814] p-6 space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#F4ECE2]/10 pb-3">
-                    <span className="font-mono text-xs uppercase text-[#A99B8C]">
-                      Un solo registro para tres módulos
-                    </span>
-                    <span className="rounded bg-[#E59866]/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#E59866]">
-                      Catálogo Central
-                    </span>
-                  </div>
-
-                  <div className="rounded-xl border border-[#F4ECE2]/10 bg-[#15110E] p-4 flex items-center justify-between gap-3">
+                <div className="rounded-2xl border border-[#F4ECE2]/12 bg-[var(--well)] p-6 sm:p-7">
+                  <div className="flex items-center justify-between border-b border-[#F4ECE2]/10 pb-4">
                     <div>
-                      <span className="font-mono text-[10px] uppercase text-[#A99B8C]">
-                        Plato registrado una vez
-                      </span>
-                      <p className="text-sm font-bold text-[#F4ECE2]">
-                        Churrasco Italiano Artesanal ($8.990)
+                      <p className="text-xs text-[var(--muted)]">Catálogo Central compartido</p>
+                      <p className="text-base font-bold text-[var(--ink)] mt-0.5">
+                        Churrasco Italiano Artesanal · $8.990
                       </p>
                     </div>
-                    <span className="rounded bg-[#6EBF8B]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#6EBF8B]">
+                    <span className="rounded bg-[#6EBF8B]/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#6EBF8B]">
                       Activo
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-xs">
-                    <div className="border-t-2 border-[#E59866] pt-3">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#E59866]">
+                  <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-5 text-xs">
+                    <div className="border-t-2 border-[var(--accent)] pt-3">
+                      <span className="font-mono text-[11px] font-bold text-[var(--accent)]">
                         Carta QR
                       </span>
-                      <p className="mt-1 font-bold text-[#F4ECE2]">Visible en tus mesas</p>
-                      <p className="mt-0.5 text-[#A99B8C]">Con foto, descripción y precio actualizado.</p>
+                      <p className="mt-1 font-semibold text-[var(--ink)]">En tus mesas</p>
+                      <p className="mt-0.5 text-[var(--muted)] leading-relaxed">
+                        Visible con foto, descripción y precio del día.
+                      </p>
                     </div>
                     <div className="border-t border-[#F4ECE2]/20 pt-3">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#A99B8C]">
+                      <span className="font-mono text-[11px] font-bold text-[var(--muted)]">
                         Marketing
                       </span>
-                      <p className="mt-1 font-bold text-[#F4ECE2]">Post en 1 clic</p>
-                      <p className="mt-0.5 text-[#A99B8C]">Se transforma en afiche para Instagram.</p>
+                      <p className="mt-1 font-semibold text-[var(--ink)]">Afiche en 1 clic</p>
+                      <p className="mt-0.5 text-[var(--muted)] leading-relaxed">
+                        Nuestros agentes lo convierten en post para Instagram.
+                      </p>
                     </div>
                     <div className="border-t border-[#F4ECE2]/20 pt-3">
-                      <span className="font-mono text-[10px] font-bold uppercase text-[#A99B8C]">
+                      <span className="font-mono text-[11px] font-bold text-[var(--muted)]">
                         Fideliza
                       </span>
-                      <p className="mt-1 font-bold text-[#F4ECE2]">Como premio</p>
-                      <p className="mt-0.5 text-[#A99B8C]">Premia a tus comensales frecuentes.</p>
+                      <p className="mt-1 font-semibold text-[var(--ink)]">Premio en caja</p>
+                      <p className="mt-0.5 text-[var(--muted)] leading-relaxed">
+                        Disponible como recompensa para clientes frecuentes.
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -599,122 +567,109 @@ export default function CartaQrLandingPage() {
         </section>
 
         {/* 5. RUBROS GASTRONÓMICOS */}
-        <section id="rubros" className="border-b border-[#F4ECE2]/10 bg-[#1E1814] py-20 lg:py-24">
+        <section id="rubros" className="border-b border-[#F4ECE2]/10 bg-[var(--well)] py-20 lg:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
               <h2
-                className="text-3xl sm:text-4xl font-normal text-[#F4ECE2]"
+                className="text-3xl sm:text-4xl font-normal text-[var(--ink)]"
                 style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
               >
-                Pensada para el ritmo diario de la gastronomía.
+                Hecha para el ritmo real de cocina y salón.
               </h2>
             </div>
 
             <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
               {[
                 {
-                  type: "Restaurantes y Restobares",
-                  title: "Rotación ágil en salón y terraza",
-                  desc: "Tus comensales revisan entradas, fondos y carta de tragos apenas toman asiento, sin esperar a que desocupen una carta física.",
+                  type: "Restaurantes y restobares",
+                  title: "Mesas que ordenan más rápido",
+                  desc: "Tus comensales ven entradas, fondos y coctelería apenas se sientan, sin esperar que el garzón desocupe una carta impresa.",
                 },
                 {
-                  type: "Cafeterías y Pastelerías",
-                  title: "Vitrina del día siempre fresca",
-                  desc: "Enciende las tortas o sándwiches que salieron hoy del horno y oculta con un toque lo que se agotó en la tarde.",
+                  type: "Cafeterías y pastelerías",
+                  title: "Vitrina siempre al día",
+                  desc: "Muestra las tortas o sándwiches que salieron hoy del horno y esconde en un toque lo que se vendió completo en la tarde.",
                 },
                 {
-                  type: "Locales con Retiro y Delivery",
-                  title: "Link en bio, WhatsApp y empaques",
-                  desc: "Comparte tu carta por Instagram o WhatsApp para que tus clientes revisen los valores vigentes antes de pedir.",
+                  type: "Retiro en local y delivery",
+                  title: "Un mismo link para WhatsApp e Instagram",
+                  desc: "Pega tu enlace en el perfil o respóndelo por WhatsApp para que el cliente revise los precios vigentes antes de pedir.",
                 },
               ].map((r) => (
-                <div key={r.type} className="border-t border-[#F4ECE2]/20 pt-6">
-                  <div className="font-mono text-[11px] font-semibold uppercase text-[#E59866]">
+                <div key={r.type} className="border-t border-[#F4ECE2]/20 pt-5">
+                  <div className="text-xs font-semibold text-[var(--accent)]">
                     {r.type}
                   </div>
                   <h3
-                    className="mt-2 text-lg font-normal text-[#F4ECE2]"
+                    className="mt-2 text-lg font-normal text-[var(--ink)]"
                     style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
                   >
                     {r.title}
                   </h3>
-                  <p className="mt-2 text-xs text-[#A99B8C] leading-relaxed">{r.desc}</p>
+                  <p className="mt-2 text-sm text-[var(--muted)] leading-relaxed">{r.desc}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 6. PLANES Y PRECIOS (High-contrast Parchment Comparison) */}
-        <section id="planes" className="border-b border-[#F4ECE2]/10 bg-[#15110E] py-20 lg:py-24">
+        {/* 6. PLANES Y PRECIOS (Contraste oscuro vs pergamino, sin FOMO artificial) */}
+        <section id="planes" className="border-b border-[#F4ECE2]/10 bg-[var(--paper)] py-20 lg:py-24">
           <div className="mx-auto max-w-5xl px-4 sm:px-6">
-            <div className="text-center max-w-2xl mx-auto">
+            <div className="max-w-2xl">
               <h2
-                className="text-3xl sm:text-4xl font-normal text-[#F4ECE2]"
+                className="text-3xl sm:text-4xl font-normal text-[var(--ink)]"
                 style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
               >
-                Elige solo tu Carta QR o suma el ecosistema completo.
+                Contrata solo tu Carta QR o suma los tres módulos.
               </h2>
+              <p className="mt-2 text-sm sm:text-base text-[var(--muted)]">
+                Sin comisiones por pedido ni contratos. Si nos pasas tu carta actual, te ayudamos a dejarla cargada para que partas rápido.
+              </p>
             </div>
 
-            {/* Operational Context Strip */}
-            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-8 border-y border-[#F4ECE2]/12 py-6">
-              <div className="space-y-1.5">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#A99B8C]">
-                  Otro fin de semana con PDF o carta impresa
-                </span>
-                <p className="text-sm font-semibold text-[#F4ECE2]">
-                  Cada cambio de insumo o plato agotado se traduce en mesas frustradas y reimpresiones perdidas.
-                </p>
-                <p className="text-xs text-[#A99B8C] leading-relaxed">
-                  Mientras postergas el cambio, tus comensales siguen haciendo zoom a un PDF borroso o preguntando precios uno por uno.
-                </p>
-              </div>
-              <div className="space-y-1.5 md:border-l md:border-[#F4ECE2]/12 md:pl-8">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#E59866]">
-                  Puesta en marcha asistida — Cupos semanales
-                </span>
-                <p className="text-xs text-[#F4ECE2] leading-relaxed">
-                  Envíanos tu carta actual y la dejamos cargada en menos de <strong>48 horas</strong> sin costo extra (10 locales por semana). Si eliges <strong>Marketing Crecimiento</strong>, congelas -$10.000/mes y te llevas Carta QR + Fideliza incluidos.
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 items-stretch">
-              {/* Plan Carta Digital Independiente (Featured Dark Walnut + Copper) */}
-              <div className="rounded-2xl border-2 border-[#E59866] bg-[#1E1814] p-7 flex flex-col justify-between relative">
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 items-stretch">
+              {/* Plan Carta Digital Independiente */}
+              <div className="rounded-2xl border-2 border-[var(--accent)] bg-[var(--well)] p-7 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold uppercase text-[#E59866]">
+                    <span className="text-xs font-semibold text-[var(--accent)]">
                       SocialPilot Carta QR
                     </span>
-                    <span className="rounded bg-[#E59866] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#15110E]">
-                      Módulo Independiente
+                    <span className="rounded bg-[var(--accent)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#15110E]">
+                      Módulo independiente
                     </span>
                   </div>
                   <h3
-                    className="mt-2 text-2xl font-normal text-[#F4ECE2]"
+                    className="mt-2 text-2xl font-normal text-[var(--ink)]"
                     style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
                   >
                     Plan Carta Digital
                   </h3>
                   <div className="mt-4 flex items-baseline gap-1.5">
                     <span className="font-mono text-4xl font-bold text-white">$14.990</span>
-                    <span className="text-xs text-[#A99B8C]">CLP / mes</span>
+                    <span className="text-xs text-[var(--muted)]">CLP / mes</span>
                   </div>
-                  <p className="mt-3 text-xs text-[#A99B8C] leading-relaxed">
-                    Todo lo que necesitas para administrar y publicar la carta digital de tu restaurante, cafetería o bar sin contratar otros módulos.
+                  <p className="mt-3 text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
+                    Para administrar y publicar la carta de tu restaurante, café o bar sin contratar nada adicional.
                   </p>
-                  <ul className="mt-6 space-y-2.5 text-xs text-[#F4ECE2]">
-                    <li>✓ <strong>Carta digital pública sin límite de visitas</strong></li>
-                    <li>✓ Panel de categorías, platos, fotografías y precios</li>
-                    <li>✓ Promociones destacadas y apagado de platos agotados</li>
-                    <li>✓ Generación y descarga de código QR imprimible</li>
-                    <li>✓ Temas visuales adaptados para lectura en celular</li>
-                    <li>✓ Enlace directo a WhatsApp para pedidos o reservas</li>
+                  <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-[var(--ink)]">
+                    {[
+                      "Carta digital pública sin límite de visitas ni escaneos",
+                      "Categorías, platos, fotos y precios editables al instante",
+                      "Promociones destacadas y apagado rápido de agotados",
+                      "Código QR descargable en alta resolución para mesas",
+                      "Temas visuales claros y oscuros para celular",
+                      "Botón directo a WhatsApp para pedidos o reservas",
+                    ].map((feat) => (
+                      <li key={feat} className="flex items-start gap-2.5">
+                        <span className="font-mono font-bold text-[var(--accent)] shrink-0">✓</span>
+                        <span>{feat}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
-                <div className="mt-8 space-y-2">
+                <div className="mt-8 space-y-2.5">
                   <Link
                     href="/registro?module=qr&plan=carta_qr"
                     className="block w-full rounded-xl bg-[#D96B27] hover:bg-[#E57A35] py-3.5 text-center text-xs font-semibold text-white transition-colors"
@@ -723,18 +678,18 @@ export default function CartaQrLandingPage() {
                   </Link>
                   <Link
                     href={DEMO_MENU_URL}
-                    className="block w-full text-center text-xs font-semibold text-[#A99B8C] hover:text-[#F4ECE2] py-1"
+                    className="block w-full text-center text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)] transition-colors py-1"
                   >
                     Ver carta de ejemplo
                   </Link>
                 </div>
               </div>
 
-              {/* Marketing Crecimiento (Parchment Contrast Card!) */}
+              {/* Marketing Crecimiento (Tarjeta pergamino de alto contraste) */}
               <div className="rounded-2xl border border-[#DFDAD0] bg-[#F4ECE2] text-[#15110E] p-7 flex flex-col justify-between">
                 <div>
-                  <span className="font-mono text-xs font-bold uppercase text-[#B84318]">
-                    Carta QR + Fideliza + Marketing
+                  <span className="text-xs font-bold text-[#B84318]">
+                    Carta QR + Fideliza + Redes
                   </span>
                   <h3
                     className="mt-2 text-2xl font-normal text-[#15110E]"
@@ -745,17 +700,24 @@ export default function CartaQrLandingPage() {
                   <div className="mt-4 flex items-baseline gap-2">
                     <span className="font-mono text-xs text-stone-500 line-through">$99.990</span>
                     <span className="font-mono text-4xl font-bold text-[#15110E]">$89.990</span>
-                    <span className="text-xs text-stone-600 font-medium">CLP / mes (tarifa congelada)</span>
+                    <span className="text-xs text-stone-600 font-medium">CLP / mes</span>
                   </div>
-                  <p className="mt-3 text-xs text-stone-700 leading-relaxed">
-                    Usa los mismos platos de tu Carta QR para publicar todos los días en 4 redes y premiar la recurrencia de tus comensales.
+                  <p className="mt-3 text-xs sm:text-sm text-stone-700 leading-relaxed">
+                    Usa los platos de tu Carta QR para publicar todos los días en 4 redes y premiar a quienes vuelven a tu local.
                   </p>
-                  <ul className="mt-6 space-y-2.5 text-xs text-[#15110E] font-medium">
-                    <li>✓ <strong>SocialPilot Carta QR completo incluido</strong></li>
-                    <li>✓ <strong>Marketing Crecimiento:</strong> 30 posteos/mes en hasta 4 redes</li>
-                    <li>✓ <strong>SocialPilot Fideliza:</strong> tarjetas de sellos digitales para tu local</li>
-                    <li>✓ Un solo Catálogo Central sin cargar platos dos veces</li>
-                    <li>✓ Soporte prioritario en puesta en marcha</li>
+                  <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-[#15110E] font-medium">
+                    {[
+                      "SocialPilot Carta QR completo incluido",
+                      "30 publicaciones al mes en hasta 4 redes sociales",
+                      "SocialPilot Fideliza con tarjetas de sellos digitales",
+                      "Un solo Catálogo Central sin cargar platos dos veces",
+                      "Acompañamiento en la puesta en marcha inicial",
+                    ].map((feat) => (
+                      <li key={feat} className="flex items-start gap-2.5">
+                        <span className="font-mono font-bold text-[#B84318] shrink-0">✓</span>
+                        <span>{feat}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
                 <Link
@@ -767,80 +729,73 @@ export default function CartaQrLandingPage() {
               </div>
             </div>
 
-            <div className="mt-8 text-center text-xs text-[#A99B8C]">
-              ¿Prefieres sumar solo tarjetas de sellos en tu local? Activa el{" "}
+            <div className="mt-8 text-xs sm:text-sm text-[var(--muted)]">
+              ¿Prefieres sumar solo tarjetas de sellos para tu salón? Revisa el{" "}
               <Link
                 href="/registro?module=qr&plan=qr_fideliza"
-                className="font-semibold text-[#E59866] underline"
+                className="font-semibold text-[var(--accent)] underline"
               >
-                Combo Local Carta QR + Fideliza por $29.990 CLP/mes
+                Combo Local Carta QR + Fideliza por $29.990/mes
               </Link>
+              .
             </div>
           </div>
         </section>
 
-        {/* 7. PREGUNTAS FRECUENTES + FINAL CTA */}
-        <section id="faq" className="bg-[#1E1814] py-20 lg:py-24">
-          <div className="mx-auto max-w-3xl px-4 sm:px-6">
-            <div className="text-center">
-              <h2
-                className="text-2xl sm:text-3xl font-normal text-[#F4ECE2]"
-                style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
-              >
-                Respuestas claras antes de publicar tu carta
-              </h2>
-            </div>
-
-            <div className="mt-10 border-t border-[#F4ECE2]/12">
-              {FAQS_QR.map((item, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div key={item.q} className="border-b border-[#F4ECE2]/12">
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="flex w-full items-center justify-between gap-4 py-4 text-left text-sm font-semibold text-[#F4ECE2] hover:text-[#E59866] transition-colors cursor-pointer"
-                      aria-expanded={isOpen}
-                    >
-                      <span>{item.q}</span>
-                      <span className="font-mono text-base text-[#E59866] shrink-0">
-                        {isOpen ? "−" : "+"}
-                      </span>
-                    </button>
-                    {isOpen && (
-                      <div className="pb-5 pr-8 text-xs sm:text-sm leading-relaxed text-[#A99B8C]">
-                        {item.a}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Closing CTA */}
-            <div className="mt-14 rounded-2xl border border-[#F4ECE2]/15 bg-[#15110E] p-7 sm:p-10 text-center">
-              <h3
-                className="text-xl sm:text-3xl font-normal text-[#F4ECE2]"
-                style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
-              >
-                Publica hoy la carta digital de tu local y olvídate de los PDFs viejos.
-              </h3>
-              <p className="mx-auto mt-2.5 max-w-lg text-xs sm:text-sm text-[#A99B8C]">
-                Crea tu cuenta, registra tus platos y descarga tu código QR listo para imprimir en tus mesas.
-              </p>
-              <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-                <Link
-                  href="/registro?module=qr&plan=carta_qr"
-                  className="w-full sm:w-auto rounded-xl bg-[#D96B27] hover:bg-[#E57A35] px-6 py-3 text-xs font-semibold text-white transition-colors"
+        {/* 7. FAQ + CIERRE DIRECTO */}
+        <section id="faq" className="bg-[var(--well)] py-20 lg:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 items-start">
+              <div className="lg:col-span-5 space-y-4">
+                <h2
+                  className="text-3xl sm:text-4xl font-normal text-[var(--ink)] leading-tight"
+                  style={{ fontFamily: "var(--font-young-serif), Georgia, serif" }}
                 >
-                  Crear mi Carta QR ahora
-                </Link>
-                <Link
-                  href={DEMO_MENU_URL}
-                  className="w-full sm:w-auto rounded-xl border border-[#F4ECE2]/20 bg-[#1E1814] hover:bg-[#27201B] px-6 py-3 text-xs font-semibold text-[#F4ECE2] transition-colors"
-                >
-                  Ver carta demo
-                </Link>
+                  Publica tu carta hoy y olvídate de reimprimir QR.
+                </h2>
+                <p className="text-sm text-[var(--muted)] leading-relaxed">
+                  Creas tu cuenta, subes tus categorías y descargas los códigos listos para tus mesas en pocos minutos.
+                </p>
+                <div className="pt-2 flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/registro?module=qr&plan=carta_qr"
+                    className="rounded-xl bg-[#D96B27] hover:bg-[#E57A35] px-5 py-3 text-xs font-semibold text-white transition-colors"
+                  >
+                    Crear mi Carta QR ahora
+                  </Link>
+                  <Link
+                    href={DEMO_MENU_URL}
+                    className="rounded-xl border border-[#F4ECE2]/20 bg-[var(--paper)] hover:bg-[var(--card)] px-5 py-3 text-xs font-semibold text-[var(--ink)] transition-colors"
+                  >
+                    Ver carta demo
+                  </Link>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 border-t border-[#F4ECE2]/12">
+                {FAQS_QR.map((item, idx) => {
+                  const isOpen = openFaq === idx;
+                  return (
+                    <div key={item.q} className="border-b border-[#F4ECE2]/12">
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaq(isOpen ? null : idx)}
+                        className="flex w-full items-center justify-between gap-4 py-5 text-left text-sm sm:text-base font-semibold text-[var(--ink)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+                        aria-expanded={isOpen}
+                      >
+                        <span>{item.q}</span>
+                        <span className="font-mono text-base text-[var(--accent)] shrink-0">
+                          {isOpen ? "−" : "+"}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div className="pb-5 pr-8 text-sm leading-relaxed text-[var(--muted)]">
+                          {item.a}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -850,7 +805,7 @@ export default function CartaQrLandingPage() {
       <ProductEcosystemFooter
         currentVertical="menu"
         surface="dark"
-        tagline="SocialPilot Carta QR entrega autonomía total a restaurantes, cafeterías y bares para gestionar sus platos, precios y promociones al instante."
+        tagline="Tu carta digital siempre actualizada para mesas, retiro y delivery, editable desde el celular en segundos."
       />
     </div>
   );
