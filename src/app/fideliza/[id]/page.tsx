@@ -6,17 +6,11 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import {
   FaGift,
-  FaStar,
-  FaCoffee,
-  FaHeart,
-  FaFire,
-  FaCrown,
   FaCamera,
   FaKey,
   FaQrcode,
   FaInstagram,
   FaWhatsapp,
-  FaCheckCircle,
   FaHistory,
   FaUtensils,
   FaTicketAlt,
@@ -24,19 +18,19 @@ import {
   FaSpinner,
 } from "react-icons/fa";
 
+import StampIcon from "../../../components/fideliza/StampIcon";
 import {
   resolveMemberStamps,
   getLoyaltyUnitLabels,
 } from "../../../lib/fideliza-helpers";
+import {
+  normalizeWalletPhone,
+  formatDisplayPhone,
+  saveGlobalFidelizaIdentity,
+  readGlobalFidelizaIdentity,
+} from "../../../lib/fideliza-wallet";
 
-const STAMP_ICONS: Record<string, React.ReactNode> = {
-  star: <FaStar />,
-  coffee: <FaCoffee />,
-  gift: <FaGift />,
-  heart: <FaHeart />,
-  fire: <FaFire />,
-  crown: <FaCrown />,
-};
+type AuthStep = "phone" | "quick_join" | "register";
 
 function PublicFidelizaClientContent() {
   const params = useParams();
@@ -50,31 +44,41 @@ function PublicFidelizaClientContent() {
   const [config, setConfig] = useState<any>(null);
   const [member, setMember] = useState<any>(null);
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [otherClubsCount, setOtherClubsCount] = useState<number>(0);
 
-  // Formulario de registro/ingreso
-  const [nameInput, setNameInput] = useState("");
+  // Flujo inteligente de ingreso en 2 pasos (teléfono primero -> 1 toque o nombre)
+  const [authStep, setAuthStep] = useState<AuthStep>("phone");
   const [phoneInput, setPhoneInput] = useState("");
+  const [nameInput, setNameInput] = useState("");
   const [emailInput, setEmailInput] = useState("");
   const [birthdayInput, setBirthdayInput] = useState("");
+  const [showOptionalFields, setShowOptionalFields] = useState(false);
   const [submittingAuth, setSubmittingAuth] = useState(false);
 
-  // Modales de validación
-  const [activeModal, setActiveModal] = useState<"none" | "pin" | "receipt" | "my_qr" | "redeem">("none");
+  // Modales de operación en caja
+  const [activeModal, setActiveModal] = useState<"none" | "pin" | "my_qr" | "redeem">("none");
+  const [showRedeemPinForm, setShowRedeemPinForm] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [purchaseAmountInput, setPurchaseAmountInput] = useState("");
   const [selectedRewardCode, setSelectedRewardCode] = useState("");
   const [validating, setValidating] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; title: string; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    title: string;
+    text: string;
+  } | null>(null);
   const [memberQrUrl, setMemberQrUrl] = useState("");
 
+  // Cargar datos del club + detectar identidad recordada (local o global)
   useEffect(() => {
     if (!loyaltyId) return;
     const urlPhone = searchParams.get("phone");
-    const savedPhone =
-      urlPhone ||
-      (typeof window !== "undefined" ? localStorage.getItem(`sp_fideliza_phone_${loyaltyId}`) : null);
+    const clubSavedPhone =
+      typeof window !== "undefined" ? localStorage.getItem(`sp_fideliza_phone_${loyaltyId}`) : null;
+    const globalIdentity = readGlobalFidelizaIdentity();
 
-    loadClubData(savedPhone || undefined);
+    const candidatePhone = urlPhone || clubSavedPhone || globalIdentity.phone || "";
+    initClub(candidatePhone, globalIdentity.name || "");
   }, [loyaltyId]);
 
   useEffect(() => {
@@ -85,16 +89,79 @@ function PublicFidelizaClientContent() {
     }
   }, [member?.cleanPhone, loyaltyId]);
 
-  const loadClubData = async (phoneToFetch?: string) => {
+  // Consultar cuántas tarjetas totales tiene este teléfono en Fideliza (no bloqueante)
+  const refreshWalletCount = async (cleanPhone: string) => {
+    const clean = normalizeWalletPhone(cleanPhone);
+    if (!clean) return { count: 0, customerName: "" };
+    try {
+      const res = await fetch(`/api/public/fideliza/lookup?phone=${encodeURIComponent(clean)}`);
+      const data = await res.json();
+      if (res.ok) {
+        const count = Number(data.totalCards ?? data.cards?.length ?? 0);
+        setOtherClubsCount(count);
+        return { count, customerName: String(data.customerName || "") };
+      }
+    } catch {
+      // Silencioso: no interrumpe la carga de la tarjeta
+    }
+    return { count: 0, customerName: "" };
+  };
+
+  const initClub = async (candidatePhone: string, rememberedName: string) => {
     setLoading(true);
     setError(null);
     try {
-      const query = phoneToFetch ? `?phone=${encodeURIComponent(phoneToFetch)}` : "";
+      const clean = normalizeWalletPhone(candidatePhone);
+      const query = clean ? `?phone=${encodeURIComponent(clean)}` : "";
       const res = await fetch(`/api/public/fideliza/${loyaltyId}${query}`);
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "No se pudo cargar el club de beneficios");
+        throw new Error(data.error || "No se pudo cargar el club de beneficios.");
       }
+
+      setClubEnabled(data.enabled !== false);
+      setBusiness(data.business);
+      setConfig(data.config);
+
+      if (data.member) {
+        setMember(data.member);
+        setTransactions(data.transactions || []);
+        const memberPhone = data.member.cleanPhone || clean;
+        if (memberPhone) {
+          saveGlobalFidelizaIdentity(memberPhone, data.member.name);
+          if (typeof window !== "undefined") {
+            localStorage.setItem(`sp_fideliza_phone_${loyaltyId}`, memberPhone);
+          }
+          refreshWalletCount(memberPhone);
+        }
+      } else if (clean) {
+        // El usuario ya usó Fideliza antes (o vino con ?phone=), pero aún no es socio de ESTE local
+        setPhoneInput(formatDisplayPhone(clean));
+        const walletInfo = await refreshWalletCount(clean);
+        const knownName = walletInfo.customerName || rememberedName;
+        if (knownName) {
+          setNameInput(knownName);
+          setAuthStep("quick_join");
+        } else {
+          setAuthStep("register");
+        }
+      } else {
+        setAuthStep("phone");
+      }
+    } catch (err: any) {
+      setError(err.message || "Error de conexión.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadClubData = async (phoneToFetch?: string) => {
+    try {
+      const clean = phoneToFetch ? normalizeWalletPhone(phoneToFetch) : "";
+      const query = clean ? `?phone=${encodeURIComponent(clean)}` : "";
+      const res = await fetch(`/api/public/fideliza/${loyaltyId}${query}`);
+      const data = await res.json();
+      if (!res.ok) return;
       setClubEnabled(data.enabled !== false);
       setBusiness(data.business);
       setConfig(data.config);
@@ -102,16 +169,67 @@ function PublicFidelizaClientContent() {
         setMember(data.member);
         setTransactions(data.transactions || []);
       }
-    } catch (err: any) {
-      setError(err.message || "Error de conexión");
-    } finally {
-      setLoading(false);
+    } catch {
+      // ignore refresh error
     }
   };
 
-  const handleRegisterOrLogin = async (e: React.FormEvent) => {
+  // Paso 1: Verificar si el teléfono ya existe en este local o en otros locales de Fideliza
+  const handlePhoneContinue = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phoneInput.trim()) return;
+    const clean = normalizeWalletPhone(phoneInput);
+    if (!clean) {
+      setFeedback({
+        type: "error",
+        title: "Número incompleto",
+        text: "Ingresa al menos 8 dígitos de tu WhatsApp.",
+      });
+      return;
+    }
+
+    setSubmittingAuth(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/public/fideliza/${loyaltyId}?phone=${encodeURIComponent(clean)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "No pudimos validar tu número.");
+
+      if (data.member) {
+        // Socio existente: entra directo sin pedir nombre ni datos extra
+        setMember(data.member);
+        setTransactions(data.transactions || []);
+        saveGlobalFidelizaIdentity(clean, data.member.name);
+        if (typeof window !== "undefined") {
+          localStorage.setItem(`sp_fideliza_phone_${loyaltyId}`, clean);
+        }
+        refreshWalletCount(clean);
+        return;
+      }
+
+      // Nuevo en este local: revisar si ya tiene tarjeta en otro comercio Fideliza
+      const walletInfo = await refreshWalletCount(clean);
+      const savedName = walletInfo.customerName || readGlobalFidelizaIdentity().name || "";
+      setPhoneInput(formatDisplayPhone(clean));
+
+      if (savedName) {
+        setNameInput(savedName);
+        setAuthStep("quick_join");
+      } else {
+        setAuthStep("register");
+      }
+    } catch (err: any) {
+      setFeedback({ type: "error", title: "Atención", text: err.message });
+    } finally {
+      setSubmittingAuth(false);
+    }
+  };
+
+  // Paso 2 (o 1-toque desde quick_join): Activar tarjeta en este comercio
+  const handleCompleteRegistration = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const clean = normalizeWalletPhone(phoneInput);
+    if (!clean || !nameInput.trim()) return;
+
     setSubmittingAuth(true);
     setFeedback(null);
     try {
@@ -120,28 +238,32 @@ function PublicFidelizaClientContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "register_or_login",
-          name: nameInput,
-          phone: phoneInput,
-          email: emailInput,
-          birthday: birthdayInput,
+          name: nameInput.trim(),
+          phone: phoneInput.trim(),
+          email: emailInput.trim(),
+          birthday: birthdayInput.trim(),
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error al ingresar");
+      if (!res.ok) throw new Error(data.error || "No se pudo activar tu tarjeta.");
 
+      const memberPhone = data.member?.cleanPhone || clean;
       setMember(data.member);
+      saveGlobalFidelizaIdentity(memberPhone, data.member?.name || nameInput.trim());
       if (typeof window !== "undefined") {
-        localStorage.setItem(`sp_fideliza_phone_${loyaltyId}`, data.member.cleanPhone || phoneInput);
-        localStorage.setItem("sp_fideliza_phone", data.member.cleanPhone || phoneInput);
+        localStorage.setItem(`sp_fideliza_phone_${loyaltyId}`, memberPhone);
       }
+
       if (data.isNew && config?.welcomeBonus) {
         setFeedback({
           type: "success",
-          title: "¡Bienvenido/a al Club!",
-          text: "Hemos acreditado tu 1er sello de regalo por registrarte.",
+          title: "¡Tarjeta activada!",
+          text: `Sumamos tu 1er ${getLoyaltyUnitLabels(config?.mode).stampNoun} de bienvenida.`,
         });
       }
-      await loadClubData(data.member.cleanPhone || phoneInput);
+
+      await loadClubData(memberPhone);
+      refreshWalletCount(memberPhone);
     } catch (err: any) {
       setFeedback({ type: "error", title: "Atención", text: err.message });
     } finally {
@@ -166,7 +288,7 @@ function PublicFidelizaClientContent() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "No se pudo validar");
+      if (!res.ok) throw new Error(data.error || "No se pudo validar.");
 
       setMember(data.member);
       setPinInput("");
@@ -176,14 +298,14 @@ function PublicFidelizaClientContent() {
       if (data.unlockedNewReward) {
         setFeedback({
           type: "success",
-          title: "🎉 ¡Desbloqueaste tu Premio!",
+          title: "¡Desbloqueaste tu premio!",
           text: `Completaste la meta. Tu código de canje es ${data.latestRewardCode}.`,
         });
       } else {
         setFeedback({
           type: "success",
-          title: "✅ ¡Sello Acreditado!",
-          text: "Tu visita fue registrada correctamente.",
+          title: "Sello acreditado",
+          text: "Tu visita quedó registrada en tu tarjeta.",
         });
       }
       await loadClubData(member.cleanPhone);
@@ -242,15 +364,15 @@ function PublicFidelizaClientContent() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error al verificar la boleta");
+      if (!res.ok) throw new Error(data.error || "Error al verificar la boleta.");
 
       setMember(data.member);
       setActiveModal("none");
       setFeedback({
         type: "success",
-        title: data.unlockedNewReward ? "🎉 ¡Premio Desbloqueado!" : "🧾 ¡Boleta Validada con Éxito!",
+        title: data.unlockedNewReward ? "¡Premio desbloqueado!" : "Boleta validada",
         text: data.unlockedNewReward
-          ? `Has ganado: ${config?.rewardTitle}. Código: ${data.latestRewardCode}`
+          ? `Ganaste: ${config?.rewardTitle}. Código: ${data.latestRewardCode}`
           : "Nuestros agentes verificaron tu comprobante y sumaron tu visita.",
       });
       await loadClubData(member.cleanPhone);
@@ -265,7 +387,10 @@ function PublicFidelizaClientContent() {
   const handleInstagramBonus = async () => {
     if (!member) return;
     if (business?.instagramUsername) {
-      const handle = business.instagramUsername.replace(/^@/, "").replace(/https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "");
+      const handle = business.instagramUsername
+        .replace(/^@/, "")
+        .replace(/https?:\/\/(www\.)?instagram\.com\//i, "")
+        .replace(/\/$/, "");
       window.open(`https://instagram.com/${handle}`, "_blank");
     }
     setValidating(true);
@@ -283,8 +408,8 @@ function PublicFidelizaClientContent() {
       setMember(data.member);
       setFeedback({
         type: "success",
-        title: "📸 ¡Sello Extra Acreditado!",
-        text: "Gracias por seguirnos en Instagram. Sumamos +1 sello a tu tarjeta.",
+        title: "Sello extra sumado",
+        text: "Gracias por seguirnos en Instagram. Sumamos +1 a tu tarjeta.",
       });
       await loadClubData(member.cleanPhone);
     } catch (err: any) {
@@ -311,15 +436,16 @@ function PublicFidelizaClientContent() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error al canjear");
+      if (!res.ok) throw new Error(data.error || "No se pudo canjear.");
 
       setMember(data.member);
       setPinInput("");
+      setShowRedeemPinForm(false);
       setActiveModal("none");
       setFeedback({
         type: "success",
-        title: "🥳 ¡Premio Canjeado!",
-        text: `Disfruta tu ${config?.rewardTitle}. ¡Gracias por tu preferencia!`,
+        title: "¡Premio canjeado!",
+        text: `Disfruta tu ${config?.rewardTitle}. Gracias por volver.`,
       });
       await loadClubData(member.cleanPhone);
     } catch (err: any) {
@@ -335,23 +461,31 @@ function PublicFidelizaClientContent() {
     }
     setMember(null);
     setTransactions([]);
+    setPhoneInput("");
+    setNameInput("");
+    setAuthStep("phone");
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-white">
-        <div className="w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm font-bold text-slate-300">Cargando Club de Beneficios...</p>
+      <div className="min-h-screen bg-[#11161D] flex flex-col items-center justify-center p-6 text-white">
+        <div className="w-10 h-10 border-3 border-[#F2DC4E] border-t-transparent rounded-full animate-spin mb-4" />
+        <p className="text-sm font-bold text-stone-300">Cargando tu tarjeta...</p>
       </div>
     );
   }
 
   if (error || !business || !config) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-center text-white">
-        <div className="text-5xl mb-4">🎁</div>
-        <h1 className="text-xl font-black mb-2">Club no disponible</h1>
-        <p className="text-sm text-slate-400 max-w-xs">{error || "No encontramos este comercio."}</p>
+      <div className="min-h-screen bg-[#11161D] flex flex-col items-center justify-center p-6 text-center text-white space-y-3">
+        <h1 className="text-xl font-extrabold">Club no disponible</h1>
+        <p className="text-sm text-stone-400 max-w-xs">{error || "No encontramos este comercio."}</p>
+        <Link
+          href="/fideliza/billetera"
+          className="rounded-xl bg-[#F2DC4E] px-5 py-2.5 text-xs font-extrabold text-[#151E28]"
+        >
+          Ir a mi billetera
+        </Link>
       </div>
     );
   }
@@ -362,39 +496,43 @@ function PublicFidelizaClientContent() {
   const units = getLoyaltyUnitLabels(config.mode);
   const remaining = Math.max(0, goal - currentStamps);
   const progressPct = Math.min(100, Math.round((currentStamps / goal) * 100));
-  const stampIconKey = String(config.stampIcon || "star").trim();
-  const stampIconNode = STAMP_ICONS[stampIconKey] ? (
-    STAMP_ICONS[stampIconKey]
-  ) : (
-    <span className="leading-none">{stampIconKey}</span>
-  );
+  const walletPhoneParam =
+    member?.cleanPhone || normalizeWalletPhone(phoneInput) || readGlobalFidelizaIdentity().phone || "";
+  const walletHref = walletPhoneParam
+    ? `/fideliza/billetera?phone=${encodeURIComponent(walletPhoneParam)}`
+    : "/fideliza/billetera";
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white pb-16 selection:bg-orange-500 selection:text-white">
-      {/* Barra superior de navegación hacia la Billetera Multinegocio */}
-      <div className="bg-slate-900/95 border-b border-white/10 px-4 py-2.5 backdrop-blur-md sticky top-0 z-40">
+    <div
+      className="min-h-screen bg-[#11161D] text-[#F6F3EA] pb-16 selection:bg-[#F2DC4E] selection:text-[#151E28] overflow-x-clip"
+      style={{ fontFamily: "var(--font-outfit), sans-serif" }}
+    >
+      {/* Barra superior B2C -> siempre lleva a la Billetera del cliente, nunca a ventas B2B */}
+      <div className="bg-[#151E28]/95 border-b border-white/10 px-4 py-3 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-md mx-auto flex items-center justify-between text-xs">
           <Link
-            href={member?.cleanPhone ? `/fideliza?phone=${member.cleanPhone}` : "/fideliza"}
-            className="text-slate-300 hover:text-white font-bold flex items-center gap-1.5 transition-colors"
+            href={walletHref}
+            className="text-stone-200 hover:text-[#F2DC4E] font-bold flex items-center gap-1.5 transition-colors"
           >
             <span>←</span>
-            <span>Ver mis otras tarjetas (Billetera)</span>
+            <span>
+              Mis tarjetas{otherClubsCount > 1 ? ` (${otherClubsCount})` : ""}
+            </span>
           </Link>
           <Link
-            href="/fideliza"
-            className="text-[11px] font-black uppercase text-amber-400 hover:text-amber-300 transition-colors"
+            href={walletHref}
+            className="font-mono text-[11px] font-bold text-[#F2DC4E] hover:underline"
           >
-            Fideliza
+            Billetera Fideliza
           </Link>
         </div>
       </div>
 
-      {/* Cabecera superior con halo de color de marca */}
+      {/* Cabecera de marca del comercio */}
       <div
-        className="relative overflow-hidden pt-8 pb-14 px-5 border-b border-white/10"
+        className="relative pt-7 pb-14 px-5 border-b border-white/10"
         style={{
-          background: `radial-gradient(circle at 50% 0%, ${brandColor}35 0%, #020617 75%)`,
+          background: `radial-gradient(circle at 50% 0%, ${brandColor}30 0%, #11161D 78%)`,
         }}
       >
         <div className="max-w-md mx-auto flex flex-col items-center text-center">
@@ -402,280 +540,427 @@ function PublicFidelizaClientContent() {
             <img
               src={business.logoUrl}
               alt={business.name}
-              className="w-20 h-20 rounded-3xl object-contain bg-white p-2 shadow-xl border border-white/20 mb-3"
+              className="w-18 h-18 rounded-2xl object-contain bg-white p-2 shadow-lg border border-white/20 mb-3"
             />
           ) : (
             <div
-              className="w-16 h-16 rounded-3xl flex items-center justify-center text-2xl font-black shadow-xl mb-3 text-white"
+              className="w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-black shadow-lg mb-3 text-white"
               style={{ backgroundColor: brandColor }}
             >
               {business.name.slice(0, 2).toUpperCase()}
             </div>
           )}
 
-          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-black uppercase tracking-widest bg-white/10 text-amber-300 border border-white/15 mb-2">
-            ✨ {config.programName || "Club VIP"}
+          <span className="text-xs font-bold text-[#F2DC4E] mb-1">
+            {config.programName || "Club VIP"}
           </span>
-          <h1 className="text-2xl font-black tracking-tight text-white">{business.name}</h1>
-          <p className="text-xs text-slate-400 mt-1 max-w-xs">{business.rubro}</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-white">{business.name}</h1>
+          {business.rubro && (
+            <p className="text-xs text-stone-400 mt-0.5 max-w-xs">{business.rubro}</p>
+          )}
 
           {business.menuDigitalEnabled && (
             <Link
               href={`/menu/${loyaltyId}`}
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-bold text-white border border-white/15 transition"
+              className="mt-3.5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white border border-white/15 transition-colors"
             >
-              <FaUtensils className="text-amber-400" />
-              <span>Ver Carta Digital / Catálogo</span>
+              <FaUtensils className="text-[#F2DC4E]" />
+              <span>Ver Carta Digital</span>
             </Link>
           )}
         </div>
       </div>
 
-      {/* Contenedor Principal Estilo Wallet */}
+      {/* Contenedor principal */}
       <div className="max-w-md mx-auto px-4 -mt-8 space-y-5 relative z-10">
-        {/* Mensaje de Alerta / Éxito */}
+        {/* Alerta / Feedback */}
         {feedback && (
           <div
-            className={`p-4 rounded-2xl border flex items-start justify-between gap-3 shadow-xl animate-in fade-in slide-in-from-top-3 ${
+            className={`p-4 rounded-2xl border flex items-start justify-between gap-3 shadow-xl ${
               feedback.type === "success"
-                ? "bg-emerald-950/95 border-emerald-500/40 text-emerald-100"
-                : "bg-rose-950/95 border-rose-500/40 text-rose-100"
+                ? "bg-[#123325] border-[#1EA866]/50 text-emerald-50"
+                : "bg-[#3A161D] border-rose-500/50 text-rose-50"
             }`}
           >
             <div>
-              <p className="text-xs font-black uppercase tracking-wider">
-                {feedback.title}
-              </p>
-              <p className="text-xs mt-1 text-slate-200 leading-relaxed">{feedback.text}</p>
+              <p className="text-xs font-extrabold">{feedback.title}</p>
+              <p className="text-xs mt-0.5 text-stone-200 leading-relaxed">{feedback.text}</p>
             </div>
             <button
+              type="button"
               onClick={() => setFeedback(null)}
-              className="text-white/60 hover:text-white text-sm font-bold px-1"
+              className="text-white/60 hover:text-white text-sm font-bold px-1 cursor-pointer"
+              aria-label="Cerrar aviso"
             >
               ✕
             </button>
           </div>
         )}
 
-        {/* VISTA 1: CLUB PAUSADO O CLIENTE AÚN NO IDENTIFICADO */}
+        {/* VISTA 1: CLUB PAUSADO O INGRESO INTELIGENTE */}
         {!clubEnabled && !member ? (
-          <div className="bg-slate-900/95 border border-amber-500/30 rounded-3xl p-6 shadow-2xl space-y-4 text-center backdrop-blur-md">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-400 text-2xl mx-auto">
-              ⏸️
-            </div>
-            <h2 className="text-lg font-black text-white">Club pausado temporalmente</h2>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              {business.name} pausó temporalmente las nuevas inscripciones en su club de beneficios. Si ya eres socio, podrás volver a ver tus sellos en cuanto lo reactiven.
+          <div className="bg-[#18212C] border border-amber-500/30 rounded-2xl p-6 shadow-xl space-y-4 text-center">
+            <h2 className="text-lg font-extrabold text-white">Club pausado temporalmente</h2>
+            <p className="text-xs text-stone-300 leading-relaxed">
+              {business.name} pausó temporalmente las nuevas inscripciones. Si ya eres socio, tus sellos siguen guardados en tu billetera.
             </p>
-            <div className="flex flex-col gap-2 pt-2">
+            <div className="flex flex-col gap-2.5 pt-2">
               {business.menuDigitalEnabled && (
                 <Link
                   href={`/menu/${loyaltyId}`}
-                  className="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition"
+                  className="w-full py-3 rounded-xl bg-[#F2DC4E] hover:bg-[#F7E56C] text-[#151E28] font-extrabold text-xs transition-colors"
                 >
                   Ver Carta Digital →
                 </Link>
               )}
               <Link
-                href="/fideliza"
-                className="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs transition"
+                href={walletHref}
+                className="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-stone-200 font-bold text-xs transition-colors"
               >
-                Ir a Billetera Fideliza
+                Ir a mi Billetera
               </Link>
             </div>
           </div>
         ) : !member ? (
-          <div className="bg-slate-900/95 border border-white/10 rounded-3xl p-6 shadow-2xl space-y-5 backdrop-blur-md">
-            <div className="text-center space-y-1.5">
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-orange-500/20 text-orange-400 text-2xl mb-1">
+          <div className="bg-[#18212C] border border-white/12 rounded-2xl p-6 shadow-2xl space-y-5">
+            {/* Resumen claro de la recompensa */}
+            <div className="text-center space-y-1.5 border-b border-white/10 pb-4">
+              <div
+                className="inline-flex items-center justify-center w-11 h-11 rounded-xl text-white text-lg mb-1"
+                style={{ backgroundColor: brandColor }}
+              >
                 <FaGift />
               </div>
-              <h2 className="text-lg font-black text-white">
-                ¡Suma {units.plural} y gana premios!
+              <h2 className="text-lg font-extrabold text-white">
+                Junta {goal} {units.plural} y gana
               </h2>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Completa{" "}
-                <strong className="text-white">
-                  {goal} {units.plural}
-                </strong>{" "}
-                y llévate:{" "}
-                <strong className="text-amber-400">{config.rewardTitle}</strong>
-              </p>
+              <p className="text-sm font-bold text-[#F2DC4E]">{config.rewardTitle}</p>
               {config.mode === "amount" && (
-                <p className="text-[11px] font-bold text-slate-400">
-                  Acumulas 1 punto por cada ${(Number(config.amountPerPoint) || 1000).toLocaleString("es-CL")} de compra.
+                <p className="text-xs text-stone-400">
+                  1 punto por cada ${(Number(config.amountPerPoint) || 1000).toLocaleString("es-CL")} de compra.
                 </p>
               )}
               {config.welcomeBonus && (
-                <p className="text-[11px] font-bold text-emerald-400 pt-1">
-                  🎁 ¡Inscríbete hoy y recibe tu 1er {units.stampNoun} gratis!
+                <p className="text-xs font-bold text-[#6EBF8B] pt-1">
+                  Te regalamos tu 1er {units.stampNoun} al activar tu tarjeta hoy.
                 </p>
               )}
             </div>
 
-            <form onSubmit={handleRegisterOrLogin} className="space-y-3.5">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  Tu Nombre
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej: Camila Soto"
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  className="w-full bg-slate-950 border border-white/15 focus:border-orange-500 rounded-xl px-4 py-3 text-sm font-semibold text-white outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  Tu WhatsApp (será tu N° de socio)
-                </label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="+56 9 1234 5678"
-                  value={phoneInput}
-                  onChange={(e) => setPhoneInput(e.target.value)}
-                  className="w-full bg-slate-950 border border-white/15 focus:border-orange-500 rounded-xl px-4 py-3 text-sm font-semibold text-white outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* PASO A: Solo WhatsApp (permite entrar en 1 paso si ya es socio) */}
+            {authStep === "phone" && (
+              <form onSubmit={handlePhoneContinue} className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Correo (opcional)
+                  <label
+                    htmlFor="member-phone"
+                    className="block text-xs font-bold text-stone-300 mb-1.5"
+                  >
+                    Tu número de WhatsApp
                   </label>
                   <input
-                    type="email"
-                    placeholder="tu@correo.cl"
-                    value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
-                    className="w-full bg-slate-950 border border-white/15 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white outline-none"
+                    id="member-phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    required
+                    placeholder="+56 9 1234 5678"
+                    value={phoneInput}
+                    onChange={(e) => setPhoneInput(e.target.value)}
+                    className="w-full bg-[#11161D] border border-white/20 focus:border-[#F2DC4E] rounded-xl px-4 py-3.5 font-mono text-base font-bold text-white outline-none"
                   />
                 </div>
+
+                <button
+                  type="submit"
+                  disabled={submittingAuth}
+                  className="w-full py-3.5 rounded-xl font-extrabold text-sm text-white shadow-md transition-opacity hover:opacity-95 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  {submittingAuth ? (
+                    <>
+                      <FaSpinner className="animate-spin" />
+                      <span>Verificando...</span>
+                    </>
+                  ) : (
+                    <span>Continuar →</span>
+                  )}
+                </button>
+
+                <p className="text-xs text-center text-stone-400">
+                  Si ya tienes tarjeta aquí, entras directo. Si es tu primera visita, solo te pediremos tu nombre.
+                </p>
+              </form>
+            )}
+
+            {/* PASO B: 1-Toque para clientes que YA usan Fideliza en otro comercio */}
+            {authStep === "quick_join" && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-[#1EA866]/35 bg-[#1EA866]/10 p-4 space-y-1">
+                  <p className="text-sm font-extrabold text-white">
+                    ¡Hola, {nameInput.split(" ")[0]}!
+                  </p>
+                  <p className="text-xs text-stone-300 leading-relaxed">
+                    {otherClubsCount > 0
+                      ? `Ya tienes ${otherClubsCount} ${otherClubsCount === 1 ? "tarjeta activa" : "tarjetas activas"} en Fideliza con ${formatDisplayPhone(phoneInput)}.`
+                      : `Reconocimos tu número ${formatDisplayPhone(phoneInput)}.`}{" "}
+                    ¿Sumamos <strong>{business.name}</strong> a tu misma billetera?
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleCompleteRegistration()}
+                  disabled={submittingAuth}
+                  className="w-full py-3.5 rounded-xl font-extrabold text-sm text-white shadow-md transition-opacity hover:opacity-95 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  {submittingAuth ? (
+                    <>
+                      <FaSpinner className="animate-spin" />
+                      <span>Activando tarjeta...</span>
+                    </>
+                  ) : (
+                    <span>Sumar a mi billetera en 1 toque →</span>
+                  )}
+                </button>
+
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setAuthStep("register")}
+                    className="text-stone-400 hover:text-white transition-colors cursor-pointer"
+                  >
+                    Editar mis datos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhoneInput("");
+                      setNameInput("");
+                      setAuthStep("phone");
+                    }}
+                    className="text-stone-400 hover:text-white transition-colors cursor-pointer"
+                  >
+                    Usar otro número
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* PASO C: Nuevo socio en Fideliza (solo Nombre requerido, opcionales colapsados) */}
+            {authStep === "register" && (
+              <form onSubmit={handleCompleteRegistration} className="space-y-4">
+                <div className="flex items-center justify-between text-xs text-stone-300 bg-[#11161D] rounded-xl px-3.5 py-2.5 border border-white/10">
+                  <span className="font-mono font-bold">{formatDisplayPhone(phoneInput)}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAuthStep("phone")}
+                    className="text-[#F2DC4E] font-bold hover:underline cursor-pointer"
+                  >
+                    Cambiar
+                  </button>
+                </div>
+
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Cumpleaños (opcional)
+                  <label
+                    htmlFor="member-name"
+                    className="block text-xs font-bold text-stone-300 mb-1.5"
+                  >
+                    ¿Cómo te llamas?
                   </label>
                   <input
+                    id="member-name"
                     type="text"
-                    maxLength={10}
-                    placeholder="Día/Mes (ej: 15/08)"
-                    value={birthdayInput}
-                    onChange={(e) => setBirthdayInput(e.target.value)}
-                    className="w-full bg-slate-950 border border-white/15 focus:border-orange-500 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white outline-none"
+                    required
+                    autoFocus
+                    placeholder="Ej: Camila Soto"
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    className="w-full bg-[#11161D] border border-white/20 focus:border-[#F2DC4E] rounded-xl px-4 py-3 text-sm font-semibold text-white outline-none"
                   />
                 </div>
-              </div>
 
-              <button
-                type="submit"
-                disabled={submittingAuth}
-                className="w-full py-3.5 rounded-2xl font-black text-sm text-white shadow-lg transition transform active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
-                style={{ backgroundColor: brandColor }}
-              >
-                {submittingAuth ? (
-                  <>
-                    <FaSpinner className="animate-spin" />
-                    <span>Activando tu tarjeta...</span>
-                  </>
+                {!showOptionalFields ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowOptionalFields(true)}
+                    className="text-xs font-semibold text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                  >
+                    + Agregar correo o cumpleaños (opcional)
+                  </button>
                 ) : (
-                  <>
-                    <span>Abrir mi Tarjeta VIP</span>
-                    <span>→</span>
-                  </>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-400 mb-1">
+                        Correo (opcional)
+                      </label>
+                      <input
+                        type="email"
+                        placeholder="tu@correo.cl"
+                        value={emailInput}
+                        onChange={(e) => setEmailInput(e.target.value)}
+                        className="w-full bg-[#11161D] border border-white/15 focus:border-[#F2DC4E] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-stone-400 mb-1">
+                        Cumpleaños (opcional)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={10}
+                        placeholder="Día/Mes (ej: 15/08)"
+                        value={birthdayInput}
+                        onChange={(e) => setBirthdayInput(e.target.value)}
+                        className="w-full bg-[#11161D] border border-white/15 focus:border-[#F2DC4E] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white outline-none"
+                      />
+                    </div>
+                  </div>
                 )}
-              </button>
-            </form>
 
-            <p className="text-[11px] text-center text-slate-500">
-              Si ya tienes cuenta, solo ingresa tu mismo número de WhatsApp para ver tus {units.plural}.
-            </p>
+                <button
+                  type="submit"
+                  disabled={submittingAuth}
+                  className="w-full py-3.5 rounded-xl font-extrabold text-sm text-white shadow-md transition-opacity hover:opacity-95 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  {submittingAuth ? (
+                    <>
+                      <FaSpinner className="animate-spin" />
+                      <span>Activando tu tarjeta...</span>
+                    </>
+                  ) : (
+                    <span>Activar mi tarjeta →</span>
+                  )}
+                </button>
+              </form>
+            )}
           </div>
         ) : (
           /* VISTA 2: TARJETA ACTIVA DEL SOCIO */
           <>
             {!clubEnabled && (
               <div className="p-4 rounded-2xl bg-amber-950/90 border border-amber-500/40 text-amber-100 text-xs leading-relaxed">
-                ⏸️ Este club se encuentra pausado temporalmente para nuevas visitas. Tus {units.plural} y premios acumulados siguen respaldados.
+                Este club está pausado temporalmente para nuevas visitas. Tus {units.plural} y premios acumulados siguen respaldados.
               </div>
             )}
 
-            {/* TARJETA VISUAL DE SELLOS (ESTILO WALLET) */}
-            <div className="rounded-3xl p-6 shadow-2xl border border-white/15 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 space-y-5 relative overflow-hidden">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                    Socio/a Club VIP
-                  </p>
-                  <h2 className="text-lg font-black text-white">{member.name}</h2>
-                  <p className="text-[11px] text-slate-400">{member.phone}</p>
+            {/* PREMIOS DESBLOQUEADOS LISTOS PARA CANJEAR (Arriba para que no se pierdan) */}
+            {Array.isArray(member.pendingRewards) && member.pendingRewards.length > 0 && (
+              <div className="rounded-2xl border-2 border-[#F2DC4E] bg-[#F2DC4E] text-[#151E28] p-5 space-y-3 shadow-xl">
+                <div className="flex items-center gap-2 font-extrabold text-xs uppercase tracking-wider">
+                  <FaTicketAlt />
+                  <span>
+                    {member.pendingRewards.length === 1
+                      ? "Tienes 1 premio listo para canjear"
+                      : `Tienes ${member.pendingRewards.length} premios listos para canjear`}
+                  </span>
                 </div>
-                <div className="text-right">
+                {member.pendingRewards.map((rw: any, i: number) => (
+                  <div
+                    key={i}
+                    className="bg-[#151E28] text-white rounded-xl p-4 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-extrabold truncate">{rw.rewardTitle}</p>
+                      <p className="text-xs font-mono font-bold text-[#F2DC4E] mt-0.5">
+                        Código: {rw.code}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedRewardCode(rw.code);
+                        setPinInput("");
+                        setShowRedeemPinForm(false);
+                        setActiveModal("redeem");
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-[#F2DC4E] hover:bg-[#F7E56C] text-[#151E28] font-extrabold text-xs shrink-0 transition-colors cursor-pointer"
+                    >
+                      Canjear →
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* TARJETA VISUAL DE SELLOS */}
+            <div className="rounded-2xl p-6 shadow-2xl border border-white/15 bg-[#18212C] space-y-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-stone-400">Socio/a</p>
+                  <h2 className="text-lg font-extrabold text-white truncate">{member.name}</h2>
+                  <p className="font-mono text-xs text-stone-400">
+                    {formatDisplayPhone(member.cleanPhone || member.phone || "")}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
                   <span
-                    className="inline-block px-3 py-1 rounded-2xl text-xs font-black text-white shadow"
+                    className="inline-block px-3 py-1 rounded-xl font-mono text-sm font-black text-white"
                     style={{ backgroundColor: brandColor }}
                   >
                     {currentStamps} / {goal}
                   </span>
-                  <p className="text-[10px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-stone-400 mt-1">
                     {config.mode === "amount" ? "Puntos" : "Visitas"}
                   </p>
                 </div>
               </div>
 
               {/* Recompensa Meta */}
-              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-center gap-3">
+              <div className="border-t border-white/10 pt-4 flex items-center gap-3">
                 {config.rewardProductImage ? (
                   <img
                     src={config.rewardProductImage}
                     alt={config.rewardTitle}
-                    className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/15 bg-slate-950"
+                    className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/15 bg-[#11161D]"
                   />
                 ) : (
                   <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 text-white shadow"
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0 text-white"
                     style={{ backgroundColor: brandColor }}
                   >
                     <FaGift />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                    Tu Recompensa Meta
-                  </p>
-                  <p className="text-sm font-black text-white truncate">
+                  <p className="text-xs font-bold text-[#F2DC4E]">Premio al completar</p>
+                  <p className="text-sm font-extrabold text-white truncate">
                     {config.rewardTitle}
                   </p>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-stone-400">
                     {remaining === 0
-                      ? "¡Meta completada! Canjea tu premio."
-                      : `Te ${remaining === 1 ? `falta 1 ${units.singular}` : `faltan ${remaining} ${units.plural}`} para ganar.`}
+                      ? "¡Meta lista! Canjea tu premio arriba."
+                      : `Te ${remaining === 1 ? `falta 1 ${units.singular}` : `faltan ${remaining} ${units.plural}`}.`}
                   </p>
                 </div>
               </div>
 
-              {/* Grilla de Sellos (si la meta es <= 12 mostramos casilleros individuales, sino barra) */}
+              {/* Grilla de Sellos (<= 12) o Barra de Progreso */}
               {goal <= 12 ? (
-                <div className="grid grid-cols-4 gap-3 pt-1">
+                <div className="grid grid-cols-4 gap-2.5 pt-1">
                   {Array.from({ length: goal }).map((_, idx) => {
                     const isFilled = idx < currentStamps;
                     const isLast = idx === goal - 1;
                     return (
                       <div
                         key={idx}
-                        className={`aspect-square rounded-2xl flex flex-col items-center justify-center border-2 transition-all duration-300 ${
+                        className={`aspect-square rounded-xl flex flex-col items-center justify-center border-2 transition-colors ${
                           isFilled
-                            ? "border-amber-400 bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 scale-102"
-                            : "border-white/10 bg-slate-950/70 text-slate-600"
+                            ? "border-[#F2DC4E] bg-[#1EA866] text-white"
+                            : "border-white/12 bg-[#11161D] text-stone-500"
                         }`}
                       >
-                        <span className="text-xl">
-                          {isFilled ? stampIconNode : isLast ? <FaGift className="text-amber-500/50" /> : idx + 1}
+                        <span className="text-lg">
+                          {isFilled ? (
+                            <StampIcon icon={config.stampIcon} />
+                          ) : isLast ? (
+                            <FaGift className="text-[#F2DC4E]/60" />
+                          ) : (
+                            <span className="font-mono text-sm font-bold">{idx + 1}</span>
+                          )}
                         </span>
-                        <span className="text-[9px] font-bold mt-1 uppercase opacity-80">
+                        <span className="text-[10px] font-bold mt-1 opacity-85">
                           {isFilled ? "Listo" : isLast ? "Premio" : `${units.stampNoun} ${idx + 1}`}
                         </span>
                       </div>
@@ -684,139 +969,130 @@ function PublicFidelizaClientContent() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <div className="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-white/10">
+                  <div className="w-full h-3 bg-[#11161D] rounded-full overflow-hidden border border-white/10">
                     <div
-                      className="h-full rounded-full transition-all duration-500"
+                      className="h-full rounded-full transition-[width] duration-300"
                       style={{ width: `${progressPct}%`, backgroundColor: brandColor }}
                     />
                   </div>
-                  <p className="text-xs text-right font-bold text-amber-400">{progressPct}% completado</p>
+                  <p className="text-xs text-right font-bold text-[#F2DC4E]">{progressPct}% completado</p>
                 </div>
               )}
 
               {config.rewardDescription && (
-                <p className="text-[11px] text-slate-400 text-center italic">
+                <p className="text-xs text-stone-400 text-center">
                   {config.rewardDescription}
                 </p>
               )}
             </div>
 
-            {/* PREMIOS DESBLOQUEADOS LISTOS PARA CANJEAR */}
-            {Array.isArray(member.pendingRewards) && member.pendingRewards.length > 0 && (
-              <div className="bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 border-2 border-amber-400 rounded-3xl p-5 space-y-3 shadow-xl">
-                <div className="flex items-center gap-2 text-amber-300 font-black text-xs uppercase tracking-wider">
-                  <FaTicketAlt />
-                  <span>¡Tienes {member.pendingRewards.length} Premio(s) para Canjear!</span>
-                </div>
-                {member.pendingRewards.map((rw: any, i: number) => (
-                  <div
-                    key={i}
-                    className="bg-slate-950/90 border border-amber-500/30 rounded-2xl p-4 flex items-center justify-between gap-3"
-                  >
-                    <div>
-                      <p className="text-sm font-black text-white">{rw.rewardTitle}</p>
-                      <p className="text-xs font-mono font-bold text-amber-400 mt-0.5">
-                        Código: {rw.code}
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => {
-                        setSelectedRewardCode(rw.code);
-                        setPinInput("");
-                        setActiveModal("redeem");
-                      }}
-                      className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shrink-0 transition cursor-pointer"
-                    >
-                      Canjear en Caja
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* ACCIONES PARA SUMAR VISITA / SELLO */}
+            {/* CÓMO SUMAR EN CAJA: 1 ACCIÓN PRINCIPAL CLARA + ALTERNATIVAS SECUNDARIAS */}
             {clubEnabled && (
-              <div className="bg-slate-900 border border-white/10 rounded-3xl p-5 space-y-3">
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
-                  ¿Estás en el local o hiciste una compra?
-                </h3>
-
-                <div className="grid grid-cols-1 gap-2.5">
-                  {config.allowPinValidation !== false && (
-                    <button
-                      onClick={() => {
-                        setPinInput("");
-                        setActiveModal("pin");
-                      }}
-                      className="w-full py-3.5 px-4 rounded-2xl font-black text-xs text-white flex items-center justify-between shadow-md transition hover:opacity-95 cursor-pointer"
-                      style={{ backgroundColor: brandColor }}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <FaKey className="text-base" />
-                        <span>Validar con PIN del Cajero</span>
-                      </span>
-                      <span>→</span>
-                    </button>
-                  )}
-
-                  {config.allowReceiptOcr !== false && (
-                    <label className="w-full py-3.5 px-4 rounded-2xl font-black text-xs bg-white/10 hover:bg-white/15 text-white border border-white/15 flex items-center justify-between transition cursor-pointer">
-                      <span className="flex items-center gap-2.5">
-                        {validating ? (
-                          <FaSpinner className="animate-spin text-amber-400 text-base" />
-                        ) : (
-                          <FaCamera className="text-amber-400 text-base" />
-                        )}
-                        <span>
-                          {validating
-                            ? "Verificando boleta con nuestros agentes..."
-                            : "Subir Foto de Boleta / Comprobante"}
-                        </span>
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        onChange={handleReceiptUpload}
-                        disabled={validating}
-                        className="hidden"
-                      />
-                      <span>📷</span>
-                    </label>
-                  )}
-
-                  <button
-                    onClick={() => setActiveModal("my_qr")}
-                    className="w-full py-3 px-4 rounded-2xl font-bold text-xs bg-slate-950 hover:bg-slate-800 text-slate-300 border border-white/10 flex items-center justify-between transition cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <FaQrcode className="text-slate-400 text-base" />
-                      <span>Mostrar mi QR de Socio al Cajero</span>
-                    </span>
-                    <span>→</span>
-                  </button>
+              <div className="bg-[#18212C] border border-white/12 rounded-2xl p-5 space-y-4">
+                <div>
+                  <h3 className="text-sm font-extrabold text-white">
+                    ¿Estás pagando en el local?
+                  </h3>
+                  <p className="text-xs text-stone-400 mt-0.5">
+                    Dicta tu número{" "}
+                    <strong className="font-mono text-stone-200">
+                      {formatDisplayPhone(member.cleanPhone || member.phone || "")}
+                    </strong>{" "}
+                    o muestra tu QR al cajero para sumar al instante.
+                  </p>
                 </div>
+
+                {/* Acción primaria: Mostrar QR + Teléfono grande (cero fricción, sin soltar el celular) */}
+                <button
+                  type="button"
+                  onClick={() => setActiveModal("my_qr")}
+                  className="w-full py-3.5 px-4 rounded-xl font-extrabold text-sm text-white flex items-center justify-between shadow-md transition-opacity hover:opacity-95 cursor-pointer"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <FaQrcode className="text-base" />
+                    <span>Mostrar mi QR de socio en caja</span>
+                  </span>
+                  <span>→</span>
+                </button>
+
+                {/* Alternativas secundarias (solo si están activas para este comercio) */}
+                {(config.allowReceiptOcr !== false || config.allowPinValidation !== false) && (
+                  <div className="pt-3 border-t border-white/10 space-y-2">
+                    <p className="text-[11px] font-semibold text-stone-400">
+                      Otras opciones disponibles en este local
+                    </p>
+
+                    <div className="grid grid-cols-1 gap-2">
+                      {config.allowReceiptOcr !== false && (
+                        <label className="w-full py-3 px-3.5 rounded-xl font-bold text-xs bg-[#11161D] hover:bg-white/5 text-stone-200 border border-white/12 flex items-center justify-between transition-colors cursor-pointer">
+                          <span className="flex items-center gap-2.5">
+                            {validating ? (
+                              <FaSpinner className="animate-spin text-[#F2DC4E] text-sm" />
+                            ) : (
+                              <FaCamera className="text-[#F2DC4E] text-sm" />
+                            )}
+                            <span>
+                              {validating
+                                ? "Verificando boleta con nuestros agentes..."
+                                : "Subir foto de mi boleta"}
+                            </span>
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            onChange={handleReceiptUpload}
+                            disabled={validating}
+                            className="hidden"
+                          />
+                          <span className="text-stone-400">→</span>
+                        </label>
+                      )}
+
+                      {config.allowPinValidation !== false && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPinInput("");
+                            setActiveModal("pin");
+                          }}
+                          className="w-full py-3 px-3.5 rounded-xl font-bold text-xs bg-[#11161D] hover:bg-white/5 text-stone-200 border border-white/12 flex items-center justify-between transition-colors cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <FaKey className="text-stone-400 text-sm" />
+                            <span>Validar con PIN del cajero en esta pantalla</span>
+                          </span>
+                          <span className="text-stone-400">→</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* BONO EXTRA POR SEGUIR EN INSTAGRAM */}
+            {/* BONO EXTRA POR SEGUIR EN INSTAGRAM (Limpio, sin gradiente neón) */}
             {clubEnabled && config.instagramBonus && !member.instagramBonusClaimed && (
-              <div className="bg-gradient-to-r from-pink-950/60 via-purple-950/60 to-indigo-950/60 border border-pink-500/30 rounded-3xl p-4 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 flex items-center justify-center text-white text-lg shrink-0">
+              <div className="bg-[#18212C] border border-[#F2DC4E]/35 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#F2DC4E]/15 text-[#F2DC4E] flex items-center justify-center text-lg shrink-0">
                     <FaInstagram />
                   </div>
-                  <div>
-                    <p className="text-xs font-black text-white">¡Gana +1 {units.stampNoun} Gratis!</p>
-                    <p className="text-[11px] text-slate-300">
-                      Sigue nuestro Instagram y suma un {units.stampNoun} al instante.
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-white">
+                      Gana +1 {units.stampNoun} gratis
+                    </p>
+                    <p className="text-xs text-stone-400">
+                      Sigue nuestro Instagram y súmalo ahora.
                     </p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={handleInstagramBonus}
                   disabled={validating}
-                  className="px-3.5 py-2 rounded-xl bg-white text-slate-950 font-black text-xs shrink-0 hover:bg-slate-100 transition cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-[#F2DC4E] hover:bg-[#F7E56C] text-[#151E28] font-extrabold text-xs shrink-0 transition-colors cursor-pointer"
                 >
                   Seguir +1
                 </button>
@@ -825,30 +1101,30 @@ function PublicFidelizaClientContent() {
 
             {/* HISTORIAL RECIENTE */}
             {transactions.length > 0 && (
-              <div className="bg-slate-900/60 border border-white/10 rounded-3xl p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-400">
+              <div className="bg-[#18212C] border border-white/10 rounded-2xl p-5 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-stone-400">
                   <FaHistory />
-                  <span>Últimos Movimientos</span>
+                  <span>Últimos movimientos</span>
                 </div>
-                <div className="space-y-2">
+                <div className="divide-y divide-white/8">
                   {transactions.slice(0, 5).map((tx: any) => (
                     <div
                       key={tx.id}
-                      className="flex items-center justify-between text-xs py-2 border-b border-white/5 last:border-0"
+                      className="flex items-center justify-between text-xs py-2.5 first:pt-0 last:pb-0"
                     >
-                      <div>
-                        <p className="font-bold text-slate-200">{tx.note}</p>
-                        <p className="text-[10px] text-slate-500">
+                      <div className="pr-3">
+                        <p className="font-semibold text-stone-200">{tx.note}</p>
+                        <p className="text-[11px] text-stone-500">
                           {tx.createdAt ? new Date(tx.createdAt).toLocaleDateString("es-CL") : ""}
                         </p>
                       </div>
                       <span
-                        className={`font-black ${
+                        className={`font-mono font-bold shrink-0 ${
                           tx.type === "redeem"
-                            ? "text-amber-400"
+                            ? "text-[#F2DC4E]"
                             : tx.stampsAdded < 0
                             ? "text-rose-400"
-                            : "text-emerald-400"
+                            : "text-[#6EBF8B]"
                         }`}
                       >
                         {tx.type === "redeem"
@@ -863,30 +1139,30 @@ function PublicFidelizaClientContent() {
               </div>
             )}
 
-            {/* GUARDAR EN PANTALLA DE INICIO + DATOS DEL LOCAL */}
-            <div className="bg-slate-900/50 border border-white/10 rounded-3xl p-4 space-y-3">
+            {/* DATOS DEL LOCAL + GUARDAR EN PANTALLA DE INICIO */}
+            <div className="bg-[#18212C]/70 border border-white/10 rounded-2xl p-4 space-y-3">
               <div className="space-y-1">
-                <p className="text-[11px] font-black uppercase tracking-wider text-amber-400">
-                  📲 Guarda tu tarjeta sin instalar apps
+                <p className="text-xs font-bold text-[#F2DC4E]">
+                  Guarda tu tarjeta sin instalar apps
                 </p>
-                <p className="text-[11px] text-slate-300 leading-relaxed">
+                <p className="text-xs text-stone-300 leading-relaxed">
                   En iPhone toca <strong>Compartir → Agregar a inicio</strong>. En Android toca{" "}
-                  <strong>Menú (⋮) → Agregar a pantalla principal</strong> para abrir tus {units.plural} en un toque.
+                  <strong>Menú (⋮) → Agregar a pantalla principal</strong>.
                 </p>
               </div>
               {(business.address || business.whatsapp || business.instagramUsername) && (
-                <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center gap-2 text-[11px]">
+                <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center gap-2 text-xs">
                   {business.address && (
-                    <span className="text-slate-400 mr-auto truncate">📍 {business.address}</span>
+                    <span className="text-stone-400 mr-auto truncate">{business.address}</span>
                   )}
                   {business.whatsapp && (
                     <a
                       href={`https://wa.me/${String(business.whatsapp).replace(/\D/g, "")}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold"
                     >
-                      <FaWhatsapp /> WhatsApp local
+                      <FaWhatsapp /> WhatsApp
                     </a>
                   )}
                   {business.instagramUsername && (
@@ -897,7 +1173,7 @@ function PublicFidelizaClientContent() {
                         .replace(/\/$/, "")}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-pink-500/15 border border-pink-500/30 text-pink-300 font-bold"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 border border-white/15 text-stone-200 font-bold"
                     >
                       <FaInstagram /> Instagram
                     </a>
@@ -906,10 +1182,11 @@ function PublicFidelizaClientContent() {
               )}
             </div>
 
-            <div className="text-center pt-2">
+            <div className="text-center pt-1">
               <button
+                type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-300 transition"
+                className="inline-flex items-center gap-1.5 text-xs text-stone-500 hover:text-stone-300 transition-colors cursor-pointer"
               >
                 <FaSignOutAlt />
                 <span>Cambiar número de teléfono</span>
@@ -919,27 +1196,140 @@ function PublicFidelizaClientContent() {
         )}
       </div>
 
-      {/* MODAL: VALIDAR CON PIN DE CAJERO */}
+      {/* MODAL: MI QR PERSONAL + TELÉFONO GRANDE PARA CAJA */}
+      {activeModal === "my_qr" && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#18212C] border border-white/15 rounded-2xl p-6 max-w-sm w-full text-center space-y-4">
+            <div>
+              <h3 className="text-lg font-extrabold text-white">Muestra esto en caja</h3>
+              <p className="text-xs text-stone-400 mt-1">
+                El cajero puede escanear tu QR o escribir tu número en su terminal.
+              </p>
+            </div>
+
+            {memberQrUrl && (
+              <div className="bg-white p-4 rounded-2xl inline-block mx-auto shadow-lg">
+                <img src={memberQrUrl} alt="QR Socio" className="w-48 h-48" />
+              </div>
+            )}
+
+            <div className="rounded-xl bg-[#11161D] border border-white/12 py-3 px-4">
+              <p className="text-[11px] text-stone-400">Tu número de socio</p>
+              <p className="font-mono text-lg font-black text-[#F2DC4E] tracking-wide mt-0.5">
+                {formatDisplayPhone(member?.cleanPhone || member?.phone || "")}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveModal("none")}
+              className="w-full py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              Cerrar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: CANJEAR PREMIO (Código gigante + QR primero; PIN colapsable como alternativa) */}
+      {activeModal === "redeem" && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#18212C] border-2 border-[#F2DC4E] rounded-2xl p-6 max-w-sm w-full space-y-4 my-6">
+            <div className="text-center space-y-1.5">
+              <p className="text-xs font-bold text-[#F2DC4E]">Premio listo para cobrar</p>
+              <h3 className="text-lg font-extrabold text-white">{config.rewardTitle}</h3>
+              <div className="mt-2 rounded-xl bg-[#11161D] border border-[#F2DC4E]/40 py-3 px-4">
+                <p className="text-[11px] text-stone-400">Código de canje</p>
+                <p className="font-mono text-2xl font-black text-[#F2DC4E] tracking-widest mt-0.5">
+                  {selectedRewardCode}
+                </p>
+              </div>
+              <p className="text-xs text-stone-400 pt-1">
+                Díctale este código al cajero o muéstrale tu QR para validar la entrega.
+              </p>
+            </div>
+
+            {memberQrUrl && !showRedeemPinForm && (
+              <div className="flex justify-center">
+                <div className="bg-white p-3 rounded-xl">
+                  <img src={memberQrUrl} alt="QR de canje" className="w-36 h-36" />
+                </div>
+              </div>
+            )}
+
+            {!showRedeemPinForm ? (
+              <div className="space-y-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowRedeemPinForm(true)}
+                  className="w-full py-2.5 rounded-xl border border-white/15 bg-[#11161D] hover:bg-white/5 text-stone-300 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  ¿El cajero valida con PIN en tu celular?
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveModal("none")}
+                  className="w-full py-3 rounded-xl bg-[#F2DC4E] hover:bg-[#F7E56C] text-[#151E28] text-xs font-extrabold transition-colors cursor-pointer"
+                >
+                  Listo, cerrar
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleRedeemReward} className="space-y-3 pt-2 border-t border-white/10">
+                <label className="block text-xs font-bold text-stone-300 text-center">
+                  PIN del cajero para confirmar canje
+                </label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  required
+                  placeholder="••••"
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                  className="w-full bg-[#11161D] border border-white/20 rounded-xl px-4 py-3 text-center text-xl tracking-[0.4em] font-black text-white outline-none"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowRedeemPinForm(false)}
+                    className="flex-1 py-3 rounded-xl bg-white/10 text-stone-200 text-xs font-bold cursor-pointer"
+                  >
+                    Volver
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={validating}
+                    className="flex-1 py-3 rounded-xl bg-[#F2DC4E] text-[#151E28] text-xs font-extrabold cursor-pointer"
+                  >
+                    {validating ? "Validando..." : "Confirmar canje"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: VALIDAR CON PIN DE CAJERO EN PANTALLA DEL CLIENTE */}
       {activeModal === "pin" && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-white/15 rounded-3xl p-6 max-w-sm w-full space-y-4">
-            <h3 className="text-lg font-black text-white text-center">
-              Validación en Mostrador
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#18212C] border border-white/15 rounded-2xl p-6 max-w-sm w-full space-y-4">
+            <h3 className="text-lg font-extrabold text-white text-center">
+              Validación con PIN en mostrador
             </h3>
-            <p className="text-xs text-slate-400 text-center">
-              Pídele al cajero o encargado que ingrese su PIN para acreditar tu{" "}
-              {units.singular}.
+            <p className="text-xs text-stone-400 text-center">
+              Pídele al cajero que ingrese su PIN para acreditar tu {units.singular}.
             </p>
             {config.mode === "amount" && (
-              <p className="text-[11px] font-bold text-amber-300 text-center bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-1.5">
+              <p className="text-xs font-bold text-[#F2DC4E] text-center bg-[#F2DC4E]/10 border border-[#F2DC4E]/25 rounded-xl px-3 py-1.5">
                 1 punto por cada ${(Number(config.amountPerPoint) || 1000).toLocaleString("es-CL")} de compra
               </p>
             )}
             <form onSubmit={handleValidatePin} className="space-y-3">
               {(config.mode === "amount" || (Number(config.minPurchaseAmount) || 0) > 0) && (
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">
-                    Monto de Compra ($ CLP) *
+                  <label className="block text-xs font-bold text-stone-300 mb-1">
+                    Monto de compra ($ CLP)
                   </label>
                   <input
                     type="number"
@@ -948,13 +1338,13 @@ function PublicFidelizaClientContent() {
                     placeholder="Ej: 8500"
                     value={purchaseAmountInput}
                     onChange={(e) => setPurchaseAmountInput(e.target.value)}
-                    className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-sm font-bold text-white outline-none"
+                    className="w-full bg-[#11161D] border border-white/15 rounded-xl px-4 py-2.5 text-sm font-bold text-white outline-none"
                   />
                 </div>
               )}
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">
-                  PIN del Cajero
+                <label className="block text-xs font-bold text-stone-300 mb-1">
+                  PIN del cajero
                 </label>
                 <input
                   type="password"
@@ -964,97 +1354,27 @@ function PublicFidelizaClientContent() {
                   placeholder="••••"
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
-                  className="w-full bg-slate-950 border border-white/20 rounded-xl px-4 py-3 text-center text-2xl tracking-[0.5em] font-black text-white outline-none"
+                  className="w-full bg-[#11161D] border border-white/20 rounded-xl px-4 py-3 text-center text-2xl tracking-[0.5em] font-black text-white outline-none"
                 />
               </div>
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setActiveModal("none")}
-                  className="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold"
+                  className="flex-1 py-3 rounded-xl bg-white/10 text-stone-200 text-xs font-bold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={validating}
-                  className="flex-1 py-3 rounded-xl text-white text-xs font-black"
+                  className="flex-1 py-3 rounded-xl text-white text-xs font-extrabold cursor-pointer"
                   style={{ backgroundColor: brandColor }}
                 >
-                  {validating ? "Validando..." : "Confirmar Sello"}
+                  {validating ? "Validando..." : "Confirmar"}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: CANJEAR PREMIO EN CAJA */}
-      {activeModal === "redeem" && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-amber-500/40 rounded-3xl p-6 max-w-sm w-full space-y-4">
-            <div className="text-center">
-              <span className="text-3xl">🎁</span>
-              <h3 className="text-lg font-black text-white mt-1">Canjear Recompensa</h3>
-              <p className="text-xs font-mono font-bold text-amber-400 mt-1">
-                Código: {selectedRewardCode}
-              </p>
-              <p className="text-xs text-slate-400 mt-2">
-                Muéstrale esta pantalla al cajero para que ingrese su PIN y entregue tu{" "}
-                <strong className="text-white">{config.rewardTitle}</strong>.
-              </p>
-            </div>
-            <form onSubmit={handleRedeemReward} className="space-y-3">
-              <input
-                type="password"
-                inputMode="numeric"
-                required
-                placeholder="PIN Cajero"
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                className="w-full bg-slate-950 border border-white/20 rounded-xl px-4 py-3 text-center text-xl tracking-[0.3em] font-black text-white outline-none"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveModal("none")}
-                  className="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold"
-                >
-                  Cerrar
-                </button>
-                <button
-                  type="submit"
-                  disabled={validating}
-                  className="flex-1 py-3 rounded-xl bg-amber-400 text-slate-950 text-xs font-black"
-                >
-                  {validating ? "Validando..." : "Confirmar Canje"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: MI QR PERSONAL PARA EL CAJERO */}
-      {activeModal === "my_qr" && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-white/15 rounded-3xl p-6 max-w-sm w-full text-center space-y-4">
-            <h3 className="text-lg font-black text-white">Tu QR de Socio</h3>
-            <p className="text-xs text-slate-400">
-              El cajero puede escanear este código o buscar tu teléfono{" "}
-              <strong className="text-white">{member?.phone}</strong> en la terminal de caja.
-            </p>
-            {memberQrUrl && (
-              <div className="bg-white p-4 rounded-2xl inline-block mx-auto shadow-lg">
-                <img src={memberQrUrl} alt="QR Socio" className="w-48 h-48" />
-              </div>
-            )}
-            <button
-              onClick={() => setActiveModal("none")}
-              className="w-full py-3 rounded-xl bg-slate-800 text-white text-xs font-bold"
-            >
-              Cerrar
-            </button>
           </div>
         </div>
       )}
@@ -1066,7 +1386,7 @@ export default function PublicFidelizaClientPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center text-sm font-bold">
+        <div className="min-h-screen bg-[#11161D] text-white flex items-center justify-center text-sm font-bold">
           Cargando tarjeta digital...
         </div>
       }

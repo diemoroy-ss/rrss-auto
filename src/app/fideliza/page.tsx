@@ -2,34 +2,10 @@
 
 import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import ProductEcosystemBar from "../../components/landings/ProductEcosystemBar";
 import ProductEcosystemFooter from "../../components/landings/ProductEcosystemFooter";
-
-interface LoyaltyCard {
-  memberId: string;
-  clubId: string;
-  merchantCode?: string;
-  businessName: string;
-  rubro?: string;
-  logoUrl?: string | null;
-  programName: string;
-  rewardTitle: string;
-  targetGoal: number;
-  currentStamps: number;
-  stampsRemaining: number;
-  progressPercent: number;
-  totalVisits: number;
-  rewardsEarned: number;
-  rewardsRedeemed: number;
-  pendingRewards: Array<{ code: string; rewardTitle: string; createdAt: string }>;
-  pendingRewardsCount: number;
-  hasRewardReady: boolean;
-  stampIcon: string;
-  cleanPhone: string;
-  lastVisitAt?: string | null;
-  cardUrl: string;
-}
+import { normalizeWalletPhone } from "../../lib/fideliza-wallet";
 
 type ClubPresetKey = "cafeteria" | "barberia" | "restaurante";
 
@@ -107,6 +83,7 @@ const FAQS_FIDELIZA = [
 
 function FidelizaLandingAndWalletContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
 
   // Simulator State
   const [selectedClub, setSelectedClub] = useState<ClubPresetKey>("cafeteria");
@@ -114,14 +91,9 @@ function FidelizaLandingAndWalletContent() {
   const [redeemedInSim, setRedeemedInSim] = useState<boolean>(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  // Real Customer Wallet State (Preserved 100%)
-  const [showWalletModal, setShowWalletModal] = useState<boolean>(false);
+  // Acceso rápido hacia la Billetera B2C dedicada (/fideliza/billetera)
   const [phone, setPhone] = useState("");
-  const [activePhone, setActivePhone] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [searched, setSearched] = useState(false);
-  const [cards, setCards] = useState<LoyaltyCard[]>([]);
-  const [error, setError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
 
   const activeClub = CLUB_PRESETS[selectedClub];
   const isGoalReached = simStamps >= activeClub.targetGoal;
@@ -132,60 +104,27 @@ function FidelizaLandingAndWalletContent() {
     setRedeemedInSim(false);
   };
 
+  // Compatibilidad con enlaces antiguos (?phone=... o ?billetera=1): redirige limpio a la Billetera B2C
   useEffect(() => {
     const queryPhone = searchParams.get("phone");
     const walletParam = searchParams.get("billetera");
-    const storedPhone =
-      typeof window !== "undefined" ? localStorage.getItem("sp_fideliza_phone") : null;
-
     if (queryPhone) {
-      setShowWalletModal(true);
-      setPhone(queryPhone);
-      fetchCards(queryPhone);
+      const clean = normalizeWalletPhone(queryPhone) || queryPhone.trim();
+      router.replace(`/fideliza/billetera?phone=${encodeURIComponent(clean)}`);
     } else if (walletParam === "1") {
-      setShowWalletModal(true);
-      if (storedPhone) {
-        setPhone(storedPhone);
-        fetchCards(storedPhone);
-      }
+      router.replace("/fideliza/billetera");
     }
-  }, [searchParams]);
-
-  const fetchCards = async (targetPhone: string) => {
-    const cleanDigits = targetPhone.replace(/\D/g, "");
-    if (!cleanDigits || cleanDigits.length < 8) {
-      setError("Ingresa al menos 8 dígitos de tu número de teléfono.");
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch(
-        `/api/public/fideliza/lookup?phone=${encodeURIComponent(targetPhone.trim())}`
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error al consultar tus tarjetas");
-
-      setCards(data.cards || []);
-      setSearched(true);
-      setActivePhone(data.phone || cleanDigits.slice(-9));
-
-      if (typeof window !== "undefined") {
-        localStorage.setItem("sp_fideliza_phone", targetPhone.trim());
-      }
-    } catch (err: any) {
-      setError(err.message || "Error al conectar con el servidor.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [searchParams, router]);
 
   const handleWalletSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone.trim()) return;
-    setShowWalletModal(true);
-    fetchCards(phone.trim());
+    const clean = normalizeWalletPhone(phone);
+    if (!clean) {
+      setPhoneError("Ingresa al menos 8 dígitos de tu número de teléfono.");
+      return;
+    }
+    setPhoneError("");
+    router.push(`/fideliza/billetera?phone=${encodeURIComponent(clean)}`);
   };
 
   return (
@@ -206,7 +145,7 @@ function FidelizaLandingAndWalletContent() {
         ctaHref="/registro?module=fideliza&plan=fideliza"
         secondaryAction={{
           label: "Ver mis sellos",
-          onClick: () => setShowWalletModal(true),
+          href: "/fideliza/billetera",
         }}
         navItems={[
           { label: "Tarjeta", href: "#simulador" },
@@ -242,13 +181,12 @@ function FidelizaLandingAndWalletContent() {
                   >
                     Activar Fideliza ($19.990/mes)
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => setShowWalletModal(true)}
-                    className="hum-press inline-flex items-center justify-center rounded-xl bg-white hover:bg-[var(--well)] px-5 py-3.5 text-sm font-bold text-[var(--ink)] cursor-pointer"
+                  <Link
+                    href="/fideliza/billetera"
+                    className="hum-press inline-flex items-center justify-center rounded-xl bg-white hover:bg-[var(--well)] px-5 py-3.5 text-sm font-bold text-[var(--ink)]"
                   >
                     Consultar mis sellos
-                  </button>
+                  </Link>
                 </div>
 
                 <p className="text-xs font-medium text-[var(--muted)]">
@@ -467,12 +405,14 @@ function FidelizaLandingAndWalletContent() {
                   />
                   <button
                     type="submit"
-                    disabled={loading}
                     className="hum-press rounded-xl bg-[var(--accent)] hover:bg-[#F7E56C] px-5 py-3 text-xs font-extrabold text-[var(--ink)] shrink-0 cursor-pointer"
                   >
-                    {loading ? "Buscando..." : "Ver mis tarjetas"}
+                    Ver mis tarjetas
                   </button>
                 </form>
+                {phoneError && (
+                  <p className="mt-2 text-xs font-semibold text-rose-700">{phoneError}</p>
+                )}
                 <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
                   <span>Sin contraseñas, directo con tu teléfono.</span>
                   <Link href="/fideliza/caja" className="font-bold text-[var(--ink)] hover:underline">
@@ -767,110 +707,6 @@ function FidelizaLandingAndWalletContent() {
           </div>
         </section>
       </main>
-
-      {/* MODAL DE BILLETERA DIGITAL PARA CLIENTES FINALES (Preserved 100%) */}
-      {showWalletModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#151E28]/80 p-4 backdrop-blur-xs overflow-y-auto"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Billetera Digital de Clientes Fideliza"
-        >
-          <div className="relative w-full max-w-lg rounded-2xl border-2 border-[var(--accent)] bg-[var(--ink)] p-6 text-[var(--paper)] shadow-2xl my-8">
-            <div className="flex items-center justify-between border-b border-white/15 pb-3">
-              <div>
-                <span className="font-mono text-[11px] font-bold text-[var(--accent)]">
-                  Billetera Fideliza
-                </span>
-                <h3 className="text-lg font-extrabold text-white">
-                  Tus sellos y premios
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowWalletModal(false)}
-                className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/20 transition-colors cursor-pointer"
-              >
-                Cerrar ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleWalletSubmit} className="mt-4 flex flex-col sm:flex-row gap-2">
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Tu teléfono (ej: +56 9 8765 4321)"
-                className="flex-1 rounded-xl border-2 border-white/20 bg-white px-3.5 py-2.5 font-mono text-sm font-bold text-[var(--ink)] placeholder:text-stone-400 focus:border-[var(--accent)] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="hum-press rounded-xl bg-[var(--accent)] hover:bg-[#F7E56C] px-4 py-2.5 text-xs font-extrabold text-[var(--ink)] cursor-pointer"
-              >
-                {loading ? "Buscando..." : "Buscar"}
-              </button>
-            </form>
-
-            {error && (
-              <div className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/15 p-2.5 text-xs font-semibold text-rose-200">
-                {error}
-              </div>
-            )}
-
-            {searched && (
-              <div className="mt-4 space-y-3 max-h-[55vh] overflow-y-auto pr-1">
-                {cards.length === 0 ? (
-                  <div className="rounded-xl border border-white/15 bg-white/5 p-5 text-center space-y-1.5">
-                    <p className="text-xs sm:text-sm font-bold text-white">
-                      No encontramos tarjetas asociadas al número {activePhone}
-                    </p>
-                    <p className="text-xs text-stone-300">
-                      Pide en tu local favorito que registren tu visita en caja o escanea el QR de su mostrador.
-                    </p>
-                  </div>
-                ) : (
-                  cards.map((card) => (
-                    <div
-                      key={card.memberId}
-                      className="rounded-xl border border-white/15 bg-white/8 p-3.5 space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-bold text-white">{card.businessName}</p>
-                          <p className="text-xs text-[var(--accent)] font-medium">{card.programName}</p>
-                        </div>
-                        <span className="rounded-lg bg-[#1EA866] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                          {card.stampIcon} {card.currentStamps} / {card.targetGoal}
-                        </span>
-                      </div>
-
-                      <div className="w-full h-2 bg-black/30 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-[#1EA866] rounded-full"
-                          style={{ width: `${card.progressPercent}%` }}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 pt-0.5">
-                        <span className="text-xs text-stone-200 truncate">
-                          Premio: {card.rewardTitle}
-                        </span>
-                        <Link
-                          href={`/fideliza/${card.clubId}?phone=${card.cleanPhone}`}
-                          className="rounded-lg bg-[var(--accent)] px-3 py-1 font-mono text-xs font-bold text-[var(--ink)] hover:bg-[#F7E56C] transition-colors shrink-0"
-                        >
-                          Ver tarjeta
-                        </Link>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       <ProductEcosystemFooter
         currentVertical="fideliza"

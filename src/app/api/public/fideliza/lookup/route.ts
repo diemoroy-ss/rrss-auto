@@ -89,6 +89,8 @@ export async function GET(req: NextRequest) {
         businessName: profile.name || userData.company || userData.name || "Comercio Asociado",
         rubro: profile.rubro || "Comercio",
         logoUrl: profile.logoUrl || null,
+        primaryColor: config.primaryColor || "#FF6B00",
+        mode: config.mode === "amount" ? "amount" : "visits",
         programName: config.programName || "Club VIP",
         rewardTitle: config.rewardTitle || "Premio Exclusivo",
         targetGoal,
@@ -101,8 +103,9 @@ export async function GET(req: NextRequest) {
         pendingRewards,
         pendingRewardsCount: pendingRewards.length,
         hasRewardReady: pendingRewards.length > 0 || currentStamps >= targetGoal,
-        stampIcon: config.stampIcon || "⭐",
+        stampIcon: config.stampIcon || "star",
         cleanPhone: m.cleanPhone || nineDigits,
+        memberName: typeof m.name === "string" ? m.name.trim() : "",
         lastVisitAt: m.lastVisitAt || m.updatedAt || m.createdAt || null,
         cardUrl: `https://fideliza.socialpilot.cl/${friendlyClubId}?phone=${m.cleanPhone || nineDigits}`,
       });
@@ -115,9 +118,15 @@ export async function GET(req: NextRequest) {
       return b.currentStamps - a.currentStamps;
     });
 
+    const customerName =
+      cards.find((c) => c.memberName && c.memberName !== "Cliente VIP")?.memberName ||
+      cards.find((c) => c.memberName)?.memberName ||
+      "";
+
     return NextResponse.json({
       success: true,
       phone: nineDigits,
+      customerName,
       totalCards: cards.length,
       cards,
     });
