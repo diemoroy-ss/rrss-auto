@@ -160,6 +160,8 @@ function RegistroContent() {
           trialDays: 7,
           registeredApps: ["automatizacion"]
         }, { merge: true });
+        router.push(moduleParam ? `/onboarding?module=${encodeURIComponent(moduleParam)}` : "/onboarding");
+        return;
       }
       setLoading(false);
     } catch (err: any) {

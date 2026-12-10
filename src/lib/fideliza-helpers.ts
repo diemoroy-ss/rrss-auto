@@ -1,3 +1,12 @@
+export interface FidelizacionRewardTier {
+  id: string;
+  goal: number;
+  rewardTitle: string;
+  rewardDescription?: string;
+  rewardCatalogItemId?: string;
+  rewardProductImage?: string;
+}
+
 export type FidelizacionConfig = {
   enabled: boolean;
   programName: string;
@@ -10,6 +19,7 @@ export type FidelizacionConfig = {
   rewardProductId?: string;
   rewardCatalogItemId?: string;
   rewardProductImage?: string;
+  rewardTiers?: FidelizacionRewardTier[];
   welcomeBonus: boolean;
   instagramBonus: boolean;
   maxOnePerDay: boolean;
@@ -24,6 +34,19 @@ export type FidelizacionConfig = {
   evolutionInstanceName?: string;
   evolutionApiKey?: string;
 };
+
+export const MAX_GOAL_VISITS = 30;
+export const MAX_GOAL_AMOUNT = 100000;
+
+export function getMaxGoalForMode(mode?: "visits" | "amount"): number {
+  return mode === "amount" ? MAX_GOAL_AMOUNT : MAX_GOAL_VISITS;
+}
+
+export function clampGoalForMode(goal: number, mode?: "visits" | "amount"): number {
+  const max = getMaxGoalForMode(mode);
+  const parsed = Math.round(Number(goal) || 0);
+  return Math.max(2, Math.min(max, parsed || 5));
+}
 
 /**
  * Calcula un código corto determinístico (ej: SP-4F9A) para identificar un local en caja y URLs.
@@ -67,6 +90,7 @@ export const DEFAULT_FIDELIZACION_CONFIG: FidelizacionConfig = {
 export interface LoyaltyPendingReward {
   code: string;
   rewardTitle: string;
+  tierGoal?: number;
   createdAt: string;
 }
 
@@ -86,6 +110,7 @@ export interface LoyaltyMemberLike {
   rewardsEarned?: number;
   rewardsRedeemed?: number;
   pendingRewards?: LoyaltyPendingReward[];
+  unlockedTierGoalsInCycle?: number[];
   lastVisitAt?: string;
   createdAt?: string;
   lastReminderAt?: string;
@@ -126,6 +151,203 @@ export function getLoyaltyUnitLabels(mode?: "visits" | "amount" | "points") {
     stampNoun: "sello",
     actionAddLabel: "Sumar +1 Sello",
     modeLabel: "Sellos por visita",
+  };
+}
+
+/**
+ * Resuelve la lista ordenada y sin duplicados de escalas de premios para un comercio.
+ * Mantiene compatibilidad total con comercios que solo tienen targetGoal + rewardTitle.
+ */
+export function resolveRewardTiers(
+  config: Partial<FidelizacionConfig> | null | undefined
+): FidelizacionRewardTier[] {
+  const mode = config?.mode === "amount" ? "amount" : "visits";
+  const maxAllowed = getMaxGoalForMode(mode);
+  const rawTiers = Array.isArray(config?.rewardTiers) ? config.rewardTiers : [];
+
+  const validMap = new Map<number, FidelizacionRewardTier>();
+  rawTiers.forEach((tier, idx) => {
+    const goal = Math.round(Number(tier?.goal) || 0);
+    const title = String(tier?.rewardTitle || "").trim();
+    if (goal >= 1 && goal <= maxAllowed && title) {
+      validMap.set(goal, {
+        id: tier.id || `tier-${idx + 1}-${goal}`,
+        goal,
+        rewardTitle: title,
+        rewardDescription: tier.rewardDescription?.trim() || "",
+        rewardCatalogItemId: tier.rewardCatalogItemId || "",
+        rewardProductImage: tier.rewardProductImage || "",
+      });
+    }
+  });
+
+  if (validMap.size > 0) {
+    return Array.from(validMap.values()).sort((a, b) => a.goal - b.goal);
+  }
+
+  const fallbackGoal = Math.max(1, Math.min(maxAllowed, Math.round(Number(config?.targetGoal) || 5)));
+  return [
+    {
+      id: "tier-default",
+      goal: fallbackGoal,
+      rewardTitle: String(config?.rewardTitle || "Premio Exclusivo").trim() || "Premio Exclusivo",
+      rewardDescription: config?.rewardDescription || "",
+      rewardCatalogItemId: config?.rewardCatalogItemId || config?.rewardProductId || "",
+      rewardProductImage: config?.rewardProductImage || "",
+    },
+  ];
+}
+
+/**
+ * Devuelve el próximo escalón de premio que el socio está por desbloquear,
+ * cuántos sellos/puntos le faltan y cuál es la meta máxima del ciclo.
+ */
+export function getNextRewardTier(
+  tiers: FidelizacionRewardTier[],
+  currentStamps: number,
+  unlockedTierGoalsInCycle: number[] = []
+): {
+  tier: FidelizacionRewardTier;
+  remaining: number;
+  maxGoal: number;
+} {
+  const safeTiers =
+    tiers.length > 0
+      ? [...tiers].sort((a, b) => a.goal - b.goal)
+      : [{ id: "tier-default", goal: 5, rewardTitle: "Premio Exclusivo" }];
+  const maxGoal = safeTiers[safeTiers.length - 1].goal;
+  const stamps = Math.max(0, Number(currentStamps) || 0);
+  const unlockedSet = new Set(
+    (Array.isArray(unlockedTierGoalsInCycle) ? unlockedTierGoalsInCycle : []).map((n) => Number(n))
+  );
+
+  const nextTier =
+    safeTiers.find((t) => stamps < t.goal && !unlockedSet.has(t.goal)) ||
+    safeTiers.find((t) => stamps < t.goal) ||
+    safeTiers[safeTiers.length - 1];
+
+  return {
+    tier: nextTier,
+    remaining: Math.max(0, nextTier.goal - stamps),
+    maxGoal,
+  };
+}
+
+export interface ApplyStampsWithTiersInput {
+  currentStampsValue: number;
+  delta: number;
+  initialRewardsEarned: number;
+  initialPendingRewards: LoyaltyPendingReward[];
+  initialUnlockedTierGoalsInCycle?: number[];
+  tiers: FidelizacionRewardTier[];
+  codeGenerator?: () => string;
+  nowIso?: string;
+}
+
+export interface ApplyStampsWithTiersResult {
+  currentStamps: number;
+  rewardsEarned: number;
+  pendingRewards: LoyaltyPendingReward[];
+  unlockedTierGoalsInCycle: number[];
+  newlyUnlockedRewards: LoyaltyPendingReward[];
+  unlockedNewReward: boolean;
+  latestRewardCode: string;
+  goal: number;
+}
+
+/**
+ * Motor determinístico para acreditar/ajustar sellos o puntos con 1 o múltiples escalas.
+ * - Desbloquea premios intermedios sin reiniciar el ciclo.
+ * - Al alcanzar la escala máxima del ciclo, desbloquea ese premio, reinicia el ciclo
+ *   y arrastra cualquier excedente (ideal para modo puntos por monto).
+ * - Protege contra duplicados si un cajero ajusta hacia atrás y luego vuelve a sumar.
+ */
+export function applyStampsWithTiers(
+  input: ApplyStampsWithTiersInput
+): ApplyStampsWithTiersResult {
+  const {
+    currentStampsValue,
+    delta,
+    initialRewardsEarned,
+    initialPendingRewards,
+    initialUnlockedTierGoalsInCycle = [],
+    tiers,
+    codeGenerator = () => `VIP-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
+    nowIso = new Date().toISOString(),
+  } = input;
+
+  const sortedTiers =
+    tiers.length > 0
+      ? [...tiers].sort((a, b) => a.goal - b.goal)
+      : [{ id: "tier-default", goal: 5, rewardTitle: "Premio Exclusivo" }];
+  const maxGoal = Math.max(1, sortedTiers[sortedTiers.length - 1].goal);
+
+  let currentStamps = Math.max(0, Number(currentStampsValue) || 0);
+  let rewardsEarned = Math.max(0, Number(initialRewardsEarned) || 0);
+  const pendingRewards: LoyaltyPendingReward[] = Array.isArray(initialPendingRewards)
+    ? [...initialPendingRewards]
+    : [];
+  let unlockedInCycle = new Set<number>(
+    (Array.isArray(initialUnlockedTierGoalsInCycle) ? initialUnlockedTierGoalsInCycle : [])
+      .map((g) => Number(g))
+      .filter((g) => g > 0 && g < maxGoal)
+  );
+  const newlyUnlockedRewards: LoyaltyPendingReward[] = [];
+
+  if (delta < 0) {
+    currentStamps = Math.max(0, currentStamps + delta);
+  } else if (delta > 0) {
+    let remainingDelta = delta;
+
+    while (remainingDelta > 0) {
+      const prevStamps = currentStamps;
+      const neededToFinishCycle = Math.max(1, maxGoal - prevStamps);
+      const step = Math.min(remainingDelta, neededToFinishCycle);
+      const nextStamps = prevStamps + step;
+
+      for (const tier of sortedTiers) {
+        const crossedTier = prevStamps < tier.goal && nextStamps >= tier.goal;
+        const alreadyUnlocked = unlockedInCycle.has(tier.goal);
+        if (crossedTier && !alreadyUnlocked) {
+          const code = codeGenerator();
+          const rewardItem: LoyaltyPendingReward = {
+            code,
+            rewardTitle: tier.rewardTitle,
+            tierGoal: tier.goal,
+            createdAt: nowIso,
+          };
+          pendingRewards.push(rewardItem);
+          newlyUnlockedRewards.push(rewardItem);
+          rewardsEarned += 1;
+          if (tier.goal < maxGoal) {
+            unlockedInCycle.add(tier.goal);
+          }
+        }
+      }
+
+      remainingDelta -= step;
+
+      if (nextStamps >= maxGoal) {
+        // Ciclo completado: reiniciar contador y limpiar hitos intermedios para el nuevo ciclo
+        currentStamps = 0;
+        unlockedInCycle = new Set<number>();
+      } else {
+        currentStamps = nextStamps;
+      }
+    }
+  }
+
+  const latest = newlyUnlockedRewards[newlyUnlockedRewards.length - 1];
+
+  return {
+    currentStamps,
+    rewardsEarned,
+    pendingRewards,
+    unlockedTierGoalsInCycle: Array.from(unlockedInCycle).sort((a, b) => a - b),
+    newlyUnlockedRewards,
+    unlockedNewReward: newlyUnlockedRewards.length > 0,
+    latestRewardCode: latest?.code || "",
+    goal: maxGoal,
   };
 }
 
@@ -300,16 +522,23 @@ export function buildSegmentReminderMessage(
     programName?: string;
     targetGoal?: number;
     rewardTitle?: string;
+    rewardTiers?: FidelizacionRewardTier[];
     mode?: "visits" | "amount";
   },
   cardUrl: string
 ): string {
   const firstName = (member.name || "Hola").trim().split(/\s+/)[0] || "Hola";
-  const goal = Math.max(1, Number(config.targetGoal) || 5);
   const stamps = resolveMemberStamps(member);
+  const tiers = resolveRewardTiers(config);
+  const { tier: nextTier } = getNextRewardTier(
+    tiers,
+    stamps,
+    member.unlockedTierGoalsInCycle
+  );
+  const goal = nextTier.goal;
   const units = getLoyaltyUnitLabels(config.mode);
   const program = config.programName || "Club VIP";
-  const reward = config.rewardTitle || "tu premio exclusivo";
+  const reward = nextTier.rewardTitle || config.rewardTitle || "tu premio exclusivo";
   const pending = Array.isArray(member.pendingRewards) ? member.pendingRewards : [];
 
   if (segment === "pending_reward" || (pending.length > 0 && segment === "all")) {

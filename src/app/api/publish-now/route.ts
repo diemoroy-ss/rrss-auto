@@ -193,12 +193,11 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: errorMessage }, { status: statusCode });
         };
 
-        // --- QUOTA CHECK ---
-        const usedQuota = await getQuotaUsageAdmin(uid, profileId || 'default');
-        const limit = await getPlanLimitAdmin(userData.plan || 'free', userData.email);
-        const postNetworkCount = post.networks?.length || 1;
+        // --- QUOTA CHECK (1 pieza = 1 posteo, excluyendo postId actual para evitar doble conteo) ---
+        const usedQuota = await getQuotaUsageAdmin(uid, profileId || 'default', postId);
+        const limit = await getPlanLimitAdmin(userData.plan || 'free', userData.email, userData);
         
-        if (usedQuota + postNetworkCount > limit) {
+        if (usedQuota + 1 > limit) {
              return await failPost("Límite de publicaciones del plan alcanzado. Mejora tu plan para seguir publicando.", 403);
         }
         // -------------------

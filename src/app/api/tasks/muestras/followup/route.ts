@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "../../../../../lib/firebase-admin";
 
-const EVOLUTION_URL = process.env.NEXT_PUBLIC_EVOLUTION_URL || "https://evoapi.grupofugas.cl";
-const EVOLUTION_INSTANCE = process.env.NEXT_PUBLIC_EVOLUTION_INSTANCE || "Santisoft";
-const EVOLUTION_API_KEY = process.env.NEXT_PUBLIC_EVOLUTION_API_KEY || "6833CC358FA4-42E4-8F45-E74D35CC85A7";
-const N8N_EVOAPI_WEBHOOK_URL = "https://n8n.santisoft.cl/webhook/evoapi";
+const EVOLUTION_URL = (process.env.EVOLUTION_API_URL || "https://evoapi.grupofugas.cl").trim().replace(/^["']|["']$/g, "").replace(/\/$/, "");
+const EVOLUTION_INSTANCE = (process.env.EVOLUTION_INSTANCE_NAME || "Santisoft").trim().replace(/^["']|["']$/g, "");
+const EVOLUTION_API_KEY = (process.env.EVOLUTION_API_KEY || "").trim().replace(/^["']|["']$/g, "");
+const N8N_EVOAPI_WEBHOOK_URL = process.env.N8N_EVOAPI_WEBHOOK_URL || "https://n8n.santisoft.cl/webhook/evoapi";
 const PUBLIC_APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://rrss.santisoft.cl";
 
 /**
@@ -91,9 +91,11 @@ Avísame si pudiste verla o si tienes alguna duda para que coordinemos los sigui
 
     console.log(`[GCP FOLLOWUP MUESTRA] Disparando seguimiento automático a WhatsApp +${cleanPhone}`);
 
-    // 7. Enviar vía Evolution API
+    // 7. Enviar vía Evolution API (solo si EVOLUTION_API_KEY está configurada en el servidor)
     let delivered = false;
-    try {
+    if (!EVOLUTION_API_KEY) {
+      console.warn(`[GCP FOLLOWUP MUESTRA] EVOLUTION_API_KEY no configurada en el servidor. Omitiendo envío directo.`);
+    } else try {
       const evoRes = await fetch(`${EVOLUTION_URL}/message/sendText/${EVOLUTION_INSTANCE}`, {
         method: "POST",
         headers: {

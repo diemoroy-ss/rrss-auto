@@ -14,6 +14,9 @@ import {
   isMemberOwnedByBusiness,
   validateReceiptOcrPayload,
   buildSegmentReminderMessage,
+  resolveRewardTiers,
+  getNextRewardTier,
+  applyStampsWithTiers,
   type CrmSegmentKey,
 } from "../../../../../lib/fideliza-helpers";
 import * as crypto from "crypto";
@@ -201,6 +204,7 @@ async function resolveBusinessAndConfig(rawId: string) {
     website: profile.website || null,
     address: profile.address || userData.address || null,
     menuDigitalEnabled: profile.menuDigitalEnabled === true,
+    menuId: `${uid}___${targetProfileId}`,
   };
 
   return { uid, targetProfileId, decodedId, business, config, userDocRef };
@@ -282,7 +286,19 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip") ||
+      "anon";
+
+    // Rate limit global previo a resolveBusinessAndConfig para evitar DoS por escaneo de colección users
+    const globalLimit = checkRateLimit(`fideliza_post_global_${ip}`, 40, 60_000);
+    if (!globalLimit.allowed) {
+      return NextResponse.json(
+        { error: "Demasiadas solicitudes seguidas. Intenta nuevamente en 1 minuto." },
+        { status: 429 }
+      );
+    }
 
     const resolved = await resolveBusinessAndConfig(id);
     if (!resolved) {
@@ -314,43 +330,23 @@ export async function POST(
       );
     }
 
+    const rewardTiers = resolveRewardTiers(config);
+
     function applyStampsAndUnlockRewards(
       currentStampsValue: number,
       delta: number,
       initialRewardsEarned: number,
-      initialPendingRewards: any[]
+      initialPendingRewards: any[],
+      initialUnlockedTierGoalsInCycle: number[] = []
     ) {
-      let currentStamps = Math.max(0, currentStampsValue + delta);
-      let rewardsEarned = initialRewardsEarned;
-      const pendingRewards = Array.isArray(initialPendingRewards)
-        ? [...initialPendingRewards]
-        : [];
-      let unlockedNewReward = false;
-      let latestRewardCode = "";
-
-      const goal = Math.max(1, Number(config.targetGoal) || 4);
-      if (delta > 0) {
-        while (currentStamps >= goal) {
-          currentStamps -= goal;
-          rewardsEarned += 1;
-          unlockedNewReward = true;
-          latestRewardCode = `VIP-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-          pendingRewards.push({
-            code: latestRewardCode,
-            rewardTitle: config.rewardTitle,
-            createdAt: new Date().toISOString(),
-          });
-        }
-      }
-
-      return {
-        currentStamps,
-        rewardsEarned,
-        pendingRewards,
-        unlockedNewReward,
-        latestRewardCode,
-        goal,
-      };
+      return applyStampsWithTiers({
+        currentStampsValue,
+        delta,
+        initialRewardsEarned,
+        initialPendingRewards,
+        initialUnlockedTierGoalsInCycle,
+        tiers: rewardTiers,
+      });
     }
 
     // 1. REGISTRO O INGRESO DE CLIENTE
@@ -529,6 +525,8 @@ export async function POST(
           currentStamps,
           rewardsEarned,
           pendingRewards,
+          unlockedTierGoalsInCycle,
+          newlyUnlockedRewards,
           unlockedNewReward,
           latestRewardCode,
           goal,
@@ -536,7 +534,8 @@ export async function POST(
           resolveMemberStamps(member),
           stampsToAdd,
           member.rewardsEarned || 0,
-          member.pendingRewards || []
+          member.pendingRewards || [],
+          member.unlockedTierGoalsInCycle || []
         );
 
         const updatedFields: Record<string, any> = {
@@ -545,6 +544,7 @@ export async function POST(
           totalSpent: (member.totalSpent || 0) + (Number(purchaseAmount) || 0),
           rewardsEarned,
           pendingRewards,
+          unlockedTierGoalsInCycle,
           lastVisitAt: nowIso,
           lastStampDate: todayChileStr,
         };
@@ -573,25 +573,35 @@ export async function POST(
         return {
           member: { id: memberId, ...member, ...updatedFields } as Record<string, any>,
           unlockedNewReward,
+          newlyUnlockedRewards,
           latestRewardCode,
           currentStamps,
+          unlockedTierGoalsInCycle,
           goal,
         };
       });
 
       const cardUrl = `https://fideliza.socialpilot.cl/${decodedId}?phone=${txResult.member.cleanPhone || ""}`;
       if (txResult.unlockedNewReward) {
+        const unlockedLines = txResult.newlyUnlockedRewards
+          .map((rw) => `🏆 *${rw.rewardTitle}* (Código: *${rw.code}*)`)
+          .join("\n");
         sendWhatsAppNotification(
           txResult.member.phone,
-          `🎁 *¡FELICITACIONES ${String(txResult.member.name || "").toUpperCase()}!*\n\nCompletaste tu meta en *${business.name}* y desbloqueaste tu premio:\n🏆 *${config.rewardTitle}*\n\n🔐 Tu código de canje es: *${txResult.latestRewardCode}*\nMuéstralo en caja en tu próxima compra.\n\n📲 Ver mi tarjeta: ${cardUrl}`,
+          `🎁 *¡FELICITACIONES ${String(txResult.member.name || "").toUpperCase()}!*\n\nAlcanzaste una meta en *${business.name}* y desbloqueaste:\n${unlockedLines}\n\nMuéstralo en caja en tu próxima compra.\n\n📲 Ver mi tarjeta: ${cardUrl}`,
           config
         ).catch((err) => console.warn("[Fideliza WA] Error enviando premio:", err));
       } else {
+        const { tier: nextTier } = getNextRewardTier(
+          rewardTiers,
+          txResult.currentStamps,
+          txResult.unlockedTierGoalsInCycle
+        );
         sendWhatsAppNotification(
           txResult.member.phone,
           `✅ *¡${unitLabels.stampNoun === "punto" ? "Puntos acreditados" : "Sello acreditado"} en ${business.name}!*\n\nSumaste +${stampsToAdd} ${
             stampsToAdd === 1 ? unitLabels.singular : unitLabels.plural
-          }.\n📊 Tu progreso actual: *${txResult.currentStamps} de ${txResult.goal}* para tu *${config.rewardTitle}*.\n\n📲 Ver mi tarjeta: ${cardUrl}`,
+          }.\n📊 Tu progreso actual: *${txResult.currentStamps} de ${nextTier.goal}* para tu *${nextTier.rewardTitle}*.\n\n📲 Ver mi tarjeta: ${cardUrl}`,
           config
         ).catch((err) => console.warn("[Fideliza WA] Error enviando sello:", err));
       }
@@ -599,6 +609,7 @@ export async function POST(
       return {
         member: txResult.member,
         unlockedNewReward: txResult.unlockedNewReward,
+        newlyUnlockedRewards: txResult.newlyUnlockedRewards,
         latestRewardCode: txResult.latestRewardCode,
       };
     }
@@ -795,8 +806,12 @@ Extrae los datos y devuelve ÚNICAMENTE un JSON válido con esta estructura exac
       }
     }
 
-    // 5. CANJEAR PREMIO EN CAJA (Transacción Atómica + Ownership)
+    // 5. CANJEAR PREMIO EN CAJA (Transacción Atómica + Ownership + Rate Limit)
     if (action === "cashier_redeem_reward") {
+      const { allowed } = checkRateLimit(`fideliza_pin_redeem_${uid}_${targetProfileId}_${ip}`, 10, 60_000);
+      if (!allowed) {
+        return NextResponse.json({ error: "Demasiados intentos de PIN. Espera 1 minuto." }, { status: 429 });
+      }
       const { memberId, pin, rewardCode } = body;
       if (!pin || String(pin).trim() !== String(config.cashierPin).trim()) {
         return NextResponse.json({ error: "PIN de cajero inválido." }, { status: 403 });
@@ -933,6 +948,10 @@ Extrae los datos y devuelve ÚNICAMENTE un JSON válido con esta estructura exac
 
     // 7. AJUSTE MANUAL / REVERSIÓN DE SELLOS EN CAJA O CRM
     if (action === "cashier_adjust_stamps") {
+      const { allowed } = checkRateLimit(`fideliza_pin_adjust_${uid}_${targetProfileId}_${ip}`, 10, 60_000);
+      if (!allowed) {
+        return NextResponse.json({ error: "Demasiados intentos de PIN. Espera 1 minuto." }, { status: 429 });
+      }
       const { memberId, pin, delta, reason = "" } = body;
       if (!pin || String(pin).trim() !== String(config.cashierPin).trim()) {
         return NextResponse.json({ error: "PIN de cajero incorrecto." }, { status: 403 });
@@ -971,13 +990,15 @@ Extrae los datos y devuelve ÚNICAMENTE un JSON válido con esta estructura exac
             currentStamps,
             rewardsEarned,
             pendingRewards,
+            unlockedTierGoalsInCycle,
             unlockedNewReward,
             latestRewardCode,
           } = applyStampsAndUnlockRewards(
             resolveMemberStamps(member),
             numericDelta,
             member.rewardsEarned || 0,
-            member.pendingRewards || []
+            member.pendingRewards || [],
+            member.unlockedTierGoalsInCycle || []
           );
 
           const nowIso = new Date().toISOString();
@@ -988,6 +1009,7 @@ Extrae los datos y devuelve ÚNICAMENTE un JSON válido con esta estructura exac
             stamps: currentStamps,
             rewardsEarned,
             pendingRewards,
+            unlockedTierGoalsInCycle,
             updatedAt: nowIso,
           });
 
@@ -1085,6 +1107,10 @@ Extrae los datos y devuelve ÚNICAMENTE un JSON válido con esta estructura exac
 
     // 9. PROBAR CONEXIÓN WHATSAPP (EVOLUTION API) DESDE EL PANEL
     if (action === "test_whatsapp") {
+      const { allowed } = checkRateLimit(`fideliza_pin_testwa_${uid}_${targetProfileId}_${ip}`, 5, 60_000);
+      if (!allowed) {
+        return NextResponse.json({ error: "Demasiados intentos de prueba. Espera 1 minuto." }, { status: 429 });
+      }
       const { pin, testPhone, whatsappSenderPhone, evolutionInstanceName, evolutionApiKey } = body;
       if (!pin || String(pin).trim() !== String(config.cashierPin).trim()) {
         return NextResponse.json({ error: "PIN inválido." }, { status: 403 });

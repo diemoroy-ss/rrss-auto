@@ -92,11 +92,11 @@ export async function POST(req: Request) {
              return NextResponse.json({ error: "Trial expired" }, { status: 403 });
         }
 
-        const usage = await getQuotaUsageAdmin(uid, profileId || 'default');
+        // Conteo transparente: 1 pieza = 1 posteo (excluyendo el postId actual para evitar doble conteo)
+        const usage = await getQuotaUsageAdmin(uid, profileId || 'default', postId);
         const limit = await getPlanLimitAdmin(userData.plan || 'free', userData.email, userData);
-        const postNetworkCount = postData.networks?.length || 1;
         
-        if (usage + postNetworkCount > limit) {
+        if (usage + 1 > limit) {
              // Mark as quota exceeded
              await postRef.update({ status: 'quota_exceeded' });
              console.log(`[GCP EXECUTE] User ${uid} exceeded quota. Marking post ${postId} as failed.`);

@@ -8,7 +8,7 @@ export const maxDuration = 60;
 const EVOLUTION_URL = (process.env.EVOLUTION_API_URL || "https://evoapi.grupofugas.cl").trim().replace(/^["']|["']$/g, "").replace(/\/$/, "");
 const rawInstance = (process.env.EVOLUTION_INSTANCE_NAME || "Santisoft").trim().replace(/^["']|["']$/g, "");
 const EVOLUTION_INSTANCE = rawInstance.toLowerCase() === "santisoft" ? "Santisoft" : rawInstance;
-const EVOLUTION_API_KEY = (process.env.EVOLUTION_API_KEY || "6833CC358FA4-42E4-8F45-E74D35CC85A7").trim().replace(/^["']|["']$/g, "");
+const EVOLUTION_API_KEY = (process.env.EVOLUTION_API_KEY || "").trim().replace(/^["']|["']$/g, "");
 const N8N_EVOAPI_WEBHOOK_URL = process.env.N8N_EVOAPI_WEBHOOK_URL || "https://n8n.santisoft.cl/webhook/evoapi";
 
 export async function POST(req: Request) {
@@ -203,7 +203,9 @@ export async function POST(req: Request) {
           ? `¡Hola! 👋 Confirmamos la recepción de tu solicitud para *${nombre}*${rubro ? ` (${rubro})` : ""}.\n\nNuestros agentes especializados ya están preparando tu muestra comercial gratuita (${visualModeLabel}), con estilos visuales adaptados a tu negocio y el calendario de prueba por 10 días.\n\nEn cuanto tengamos la propuesta lista te compartiremos el enlace interactivo por este mismo chat. Si quieres coordinar algún detalle adicional o enviarnos tu logo o foto de producto, respóndeme directamente aquí.`
           : `¡Hola ${nombre}! 👋 Hemos recibido tu mensaje en SocialPilot by Santisoft. Nuestro equipo de agentes se pondrá en contacto contigo a la brevedad. ¡Muchas gracias por escribirnos!`;
 
-        try {
+        if (!EVOLUTION_API_KEY) {
+          console.warn("[Contact WhatsApp] EVOLUTION_API_KEY no configurada en el servidor. Omitiendo envío directo.");
+        } else try {
           const evoRes = await fetch(`${EVOLUTION_URL}/message/sendText/${EVOLUTION_INSTANCE}`, {
             method: "POST",
             headers: {

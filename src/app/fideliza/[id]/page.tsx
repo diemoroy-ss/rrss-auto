@@ -22,6 +22,8 @@ import StampIcon from "../../../components/fideliza/StampIcon";
 import {
   resolveMemberStamps,
   getLoyaltyUnitLabels,
+  resolveRewardTiers,
+  getNextRewardTier,
 } from "../../../lib/fideliza-helpers";
 import {
   normalizeWalletPhone,
@@ -61,6 +63,7 @@ function PublicFidelizaClientContent() {
   const [pinInput, setPinInput] = useState("");
   const [purchaseAmountInput, setPurchaseAmountInput] = useState("");
   const [selectedRewardCode, setSelectedRewardCode] = useState("");
+  const [selectedRewardTitle, setSelectedRewardTitle] = useState("");
   const [validating, setValidating] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -445,7 +448,7 @@ function PublicFidelizaClientContent() {
       setFeedback({
         type: "success",
         title: "¡Premio canjeado!",
-        text: `Disfruta tu ${config?.rewardTitle}. Gracias por volver.`,
+        text: `Disfruta tu ${selectedRewardTitle || config?.rewardTitle}. Gracias por volver.`,
       });
       await loadClubData(member.cleanPhone);
     } catch (err: any) {
@@ -491,11 +494,20 @@ function PublicFidelizaClientContent() {
   }
 
   const brandColor = config.primaryColor || "#FF6B00";
-  const goal = Math.max(1, Number(config.targetGoal) || 4);
+  const rewardTiers = resolveRewardTiers(config);
   const currentStamps = resolveMemberStamps(member);
+  const unlockedTierGoals: number[] = Array.isArray(member?.unlockedTierGoalsInCycle)
+    ? member.unlockedTierGoalsInCycle.map((n: any) => Number(n))
+    : [];
+  const { tier: nextTier, remaining, maxGoal } = getNextRewardTier(
+    rewardTiers,
+    currentStamps,
+    unlockedTierGoals
+  );
+  const goal = maxGoal;
+  const tierGoalSet = new Set(rewardTiers.map((t) => t.goal));
   const units = getLoyaltyUnitLabels(config.mode);
-  const remaining = Math.max(0, goal - currentStamps);
-  const progressPct = Math.min(100, Math.round((currentStamps / goal) * 100));
+  const progressPct = Math.min(100, Math.round((currentStamps / Math.max(1, maxGoal)) * 100));
   const walletPhoneParam =
     member?.cleanPhone || normalizeWalletPhone(phoneInput) || readGlobalFidelizaIdentity().phone || "";
   const walletHref = walletPhoneParam
@@ -561,7 +573,7 @@ function PublicFidelizaClientContent() {
 
           {business.menuDigitalEnabled && (
             <Link
-              href={`/menu/${loyaltyId}`}
+              href={`/menu/${business.menuId || loyaltyId}`}
               className="mt-3.5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white border border-white/15 transition-colors"
             >
               <FaUtensils className="text-[#F2DC4E]" />
@@ -607,7 +619,7 @@ function PublicFidelizaClientContent() {
             <div className="flex flex-col gap-2.5 pt-2">
               {business.menuDigitalEnabled && (
                 <Link
-                  href={`/menu/${loyaltyId}`}
+                  href={`/menu/${business.menuId || loyaltyId}`}
                   className="w-full py-3 rounded-xl bg-[#F2DC4E] hover:bg-[#F7E56C] text-[#151E28] font-extrabold text-xs transition-colors"
                 >
                   Ver Carta Digital →
@@ -623,18 +635,41 @@ function PublicFidelizaClientContent() {
           </div>
         ) : !member ? (
           <div className="bg-[#18212C] border border-white/12 rounded-2xl p-6 shadow-2xl space-y-5">
-            {/* Resumen claro de la recompensa */}
-            <div className="text-center space-y-1.5 border-b border-white/10 pb-4">
+            {/* Resumen claro de la recompensa o escalas */}
+            <div className="text-center space-y-2 border-b border-white/10 pb-4">
               <div
                 className="inline-flex items-center justify-center w-11 h-11 rounded-xl text-white text-lg mb-1"
                 style={{ backgroundColor: brandColor }}
               >
                 <FaGift />
               </div>
-              <h2 className="text-lg font-extrabold text-white">
-                Junta {goal} {units.plural} y gana
-              </h2>
-              <p className="text-sm font-bold text-[#F2DC4E]">{config.rewardTitle}</p>
+              {rewardTiers.length === 1 ? (
+                <>
+                  <h2 className="text-lg font-extrabold text-white">
+                    Junta {goal} {units.plural} y gana
+                  </h2>
+                  <p className="text-sm font-bold text-[#F2DC4E]">{rewardTiers[0].rewardTitle}</p>
+                </>
+              ) : (
+                <>
+                  <h2 className="text-lg font-extrabold text-white">
+                    Suma {units.plural} y desbloquea premios
+                  </h2>
+                  <div className="mt-2 space-y-1.5 text-left">
+                    {rewardTiers.map((tier) => (
+                      <div
+                        key={tier.id}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-[#11161D] border border-white/10 px-3 py-2 text-xs"
+                      >
+                        <span className="font-bold text-white truncate">{tier.rewardTitle}</span>
+                        <span className="font-mono font-bold text-[#F2DC4E] shrink-0">
+                          {tier.goal} {tier.goal === 1 ? units.singular : units.plural}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
               {config.mode === "amount" && (
                 <p className="text-xs text-stone-400">
                   1 punto por cada ${(Number(config.amountPerPoint) || 1000).toLocaleString("es-CL")} de compra.
@@ -871,6 +906,7 @@ function PublicFidelizaClientContent() {
                       type="button"
                       onClick={() => {
                         setSelectedRewardCode(rw.code);
+                        setSelectedRewardTitle(rw.rewardTitle || config?.rewardTitle || "");
                         setPinInput("");
                         setShowRedeemPinForm(false);
                         setActiveModal("redeem");
@@ -907,12 +943,12 @@ function PublicFidelizaClientContent() {
                 </div>
               </div>
 
-              {/* Recompensa Meta */}
+              {/* Próximo Premio Meta */}
               <div className="border-t border-white/10 pt-4 flex items-center gap-3">
-                {config.rewardProductImage ? (
+                {nextTier.rewardProductImage || config.rewardProductImage ? (
                   <img
-                    src={config.rewardProductImage}
-                    alt={config.rewardTitle}
+                    src={nextTier.rewardProductImage || config.rewardProductImage}
+                    alt={nextTier.rewardTitle}
                     className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/15 bg-[#11161D]"
                   />
                 ) : (
@@ -924,9 +960,13 @@ function PublicFidelizaClientContent() {
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-[#F2DC4E]">Premio al completar</p>
+                  <p className="text-xs font-bold text-[#F2DC4E]">
+                    {rewardTiers.length > 1
+                      ? `Próximo premio (${nextTier.goal} ${units.plural})`
+                      : "Premio al completar"}
+                  </p>
                   <p className="text-sm font-extrabold text-white truncate">
-                    {config.rewardTitle}
+                    {nextTier.rewardTitle}
                   </p>
                   <p className="text-xs text-stone-400">
                     {remaining === 0
@@ -940,28 +980,31 @@ function PublicFidelizaClientContent() {
               {goal <= 12 ? (
                 <div className="grid grid-cols-4 gap-2.5 pt-1">
                   {Array.from({ length: goal }).map((_, idx) => {
+                    const slotNumber = idx + 1;
                     const isFilled = idx < currentStamps;
-                    const isLast = idx === goal - 1;
+                    const isMilestone = tierGoalSet.has(slotNumber);
                     return (
                       <div
                         key={idx}
                         className={`aspect-square rounded-xl flex flex-col items-center justify-center border-2 transition-colors ${
                           isFilled
                             ? "border-[#F2DC4E] bg-[#1EA866] text-white"
+                            : isMilestone
+                            ? "border-[#F2DC4E]/45 bg-[#11161D] text-[#F2DC4E]"
                             : "border-white/12 bg-[#11161D] text-stone-500"
                         }`}
                       >
                         <span className="text-lg">
                           {isFilled ? (
                             <StampIcon icon={config.stampIcon} />
-                          ) : isLast ? (
-                            <FaGift className="text-[#F2DC4E]/60" />
+                          ) : isMilestone ? (
+                            <FaGift className="text-[#F2DC4E]" />
                           ) : (
-                            <span className="font-mono text-sm font-bold">{idx + 1}</span>
+                            <span className="font-mono text-sm font-bold">{slotNumber}</span>
                           )}
                         </span>
                         <span className="text-[10px] font-bold mt-1 opacity-85">
-                          {isFilled ? "Listo" : isLast ? "Premio" : `${units.stampNoun} ${idx + 1}`}
+                          {isFilled ? "Listo" : isMilestone ? "Premio" : `${units.stampNoun} ${slotNumber}`}
                         </span>
                       </div>
                     );
@@ -975,13 +1018,58 @@ function PublicFidelizaClientContent() {
                       style={{ width: `${progressPct}%`, backgroundColor: brandColor }}
                     />
                   </div>
-                  <p className="text-xs text-right font-bold text-[#F2DC4E]">{progressPct}% completado</p>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-mono text-stone-400">
+                      {currentStamps} de {maxGoal} {units.plural}
+                    </span>
+                    <span className="font-bold text-[#F2DC4E]">{progressPct}%</span>
+                  </div>
                 </div>
               )}
 
-              {config.rewardDescription && (
+              {/* Ruta de escalas (cuando hay 2 o más premios) */}
+              {rewardTiers.length > 1 && (
+                <div className="border-t border-white/10 pt-4 space-y-2">
+                  <p className="text-[11px] font-bold text-stone-400">Escalas del ciclo</p>
+                  <div className="space-y-1.5">
+                    {rewardTiers.map((tier) => {
+                      const isDone =
+                        unlockedTierGoals.includes(tier.goal) || currentStamps >= tier.goal;
+                      const isCurrentTarget = !isDone && nextTier.goal === tier.goal;
+                      return (
+                        <div
+                          key={tier.id}
+                          className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs border ${
+                            isDone
+                              ? "border-[#1EA866]/40 bg-[#1EA866]/12 text-emerald-100"
+                              : isCurrentTarget
+                              ? "border-[#F2DC4E]/45 bg-[#F2DC4E]/10 text-white"
+                              : "border-white/10 bg-[#11161D] text-stone-400"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <span className="font-bold block truncate">{tier.rewardTitle}</span>
+                            {tier.rewardDescription && (
+                              <span className="text-[11px] opacity-75 block truncate">
+                                {tier.rewardDescription}
+                              </span>
+                            )}
+                          </div>
+                          <span className="font-mono text-[11px] font-bold shrink-0">
+                            {isDone
+                              ? "✓ Logrado"
+                              : `${tier.goal} ${tier.goal === 1 ? units.singular : units.plural}`}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {nextTier.rewardDescription && rewardTiers.length === 1 && (
                 <p className="text-xs text-stone-400 text-center">
-                  {config.rewardDescription}
+                  {nextTier.rewardDescription}
                 </p>
               )}
             </div>
@@ -1237,7 +1325,9 @@ function PublicFidelizaClientContent() {
           <div className="bg-[#18212C] border-2 border-[#F2DC4E] rounded-2xl p-6 max-w-sm w-full space-y-4 my-6">
             <div className="text-center space-y-1.5">
               <p className="text-xs font-bold text-[#F2DC4E]">Premio listo para cobrar</p>
-              <h3 className="text-lg font-extrabold text-white">{config.rewardTitle}</h3>
+              <h3 className="text-lg font-extrabold text-white">
+                {selectedRewardTitle || config.rewardTitle}
+              </h3>
               <div className="mt-2 rounded-xl bg-[#11161D] border border-[#F2DC4E]/40 py-3 px-4">
                 <p className="text-[11px] text-stone-400">Código de canje</p>
                 <p className="font-mono text-2xl font-black text-[#F2DC4E] tracking-widest mt-0.5">

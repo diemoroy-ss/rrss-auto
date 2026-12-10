@@ -65,7 +65,7 @@ PROPORCIONA:
 3. Tono de comunicación recomendado.
 4. Frecuencia de publicación sugerida.
 
-Sé profesional y estratégico. NUNCA menciones que eres una IA o Inteligencia Artificial. Refiérete a ti mismo como parte de "nuestros agentes especializados".`;
+Sé profesional, estratégico y MUY CONCISO (máximo 150 palabras en total). NUNCA menciones que eres una IA o Inteligencia Artificial. Refiérete a ti mismo como parte de "nuestros agentes especializados".`;
 
   const analysis = await generateFreeText(prompt);
   return { analysis };
@@ -448,32 +448,16 @@ SIN MARKDOWN.`;
   return { approved, feedback, revisionCount: state.revisionCount + 1 };
 }
 
-// 5. Construcción del Grafo
+// 5. Construcción del Grafo (Optimizado a 1 ciclo rápido para evitar 504 Gateway Time-out en proxy/Nginx)
 export function createStrategyWorkflow() {
   return new StateGraph(StrategyAnnotation)
     .addNode("analyze", analysisNode)
     .addNode("plan", planningNode)
     .addNode("validate", validationNode)
-    .addNode("review", evaluationNode)
     .addEdge(START, "analyze")
     .addEdge("analyze", "plan")
     .addEdge("plan", "validate")
-    .addEdge("validate", "review")
-    .addConditionalEdges(
-       "review",
-       (state: StrategyState) => {
-          if (state.approved || state.revisionCount >= 3) {
-             console.log(`[LangGraph Strategy] Review completado. Aprobado: ${state.approved}. Ciclo: ${state.revisionCount}`);
-             return "end";
-          }
-          console.log(`[LangGraph Strategy] Review fallido. Motivo: ${state.feedback}. Volviendo al plan...`);
-          return "loop";
-       },
-       {
-          end: END,
-          loop: "plan"
-       }
-    )
+    .addEdge("validate", END)
     .compile();
 }
 

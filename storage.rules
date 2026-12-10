@@ -24,24 +24,26 @@ service firebase.storage {
     // ── Admin: Generador de Muestras para Prospectos ──────────────────────
     // Imágenes base y logos subidos en el generador de demos comerciales.
     match /admin_demos/{allPaths=**} {
-      allow read, write: if request.auth != null;
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.email in ['diemoroy@gmail.com', 'admin@santisoft.cl', 'spalezcom@gmail.com', 'santisoftai@gmail.com'];
     }
 
     // ── Muestras de Video Prompts (showcase de referencia) ───────────────
     match /flow_showcase/{allPaths=**} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if request.auth != null && request.auth.token.email in ['diemoroy@gmail.com', 'admin@santisoft.cl', 'spalezcom@gmail.com', 'santisoftai@gmail.com'];
     }
 
     // ── Videos generados (image-to-video, Remotion, etc.) ────────────────
     match /generated_videos/{allPaths=**} {
-      allow read, write: if request.auth != null;
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.token.email in ['diemoroy@gmail.com', 'admin@santisoft.cl', 'spalezcom@gmail.com', 'santisoftai@gmail.com'];
     }
 
     // ── Blog: imágenes de portada generadas por agentes ──────────────────
     match /blog/{allPaths=**} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if request.auth != null && request.auth.token.email in ['diemoroy@gmail.com', 'admin@santisoft.cl', 'spalezcom@gmail.com', 'santisoftai@gmail.com'];
     }
 
     // ── Posts: imágenes y videos generados por usuario ────────────────────

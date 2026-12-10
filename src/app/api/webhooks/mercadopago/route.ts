@@ -81,6 +81,17 @@ function detectPlanFromWebhook(
   return "esencial";
 }
 
+const PLAN_HIERARCHY: Record<PlanId, number> = {
+  free: 0,
+  carta_qr: 1,
+  fideliza: 1,
+  qr_fideliza: 2,
+  esencial: 3,
+  crecimiento: 4,
+  escala: 5,
+  piloto_automatico: 6,
+};
+
 async function applyPlanAndModulesToUser(
   userId: string,
   detectedPlan: PlanId,
@@ -92,16 +103,46 @@ async function applyPlanAndModulesToUser(
   const existingData = userSnap.exists ? userSnap.data() || {} : {};
   const planModules = getModulesForPlan(detectedPlan);
 
+  const existingPlanId = existingData.plan ? normalizePlanId(existingData.plan) : "free";
+  const existingSubStatus = String(existingData.subscriptionStatus || "").toLowerCase();
+  const hasActivePaidPlan =
+    existingPlanId !== "free" &&
+    existingSubStatus !== "cancelled" &&
+    existingSubStatus !== "expired" &&
+    existingSubStatus !== "suspended";
+
+  const isStandaloneLocalAddon =
+    detectedPlan === "carta_qr" || detectedPlan === "fideliza" || detectedPlan === "qr_fideliza";
+
+  // Si ya tiene un plan superior activo (ej. Marketing Esencial) y compra un módulo local adicional,
+  // conservamos su plan principal y hacemos merge lógico (OR) de módulos contratados.
+  const prevModules = existingData.contractedModules || {};
+  const mergedModules =
+    hasActivePaidPlan && isStandaloneLocalAddon
+      ? {
+          marketing: Boolean(prevModules.marketing) || Boolean(planModules.marketing),
+          qr: Boolean(prevModules.qr) || Boolean(planModules.qr),
+          fideliza: Boolean(prevModules.fideliza) || Boolean(planModules.fideliza),
+        }
+      : planModules;
+
+  const finalPlan: PlanId =
+    hasActivePaidPlan &&
+    isStandaloneLocalAddon &&
+    PLAN_HIERARCHY[existingPlanId] > PLAN_HIERARCHY[detectedPlan]
+      ? existingPlanId
+      : detectedPlan;
+
   const payload: Record<string, any> = {
-    plan: detectedPlan,
-    contractedModules: planModules,
+    plan: finalPlan,
+    contractedModules: mergedModules,
     ...extraUserFields,
   };
 
-  if (planModules.qr) {
+  if (mergedModules.qr) {
     payload.menuDigitalEnabled = true;
   }
-  if (planModules.fideliza) {
+  if (mergedModules.fideliza) {
     payload.fidelizacionEnabled = true;
   }
 
@@ -111,9 +152,9 @@ async function applyPlanAndModulesToUser(
       if (index !== 0) return prof;
       return {
         ...prof,
-        contractedModules: planModules,
-        ...(planModules.qr && prof.menuDigitalEnabled !== false ? { menuDigitalEnabled: true } : {}),
-        ...(planModules.fideliza && prof.fidelizacionEnabled !== false ? { fidelizacionEnabled: true } : {}),
+        contractedModules: mergedModules,
+        ...(mergedModules.qr && prof.menuDigitalEnabled !== false ? { menuDigitalEnabled: true } : {}),
+        ...(mergedModules.fideliza && prof.fidelizacionEnabled !== false ? { fidelizacionEnabled: true } : {}),
       };
     });
   }
@@ -169,19 +210,38 @@ export async function POST(req: Request) {
             paymentData.description;
 
           const detectedPlan = detectPlanFromWebhook(rawPlan, amount, isAnnualSingle);
+          const paymentDocId = `mp_${String(paymentData.id)}`;
+          const paymentDocRef = adminDb.collection("payments").doc(paymentDocId);
 
-          await adminDb.collection("payments").add({
-            userId,
-            paymentId: paymentData.id,
-            planId: detectedPlan,
-            amount,
-            currency: paymentData.currency_id,
-            status,
-            billingType,
-            date: new Date().toISOString(),
-            type: "payment",
-            description: paymentData.description || "Pago SocialPilot",
+          // Idempotencia atómica: evitar procesar dos veces el mismo pago en reintentos de Mercado Pago
+          const alreadyProcessed = await adminDb.runTransaction(async (tx) => {
+            const existingPayment = await tx.get(paymentDocRef);
+            if (existingPayment.exists && existingPayment.data()?.status === "approved") {
+              return true;
+            }
+            tx.set(
+              paymentDocRef,
+              {
+                userId,
+                paymentId: paymentData.id,
+                planId: detectedPlan,
+                amount,
+                currency: paymentData.currency_id,
+                status,
+                billingType,
+                date: new Date().toISOString(),
+                type: "payment",
+                description: paymentData.description || "Pago SocialPilot",
+              },
+              { merge: true }
+            );
+            return false;
           });
+
+          if (alreadyProcessed) {
+            console.log(`Webhook: Pago ${paymentData.id} ya procesado anteriormente. Ignorando duplicado.`);
+            return NextResponse.json({ success: true, duplicate: true }, { status: 200 });
+          }
 
           const expiryDate = new Date();
           expiryDate.setDate(expiryDate.getDate() + (isAnnualSingle ? 367 : 32));

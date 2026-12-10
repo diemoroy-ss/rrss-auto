@@ -5,9 +5,9 @@ export async function POST(req: Request) {
     try {
         // En n8n se debe enviar el header Authorization: Bearer mi-secreto-n8n
         const authHeader = req.headers.get('authorization');
-        const expectedSecret = process.env.N8N_SECRET_TOKEN || 'santisoft-n8n-secure-key-2026';
+        const expectedSecret = process.env.N8N_SECRET_TOKEN;
         
-        if (!authHeader || authHeader !== `Bearer ${expectedSecret}`) {
+        if (!expectedSecret || !authHeader || authHeader !== `Bearer ${expectedSecret}`) {
             return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
         }
 

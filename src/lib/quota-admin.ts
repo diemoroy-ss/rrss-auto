@@ -1,7 +1,11 @@
 import { adminDb } from './firebase-admin';
 import { resolveContractedModules } from './saas-modules';
 
-export async function getQuotaUsageAdmin(userId: string, profileId: string = 'default'): Promise<number> {
+export async function getQuotaUsageAdmin(
+    userId: string,
+    profileId: string = 'default',
+    excludePostId?: string
+): Promise<number> {
     if (!adminDb) {
         return 0;
     }
@@ -16,6 +20,9 @@ export async function getQuotaUsageAdmin(userId: string, profileId: string = 'de
 
         let used = 0;
         snap.docs.forEach(d => {
+            if (excludePostId && d.id === excludePostId) {
+                return;
+            }
             const data = d.data();
             if (profileId && profileId !== 'default' && data.profileId && data.profileId !== profileId) {
                 return;

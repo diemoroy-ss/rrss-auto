@@ -18,7 +18,11 @@ import {
   getLoyaltyUnitLabels,
   classifyMemberSegments,
   buildMembersCsv,
+  clampGoalForMode,
+  getMaxGoalForMode,
+  resolveRewardTiers,
   type CrmSegmentKey,
+  type FidelizacionRewardTier,
 } from "../../../../lib/fideliza-helpers";
 import FidelizaLogo from "../../../../components/FidelizaLogo";
 import {
@@ -102,7 +106,7 @@ export default function FidelizacionPanelPage() {
   useEffect(() => {
     if (!activeProfile) return;
     setEnabled(activeProfile.fidelizacionEnabled === true);
-    setConfig({
+    const merged: FidelizacionConfig = {
       ...DEFAULT_FIDELIZACION_CONFIG,
       whatsappSenderPhone:
         activeProfile.fidelizacionConfig?.whatsappSenderPhone ||
@@ -110,6 +114,11 @@ export default function FidelizacionPanelPage() {
         activeProfile.phone ||
         "",
       ...(activeProfile.fidelizacionConfig || {}),
+    };
+    const tiers = resolveRewardTiers(merged);
+    setConfig({
+      ...merged,
+      rewardTiers: tiers,
     });
   }, [activeProfile]);
 
@@ -211,18 +220,141 @@ export default function FidelizacionPanelPage() {
     }
   }, [activeTab, clubIdentifier]);
 
+  const activeRewardTiers: FidelizacionRewardTier[] = useMemo(() => {
+    if (Array.isArray(config.rewardTiers) && config.rewardTiers.length > 0) {
+      return config.rewardTiers;
+    }
+    return resolveRewardTiers(config);
+  }, [config]);
+
+  const updateTierAt = (index: number, patch: Partial<FidelizacionRewardTier>) => {
+    setConfig((prev) => {
+      const base =
+        Array.isArray(prev.rewardTiers) && prev.rewardTiers.length > 0
+          ? [...prev.rewardTiers]
+          : resolveRewardTiers(prev);
+      base[index] = { ...base[index], ...patch };
+      const sortedMax = [...base].sort((a, b) => (Number(a.goal) || 0) - (Number(b.goal) || 0));
+      const topTier = sortedMax[sortedMax.length - 1];
+      return {
+        ...prev,
+        rewardTiers: base,
+        targetGoal: Number(topTier?.goal) || prev.targetGoal,
+        rewardTitle: topTier?.rewardTitle || prev.rewardTitle,
+        rewardDescription: topTier?.rewardDescription ?? prev.rewardDescription,
+        rewardCatalogItemId: topTier?.rewardCatalogItemId ?? prev.rewardCatalogItemId,
+        rewardProductId: topTier?.rewardCatalogItemId ?? prev.rewardProductId,
+        rewardProductImage: topTier?.rewardProductImage ?? prev.rewardProductImage,
+      };
+    });
+  };
+
+  const handleAddTier = () => {
+    setConfig((prev) => {
+      const base =
+        Array.isArray(prev.rewardTiers) && prev.rewardTiers.length > 0
+          ? [...prev.rewardTiers]
+          : resolveRewardTiers(prev);
+      if (base.length >= 5) return prev;
+      const highestGoal = Math.max(...base.map((t) => Number(t.goal) || 0), 0);
+      const step = prev.mode === "amount" ? 50 : 3;
+      const nextGoal = clampGoalForMode(highestGoal + step, prev.mode);
+      const newTier: FidelizacionRewardTier = {
+        id: `tier-${Date.now()}`,
+        goal: nextGoal,
+        rewardTitle: "",
+        rewardDescription: "",
+      };
+      return {
+        ...prev,
+        rewardTiers: [...base, newTier],
+      };
+    });
+  };
+
+  const handleRemoveTier = (index: number) => {
+    setConfig((prev) => {
+      const base =
+        Array.isArray(prev.rewardTiers) && prev.rewardTiers.length > 0
+          ? [...prev.rewardTiers]
+          : resolveRewardTiers(prev);
+      if (base.length <= 1) return prev;
+      const next = base.filter((_, idx) => idx !== index);
+      const sorted = [...next].sort((a, b) => (Number(a.goal) || 0) - (Number(b.goal) || 0));
+      const top = sorted[sorted.length - 1];
+      return {
+        ...prev,
+        rewardTiers: next,
+        targetGoal: Number(top?.goal) || prev.targetGoal,
+        rewardTitle: top?.rewardTitle || prev.rewardTitle,
+        rewardDescription: top?.rewardDescription ?? "",
+        rewardCatalogItemId: top?.rewardCatalogItemId ?? "",
+        rewardProductId: top?.rewardCatalogItemId ?? "",
+        rewardProductImage: top?.rewardProductImage ?? "",
+      };
+    });
+  };
+
+  const handleSelectCatalogRewardForTier = (index: number, catalogItemId: string) => {
+    if (!catalogItemId) {
+      updateTierAt(index, {
+        rewardCatalogItemId: "",
+        rewardProductImage: "",
+      });
+      return;
+    }
+    const found = catalogItems.find((i) => i.id === catalogItemId);
+    if (found) {
+      updateTierAt(index, {
+        rewardCatalogItemId: found.id,
+        rewardProductImage: found.imageUrl || "",
+        rewardTitle: `${found.name} ¡Gratis!`,
+        rewardDescription:
+          found.description || `Canjea tu ${found.name} sin costo al alcanzar esta escala.`,
+      });
+    }
+  };
+
   const handleSaveConfig = async (overrideEnabled?: boolean) => {
     const nextEnabled = typeof overrideEnabled === "boolean" ? overrideEnabled : enabled;
     setSaving(true);
     setStatusMsg("");
     try {
       const cleanPin = String(config.cashierPin || "1234").replace(/\D/g, "").slice(0, 6) || "1234";
+      const safeAmountPerPoint = Math.max(100, Number(config.amountPerPoint) || 1000);
+
+      // Normalizar y ordenar escalas de premios (sin tope artificial de 30 en modo monto)
+      const normalizedTiers = activeRewardTiers
+        .map((t, idx) => ({
+          id: t.id || `tier-${idx + 1}`,
+          goal: clampGoalForMode(Number(t.goal) || 5, config.mode),
+          rewardTitle: String(t.rewardTitle || "").trim() || `Premio Escala ${idx + 1}`,
+          rewardDescription: String(t.rewardDescription || "").trim(),
+          rewardCatalogItemId: t.rewardCatalogItemId || "",
+          rewardProductImage: t.rewardProductImage || "",
+        }))
+        .sort((a, b) => a.goal - b.goal);
+
+      // Deduplicar metas repetidas manteniendo la última editada
+      const uniqueByGoal = new Map<number, FidelizacionRewardTier>();
+      for (const t of normalizedTiers) {
+        uniqueByGoal.set(t.goal, t);
+      }
+      const finalTiers = Array.from(uniqueByGoal.values()).sort((a, b) => a.goal - b.goal);
+      const topTier = finalTiers[finalTiers.length - 1];
+
       const updatedConfig: FidelizacionConfig = {
         ...config,
         cashierPin: cleanPin,
-        targetGoal: Math.max(2, Math.min(30, Number(config.targetGoal) || 5)),
+        targetGoal: topTier ? topTier.goal : clampGoalForMode(config.targetGoal, config.mode),
+        rewardTitle: topTier?.rewardTitle || config.rewardTitle || "Premio Exclusivo",
+        rewardDescription: topTier?.rewardDescription ?? config.rewardDescription ?? "",
+        rewardCatalogItemId: topTier?.rewardCatalogItemId || "",
+        rewardProductId: topTier?.rewardCatalogItemId || "",
+        rewardProductImage: topTier?.rewardProductImage || "",
+        rewardTiers: finalTiers,
         minPurchaseAmount: Math.max(0, Number(config.minPurchaseAmount) || 0),
-        amountPerPoint: Math.max(100, Number(config.amountPerPoint) || 1000),
+        amountPerPoint: safeAmountPerPoint,
       };
 
       await updateActiveProfile({
@@ -240,24 +372,6 @@ export default function FidelizacionPanelPage() {
       setStatusMsg("Error al guardar los cambios.");
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleSelectCatalogReward = (catalogItemId: string) => {
-    if (!catalogItemId) {
-      setConfig((prev) => ({ ...prev, rewardCatalogItemId: "", rewardProductId: "", rewardProductImage: "" }));
-      return;
-    }
-    const found = catalogItems.find((i) => i.id === catalogItemId);
-    if (found) {
-      setConfig((prev) => ({
-        ...prev,
-        rewardCatalogItemId: found.id,
-        rewardProductId: found.id,
-        rewardProductImage: found.imageUrl || "",
-        rewardTitle: `${found.name} ¡Gratis!`,
-        rewardDescription: found.description || `Canjea tu ${found.name} sin costo al completar tu tarjeta.`,
-      }));
     }
   };
 
@@ -650,21 +764,6 @@ export default function FidelizacionPanelPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {config.mode === "visits" ? "Meta de Sellos para el Premio" : "Meta de Puntos para el Premio"}
-                  </label>
-                  <input
-                    type="number"
-                    min={2}
-                    max={30}
-                    value={config.targetGoal}
-                    onChange={(e) => setConfig({ ...config, targetGoal: Number(e.target.value) })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-black text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
-                  />
-                  <p className="text-[11px] text-slate-400 mt-1">Recomendado: entre 4 y 8 visitas para alta motivación.</p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
                     Compra Mínima para Sumar (CLP $)
                   </label>
                   <input
@@ -675,70 +774,204 @@ export default function FidelizacionPanelPage() {
                     onChange={(e) => setConfig({ ...config, minPurchaseAmount: Number(e.target.value) })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">Deja en 0 si cualquier compra suma {unitLabels.stampNoun}.</p>
-                </div>
-              </div>
-
-              {config.mode === "amount" && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Pesos por cada 1 Punto (CLP $)
-                  </label>
-                  <input
-                    type="number"
-                    min={100}
-                    step={100}
-                    value={config.amountPerPoint || 1000}
-                    onChange={(e) => setConfig({ ...config, amountPerPoint: Number(e.target.value) })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
-                  />
                   <p className="text-[11px] text-slate-400 mt-1">
-                    Ej: con $1.000, una compra de $15.000 acredita 15 puntos automáticamente.
+                    Deja en 0 si cualquier compra suma {unitLabels.stampNoun}.
                   </p>
                 </div>
-              )}
 
-              {/* Vincular con Catálogo */}
-              {catalogItems.length > 0 && (
-                <div className="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4">
-                  <label className="block text-xs font-black text-indigo-950 mb-1">
-                    🛍️ Elegir premio desde tu Catálogo de Productos (Opcional)
-                  </label>
-                  <select
-                    value={config.rewardCatalogItemId || ""}
-                    onChange={(e) => handleSelectCatalogReward(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-indigo-200 text-xs font-bold text-slate-800 bg-white outline-none"
-                  >
-                    <option value="">-- Escribir premio personalizado manualmente --</option>
-                    {catalogItems.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name} {item.price ? `($${item.price})` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Título del Premio / Recompensa</label>
-                <input
-                  type="text"
-                  value={config.rewardTitle}
-                  onChange={(e) => setConfig({ ...config, rewardTitle: e.target.value })}
-                  placeholder="Ej: 1 Café de Especialidad Gratis / 50% Dcto en tu corte"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
-                />
+                {config.mode === "amount" ? (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Pesos por cada 1 Punto (CLP $)
+                    </label>
+                    <input
+                      type="number"
+                      min={100}
+                      step={100}
+                      value={config.amountPerPoint || 1000}
+                      onChange={(e) => setConfig({ ...config, amountPerPoint: Number(e.target.value) })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Ej: con ${(Number(config.amountPerPoint) || 1000).toLocaleString("es-CL")}, una compra de $15.000 suma{" "}
+                      {Math.max(1, Math.floor(15000 / Math.max(100, Number(config.amountPerPoint) || 1000)))} pts.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 flex flex-col justify-center">
+                    <span className="text-[11px] font-bold text-slate-700">
+                      Ciclo actual: hasta {Math.max(...activeRewardTiers.map((t) => Number(t.goal) || 0), 1)} sellos
+                    </span>
+                    <span className="text-[11px] text-slate-500 mt-0.5">
+                      Al alcanzar el último escalón el ciclo se reinicia automáticamente.
+                    </span>
+                  </div>
+                )}
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Condiciones o Descripción del Premio</label>
-                <input
-                  type="text"
-                  value={config.rewardDescription}
-                  onChange={(e) => setConfig({ ...config, rewardDescription: e.target.value })}
-                  placeholder="Ej: Válido de lunes a viernes presentando tu código en caja."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none"
-                />
+              {/* Editor de Múltiples Escalas de Premios */}
+              <div className="pt-2 border-t border-slate-100 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
+                      Escalas de Premios ({activeRewardTiers.length} / 5)
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      {config.mode === "amount"
+                        ? "Define una o varias metas en puntos o en monto comprado ($ CLP). Sin tope de 30 puntos."
+                        : "Puedes definir un premio único o varias metas progresivas (ej: 3 sellos = Café, 6 sellos = Torta)."}
+                    </p>
+                  </div>
+                  {activeRewardTiers.length < 5 && (
+                    <button
+                      type="button"
+                      onClick={handleAddTier}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black transition-colors cursor-pointer"
+                    >
+                      <FaPlus className="text-[10px]" />
+                      <span>Agregar escala</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  {activeRewardTiers.map((tier, idx) => {
+                    const unitClp = Math.max(100, Number(config.amountPerPoint) || 1000);
+                    const tierGoalNum = Math.max(1, Number(tier.goal) || 0);
+                    const targetSpendClp = tierGoalNum * unitClp;
+
+                    return (
+                      <div
+                        key={tier.id || idx}
+                        className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-800">
+                            <span className="w-5 h-5 rounded-md bg-slate-900 text-white text-[10px] flex items-center justify-center font-mono">
+                              {idx + 1}
+                            </span>
+                            <span>
+                              Escala {idx + 1}
+                              {idx === activeRewardTiers.length - 1 && activeRewardTiers.length > 1
+                                ? " (Meta final del ciclo)"
+                                : ""}
+                            </span>
+                          </span>
+                          {activeRewardTiers.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveTier(idx)}
+                              className="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+                            >
+                              Quitar escala
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              {config.mode === "visits"
+                                ? "Meta de sellos (2 a 30)"
+                                : "Meta de puntos (sin tope de 30)"}
+                            </label>
+                            <input
+                              type="number"
+                              min={2}
+                              max={getMaxGoalForMode(config.mode)}
+                              value={tier.goal}
+                              onChange={(e) =>
+                                updateTierAt(idx, { goal: Number(e.target.value) })
+                              }
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-black text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                            />
+                          </div>
+
+                          {config.mode === "amount" && (
+                            <div>
+                              <label className="block text-[11px] font-bold text-indigo-900 mb-1">
+                                O define monto objetivo en compras ($ CLP)
+                              </label>
+                              <input
+                                type="number"
+                                min={unitClp * 2}
+                                step={unitClp}
+                                value={targetSpendClp}
+                                onChange={(e) => {
+                                  const clp = Number(e.target.value) || 0;
+                                  const computedPoints = Math.max(2, Math.round(clp / unitClp));
+                                  updateTierAt(idx, { goal: computedPoints });
+                                }}
+                                className="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/50 text-sm font-black text-indigo-950 focus:ring-2 focus:ring-indigo-500 outline-none"
+                              />
+                              <p className="text-[10px] text-indigo-700 mt-0.5 font-medium">
+                                Equivale a ${targetSpendClp.toLocaleString("es-CL")} acumulados
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {catalogItems.length > 0 && (
+                          <div>
+                            <label className="block text-[11px] font-bold text-indigo-950 mb-1">
+                              Elegir premio desde tu Catálogo Central (opcional)
+                            </label>
+                            <select
+                              value={tier.rewardCatalogItemId || ""}
+                              onChange={(e) =>
+                                handleSelectCatalogRewardForTier(idx, e.target.value)
+                              }
+                              className="w-full px-3 py-2 rounded-xl border border-indigo-200 text-xs font-bold text-slate-800 bg-white outline-none"
+                            >
+                              <option value="">-- Escribir premio personalizado --</option>
+                              {catalogItems.map((item) => (
+                                <option key={item.id} value={item.id}>
+                                  {item.name} {item.price ? `($${item.price})` : ""}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              Título del premio
+                            </label>
+                            <input
+                              type="text"
+                              value={tier.rewardTitle}
+                              onChange={(e) =>
+                                updateTierAt(idx, { rewardTitle: e.target.value })
+                              }
+                              placeholder={
+                                idx === 0
+                                  ? "Ej: Café de especialidad gratis"
+                                  : "Ej: Torta + Café / Combo VIP gratis"
+                              }
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              Condiciones (opcional)
+                            </label>
+                            <input
+                              type="text"
+                              value={tier.rewardDescription || ""}
+                              onChange={(e) =>
+                                updateTierAt(idx, { rewardDescription: e.target.value })
+                              }
+                              placeholder="Ej: Válido presentando tu código en caja"
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 

@@ -7,7 +7,6 @@ export const maxDuration = 60;
 const N8N_EVOAPI_WEBHOOK_URL = process.env.N8N_EVOAPI_WEBHOOK_URL || "https://n8n.santisoft.cl/webhook/evoapi";
 const DEFAULT_EVOLUTION_URL = "https://evoapi.grupofugas.cl";
 const DEFAULT_INSTANCE_NAME = "Santisoft";
-const DEFAULT_API_KEY = "6833CC358FA4-42E4-8F45-E74D35CC85A7";
 
 const ADMIN_EMAILS = ["diemoroy@gmail.com", "spalezcom@gmail.com", "santisoftai@gmail.com", "admin@santisoft.cl"];
 
@@ -76,8 +75,15 @@ export async function POST(req: Request) {
     if (instanceName.toLowerCase() === "santisoft") {
       instanceName = "Santisoft";
     }
-    const rawApiKey = customApiKey || process.env.EVOLUTION_API_KEY || DEFAULT_API_KEY;
+    const rawApiKey = customApiKey || process.env.EVOLUTION_API_KEY || "";
     const apiKey = rawApiKey.trim().replace(/^["']|["']$/g, "");
+
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "EVOLUTION_API_KEY no está configurada en las variables de entorno del servidor." },
+        { status: 500 }
+      );
+    }
 
     // Validar formato de media
     // Solo enviamos media si es una URL pública directa de Cloudinary o CDN compatible.

@@ -3,6 +3,9 @@ import { runProfessionalStrategyWorkflow } from '../../../../lib/langgraph-strat
 import { adminDb } from '../../../../lib/firebase-admin';
 import { checkUserModuleAccessAdmin, moduleAccessDeniedResponse } from '../../../../lib/server-module-guard';
 
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
+
 export async function POST(req: NextRequest) {
   try {
     const { 

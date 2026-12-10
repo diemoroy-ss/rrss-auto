@@ -9,6 +9,10 @@ import {
   classifyMemberSegments,
   buildSegmentReminderMessage,
   buildMembersCsv,
+  clampGoalForMode,
+  resolveRewardTiers,
+  getNextRewardTier,
+  applyStampsWithTiers,
 } from './fideliza-helpers';
 
 describe('fideliza-helpers', () => {
@@ -173,6 +177,117 @@ describe('fideliza-helpers', () => {
       expect(csv.startsWith('\uFEFFNombre,Telefono')).toBe(true);
       expect(csv).toContain('"Camila ""Cami"""');
       expect(csv).toContain('"15/08"');
+    });
+  });
+
+  describe('escalas de premios y metas por monto', () => {
+    it('permite metas mayores a 30 en modo monto pero limita visitas a 30', () => {
+      expect(clampGoalForMode(120, 'visits')).toBe(30);
+      expect(clampGoalForMode(120, 'amount')).toBe(120);
+      expect(clampGoalForMode(500, 'amount')).toBe(500);
+    });
+
+    it('resuelve escalas ordenadas y cae a meta única si no hay rewardTiers', () => {
+      const legacy = resolveRewardTiers({ mode: 'visits', targetGoal: 6, rewardTitle: 'Café' });
+      expect(legacy).toHaveLength(1);
+      expect(legacy[0]).toMatchObject({ goal: 6, rewardTitle: 'Café' });
+
+      const multi = resolveRewardTiers({
+        mode: 'visits',
+        rewardTiers: [
+          { id: 't2', goal: 6, rewardTitle: 'Torta' },
+          { id: 't1', goal: 3, rewardTitle: 'Café' },
+        ],
+      });
+      expect(multi.map((t) => t.goal)).toEqual([3, 6]);
+      expect(multi.map((t) => t.rewardTitle)).toEqual(['Café', 'Torta']);
+    });
+
+    it('desbloquea escalas intermedias sin perder sellos, reinicia al final y protege duplicados tras ajuste negativo', () => {
+      const tiers = [
+        { id: 't1', goal: 3, rewardTitle: 'Café gratis' },
+        { id: 't2', goal: 6, rewardTitle: 'Torta + Café' },
+      ];
+      let seq = 1;
+      const gen = () => `VIP-000${seq++}`;
+
+      // 2 -> 3: desbloquea Café, mantiene 3/6
+      const step1 = applyStampsWithTiers({
+        currentStampsValue: 2,
+        delta: 1,
+        initialRewardsEarned: 0,
+        initialPendingRewards: [],
+        tiers,
+        codeGenerator: gen,
+      });
+      expect(step1.currentStamps).toBe(3);
+      expect(step1.newlyUnlockedRewards.map((r) => r.rewardTitle)).toEqual(['Café gratis']);
+      expect(step1.unlockedTierGoalsInCycle).toEqual([3]);
+      expect(getNextRewardTier(tiers, step1.currentStamps, step1.unlockedTierGoalsInCycle)).toMatchObject({
+        remaining: 3,
+        maxGoal: 6,
+      });
+
+      // Ajuste negativo -1 (3 -> 2) y luego +1 (2 -> 3): no debe volver a entregar Café
+      const rollback = applyStampsWithTiers({
+        currentStampsValue: step1.currentStamps,
+        delta: -1,
+        initialRewardsEarned: step1.rewardsEarned,
+        initialPendingRewards: step1.pendingRewards,
+        initialUnlockedTierGoalsInCycle: step1.unlockedTierGoalsInCycle,
+        tiers,
+        codeGenerator: gen,
+      });
+      expect(rollback.currentStamps).toBe(2);
+      const reAdd = applyStampsWithTiers({
+        currentStampsValue: rollback.currentStamps,
+        delta: 1,
+        initialRewardsEarned: rollback.rewardsEarned,
+        initialPendingRewards: rollback.pendingRewards,
+        initialUnlockedTierGoalsInCycle: rollback.unlockedTierGoalsInCycle,
+        tiers,
+        codeGenerator: gen,
+      });
+      expect(reAdd.currentStamps).toBe(3);
+      expect(reAdd.newlyUnlockedRewards).toHaveLength(0);
+
+      // Llegar a 6: desbloquea Torta + Café y reinicia ciclo a 0 con hits limpios
+      const stepFinal = applyStampsWithTiers({
+        currentStampsValue: 5,
+        delta: 1,
+        initialRewardsEarned: reAdd.rewardsEarned,
+        initialPendingRewards: reAdd.pendingRewards,
+        initialUnlockedTierGoalsInCycle: reAdd.unlockedTierGoalsInCycle,
+        tiers,
+        codeGenerator: gen,
+      });
+      expect(stepFinal.currentStamps).toBe(0);
+      expect(stepFinal.unlockedTierGoalsInCycle).toEqual([]);
+      expect(stepFinal.newlyUnlockedRewards.map((r) => r.rewardTitle)).toEqual(['Torta + Café']);
+      expect(stepFinal.pendingRewards).toHaveLength(2);
+    });
+
+    it('soporta compras grandes en modo puntos cruzando varias escalas y arrastrando saldo', () => {
+      const tiers = [
+        { id: 'p1', goal: 50, rewardTitle: 'Café gratis' },
+        { id: 'p2', goal: 150, rewardTitle: 'Almuerzo completo' },
+      ];
+      let seq = 1;
+      const res = applyStampsWithTiers({
+        currentStampsValue: 0,
+        delta: 180,
+        initialRewardsEarned: 0,
+        initialPendingRewards: [],
+        tiers,
+        codeGenerator: () => `VIP-P${seq++}`,
+      });
+
+      expect(res.newlyUnlockedRewards.map((r) => r.rewardTitle)).toEqual([
+        'Café gratis',
+        'Almuerzo completo',
+      ]);
+      expect(res.currentStamps).toBe(30);
+      expect(res.unlockedTierGoalsInCycle).toEqual([]);
     });
   });
 });

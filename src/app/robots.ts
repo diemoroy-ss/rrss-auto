@@ -8,6 +8,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         disallow: [
           "/api/",
+          "/panel/",
           "/automatizacion-rrss/panel/",
           "/vendedores/",
           "/render/",

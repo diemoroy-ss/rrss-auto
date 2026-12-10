@@ -4128,7 +4128,7 @@ export default function RrssCreatePost() {
                  <div className="mt-2">
                     {needsConnection ? (
                         <div className="p-3 bg-amber-50 border border-amber-250/60 rounded-xl text-xs text-amber-800 font-semibold leading-relaxed">
-                        ⚠️ No tienes cuentas vinculadas. Ve a la sección de <Link href="/automatizacion-rrss/panel/cuentas" className="underline font-bold text-amber-900 hover:text-amber-950">Conexiones</Link> para enlazar tus redes.
+                        ⚠️ No tienes cuentas vinculadas. Ve a la sección de <Link href="/automatizacion-rrss/panel/configuracion" className="underline font-bold text-amber-900 hover:text-amber-950">Conexiones</Link> para enlazar tus redes.
                         </div>
                     ) : (
                         <div className="flex gap-3 justify-center">

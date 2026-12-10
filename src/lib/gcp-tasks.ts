@@ -84,7 +84,7 @@ export async function enqueuePostTask(postId: string, scheduledFor: Date): Promi
     const projectId = process.env.GCP_PROJECT_ID;
     const location = process.env.GCP_TASKS_LOCATION || 'us-central1';
     const queue = process.env.GCP_TASKS_QUEUE || 'social-posts-queue';
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://rrss.santisoft.cl';
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://socialpilot.cl').replace('rrss.santisoft.cl', 'socialpilot.cl').replace(/\/$/, '');
 
     // The full path to the queue
     const parent = clientInstance.queuePath(projectId!, location, queue);
@@ -162,7 +162,7 @@ export async function enqueueBlogTask(postId: string, scheduledFor: Date): Promi
     const projectId = process.env.GCP_PROJECT_ID;
     const location = process.env.GCP_TASKS_LOCATION || 'us-central1';
     const queue = process.env.GCP_TASKS_QUEUE || 'social-posts-queue';
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://rrss.santisoft.cl';
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://socialpilot.cl').replace('rrss.santisoft.cl', 'socialpilot.cl').replace(/\/$/, '');
 
     const parent = clientInstance.queuePath(projectId!, location, queue);
     const url = `${appUrl}/api/tasks/execute-blog`;
@@ -211,7 +211,7 @@ export async function enqueueMuestraFollowUpTask(demoId: string, scheduledFor: D
     const projectId = process.env.GCP_PROJECT_ID;
     const location = process.env.GCP_TASKS_LOCATION || 'us-central1';
     const queue = process.env.GCP_TASKS_QUEUE || 'social-posts-queue';
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://rrss.santisoft.cl';
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://socialpilot.cl').replace('rrss.santisoft.cl', 'socialpilot.cl').replace(/\/$/, '');
 
     const parent = clientInstance.queuePath(projectId!, location, queue);
     const url = `${appUrl}/api/tasks/muestras/followup`;

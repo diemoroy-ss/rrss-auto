@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "../../../../../lib/firebase-admin";
 import { checkRateLimit } from "../../../../../lib/security";
-import { computeShortMerchantCode } from "../../../../../lib/fideliza-helpers";
+import {
+  computeShortMerchantCode,
+  resolveRewardTiers,
+  getNextRewardTier,
+} from "../../../../../lib/fideliza-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -79,7 +83,13 @@ export async function GET(req: NextRequest) {
       const friendlyClubId = shortMerchantCode || `${uid}___${profileId}`;
 
       const currentStamps = Number(m.stamps ?? m.currentStamps ?? 0);
-      const targetGoal = Number(config.targetGoal || 5);
+      const tiers = resolveRewardTiers(config);
+      const { tier: nextTier, remaining: nextRemaining, maxGoal } = getNextRewardTier(
+        tiers,
+        currentStamps,
+        m.unlockedTierGoalsInCycle || []
+      );
+      const targetGoal = nextTier.goal || maxGoal;
       const pendingRewards = Array.isArray(m.pendingRewards) ? m.pendingRewards : [];
 
       cards.push({
@@ -92,10 +102,10 @@ export async function GET(req: NextRequest) {
         primaryColor: config.primaryColor || "#FF6B00",
         mode: config.mode === "amount" ? "amount" : "visits",
         programName: config.programName || "Club VIP",
-        rewardTitle: config.rewardTitle || "Premio Exclusivo",
+        rewardTitle: nextTier.rewardTitle || config.rewardTitle || "Premio Exclusivo",
         targetGoal,
         currentStamps,
-        stampsRemaining: Math.max(0, targetGoal - currentStamps),
+        stampsRemaining: nextRemaining,
         progressPercent: Math.min(100, Math.round((currentStamps / Math.max(1, targetGoal)) * 100)),
         totalVisits: Number(m.totalVisits ?? currentStamps),
         rewardsEarned: Number(m.rewardsEarned ?? 0),

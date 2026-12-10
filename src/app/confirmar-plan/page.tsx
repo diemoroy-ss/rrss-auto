@@ -12,6 +12,7 @@ import DotCanvas from "../../components/DotCanvas";
 import { FaCheck, FaShieldAlt, FaLock, FaCreditCard, FaArrowLeft, FaArrowRight } from "react-icons/fa";
 import { normalizePlanId, getModulesForPlan } from "../../lib/plans";
 import { PANEL_ROUTES } from "../../lib/panel-routes";
+import { useLivePlans } from "../../hooks/useLivePlans";
 
 type PlanDetail = {
   id: string;
@@ -451,6 +452,7 @@ function ConfirmarPlanContent() {
     return () => unsub();
   }, []);
 
+  const { resolvePrices } = useLivePlans();
   const normalizedPlanKey = normalizePlanId(rawPlan);
   const planKey = PLAN_DETAILS[normalizedPlanKey]
     ? normalizedPlanKey
@@ -459,10 +461,11 @@ function ConfirmarPlanContent() {
     : "esencial";
   const plan = PLAN_DETAILS[planKey];
 
-  const priceMonthly = plan.priceMonthly;
-  const priceAnnual = plan.priceAnnual;
+  const livePricing = resolvePrices(plan.id, plan.priceMonthly, plan.priceAnnual);
+  const priceMonthly = livePricing.monthly;
+  const priceAnnual = livePricing.annualSingle;
   const currentPrice = billingCycle === "anual" ? priceAnnual : priceMonthly;
-  const annualSavings = Math.round((priceMonthly * 12) - priceAnnual);
+  const annualSavings = Math.max(0, Math.round((priceMonthly * 12) - priceAnnual));
 
   const backUrl = fromSource === "panel" ? PANEL_ROUTES.planes : "/#planes";
 
@@ -483,7 +486,7 @@ function ConfirmarPlanContent() {
           name: u.displayName || "",
           role: resolvedRole,
           plan: "free",
-          contractedModules: getModulesForPlan(normalizedPlanKey),
+          contractedModules: { marketing: true, qr: false, fideliza: false },
           categoriesAllowed: ["all"],
           createdAt: serverTimestamp(),
           trialStartedAt: serverTimestamp(),
@@ -517,7 +520,7 @@ function ConfirmarPlanContent() {
           phone: authPhone,
           role: resolvedRole,
           plan: "free",
-          contractedModules: getModulesForPlan(normalizedPlanKey),
+          contractedModules: { marketing: true, qr: false, fideliza: false },
           categoriesAllowed: ["all"],
           createdAt: serverTimestamp(),
           trialStartedAt: serverTimestamp(),

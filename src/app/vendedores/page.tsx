@@ -130,9 +130,6 @@ const ADMIN_EMAILS = [
 ];
 
 const PUBLIC_APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://rrss.santisoft.cl";
-const EVOLUTION_URL = process.env.NEXT_PUBLIC_EVOLUTION_URL || "https://evoapi.grupofugas.cl";
-const EVOLUTION_INSTANCE = process.env.NEXT_PUBLIC_EVOLUTION_INSTANCE || "Santisoft";
-const EVOLUTION_API_KEY = process.env.NEXT_PUBLIC_EVOLUTION_API_KEY || "";
 const N8N_EVOAPI_WEBHOOK_URL = "https://n8n.santisoft.cl/webhook/evoapi";
 
 function buildWhatsAppCopy(
@@ -1883,81 +1880,24 @@ export default function VendedoresPwaPage() {
         }
       }
 
-      console.log("[WhatsApp Vendedores] Enviando propuesta a WhatsApp:", { phone: cleanPhone, hasMedia: !!targetMediaUrl });
+      console.log("[WhatsApp Vendedores] Enviando propuesta a WhatsApp vía backend:", { phone: cleanPhone, hasMedia: !!targetMediaUrl });
 
-      let delivered = false;
+      const res = await fetch("/api/admin/whatsapp/send", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          phone: cleanPhone,
+          text: messageToSend,
+          ...(targetMediaUrl ? { mediaUrl: targetMediaUrl, mediaType: "image" } : {}),
+        }),
+      });
 
-      // 1. Intento directo vía Evolution API solo si hay clave pública configurada
-      if (EVOLUTION_API_KEY) {
-        try {
-          console.log("[WhatsApp Vendedores] Intentando entrega directa vía Evolution API (CORS)...");
-          const endpoint = targetMediaUrl
-            ? `${EVOLUTION_URL}/message/sendMedia/${EVOLUTION_INSTANCE}`
-            : `${EVOLUTION_URL}/message/sendText/${EVOLUTION_INSTANCE}`;
-
-          const payload = targetMediaUrl
-            ? {
-                number: cleanPhone,
-                mediatype: "image",
-                mimetype: "image/jpeg",
-                caption: messageToSend,
-                media: targetMediaUrl,
-              }
-            : {
-                number: cleanPhone,
-                text: messageToSend,
-              };
-
-          const evoRes = await fetch(endpoint, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json; charset=utf-8",
-              apikey: EVOLUTION_API_KEY,
-            },
-            body: JSON.stringify(payload),
-            signal: AbortSignal.timeout(30000), // Timeout holgado de 30s para Baileys
-          });
-
-          if (evoRes.ok) {
-            const evoData = await evoRes.json().catch(() => ({}));
-            console.log("[WhatsApp Vendedores] ✅ Entregado directamente por Evolution API:", evoData);
-            delivered = true;
-
-            // Registro asíncrono en backend y webhook n8n
-            fetch("/api/admin/whatsapp/send", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ phone: cleanPhone, text: messageToSend, logOnly: true }),
-            }).catch(() => {});
-          } else {
-            const errText = await evoRes.text().catch(() => "");
-            console.warn(`[WhatsApp Vendedores] Envío directo respondió ${evoRes.status}: ${errText}. Probando vía backend...`);
-          }
-        } catch (clientErr: any) {
-          console.warn("[WhatsApp Vendedores] Envío directo por navegador omitido:", clientErr.message, "Probando vía backend...");
-        }
-      }
-
-      // 2. Intento secundario: Si falló el envío directo, intentar vía endpoint del backend
-      if (!delivered) {
-        const res = await fetch("/api/admin/whatsapp/send", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            phone: cleanPhone,
-            text: messageToSend,
-            ...(targetMediaUrl ? { mediaUrl: targetMediaUrl, mediaType: "image" } : {}),
-          }),
-        });
-
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.error || data.details?.lastTextError || "No se pudo entregar el mensaje por WhatsApp");
-        }
-        delivered = true;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || data.details?.lastTextError || "No se pudo entregar el mensaje por WhatsApp");
       }
 
       // 3. Notificación complementaria directa a webhook n8n
@@ -2300,56 +2240,22 @@ export default function VendedoresPwaPage() {
 
     try {
       const token = await auth.currentUser?.getIdToken();
-      let delivered = false;
 
-      // 1. Intento directo vía Evolution API solo si hay clave pública configurada
-      if (EVOLUTION_API_KEY) {
-        try {
-          const evoRes = await fetch(`${EVOLUTION_URL}/message/sendText/${EVOLUTION_INSTANCE}`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json; charset=utf-8",
-              apikey: EVOLUTION_API_KEY,
-            },
-            body: JSON.stringify({
-              number: cleanPhone,
-              text: followUpMsg.trim(),
-            }),
-            signal: AbortSignal.timeout(8000),
-          });
+      const res = await fetch("/api/admin/whatsapp/send", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          phone: cleanPhone,
+          text: followUpMsg.trim(),
+        }),
+      });
 
-          if (evoRes.ok) {
-            delivered = true;
-            fetch("/api/admin/whatsapp/send", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ phone: cleanPhone, text: followUpMsg.trim(), logOnly: true }),
-            }).catch(() => {});
-          }
-        } catch (clientErr) {
-          console.warn("Direct follow-up failed, fallback to backend:", clientErr);
-        }
-      }
-
-      // 2. Intento secundario: Backend fallback
-      if (!delivered) {
-        const res = await fetch("/api/admin/whatsapp/send", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            phone: cleanPhone,
-            text: followUpMsg.trim(),
-          }),
-        });
-
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.error || "No se pudo entregar el seguimiento por WhatsApp");
-        }
-        delivered = true;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo entregar el seguimiento por WhatsApp");
       }
 
       // 3. Notificación complementaria directa a webhook n8n

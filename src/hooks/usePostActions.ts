@@ -691,15 +691,19 @@ export function usePostActions(deps: UsePostActionsDeps) {
           setIsPublishingStory(true);
           setConfirmModalState(null);
           try {
+            const token = await auth?.currentUser?.getIdToken();
             const res = await fetch("/api/publish-story", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: {
+                "Content-Type": "application/json",
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
               body: JSON.stringify({ postId }),
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "No se pudo compartir la historia.");
             setMessage({ type: "success", text: `¡Historia publicada con éxito en: ${data.published.join(", ")}!` });
-            setQuotaUsed((prev) => prev + (data.published?.length || 1));
+            setQuotaUsed((prev) => prev + 1);
             setSelectedPost(null);
           } catch (err: any) {
             setMessage({ type: "error", text: err.message || "Error al compartir como historia." });

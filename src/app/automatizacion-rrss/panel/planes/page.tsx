@@ -7,6 +7,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { normalizePlanId, PLAN_CONFIGS, LOCAL_PLANS_ORDER, PlanId } from "../../../../lib/plans";
 import { useProfile } from "../../../../contexts/ProfileContext";
+import { useLivePlans } from "../../../../hooks/useLivePlans";
 import {
   SAAS_MODULES_CATALOG,
   SaasModuleId,
@@ -192,6 +193,7 @@ function PlanesPageContent() {
   const searchParams = useSearchParams();
   const requestedModule = searchParams.get("modulo") as SaasModuleId | null;
   const { activeProfile, contractedModules, planConfig } = useProfile();
+  const { resolvePrices } = useLivePlans();
   const [subInfo, setSubInfo] = useState<UserSubscriptionInfo>({
     rawPlan: "free",
     role: "user",
@@ -575,7 +577,8 @@ function PlanesPageContent() {
             {availableLocalPlans.map((localPlanId) => {
               const cfg = PLAN_CONFIGS[localPlanId];
               const isCurrentLocal = normalizedUserPlan === localPlanId;
-              const localPrice = isAnnual ? Math.round(cfg.priceClp * 0.9) : cfg.priceClp;
+              const liveLocal = resolvePrices(localPlanId, cfg.priceClp);
+              const localPrice = isAnnual ? liveLocal.annualMonthly : liveLocal.monthly;
               const isHighlighted =
                 (requestedModule === "qr" && localPlanId === "carta_qr") ||
                 (requestedModule === "fideliza" && localPlanId === "fideliza");
@@ -640,9 +643,11 @@ function PlanesPageContent() {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch">
         {OFFICIAL_PYME_PLANS.map((plan) => {
           const isCurrent = normalizedUserPlan === plan.id;
-          const currentPrice = isAnnual ? plan.priceAnnualMonthly : plan.priceMonthly;
+          const livePlan = resolvePrices(plan.id, plan.priceMonthly, plan.annualSinglePrice);
+          const currentPrice = isAnnual ? livePlan.annualMonthly : livePlan.monthly;
           const formattedCurrentPrice = currentPrice.toLocaleString('es-CL');
-          const formattedOriginalPrice = plan.originalPriceMonthly?.toLocaleString('es-CL');
+          const resolvedOriginalPrice = livePlan.originalPrice ?? (plan.originalPriceMonthly && plan.originalPriceMonthly > livePlan.monthly ? plan.originalPriceMonthly : undefined);
+          const formattedOriginalPrice = resolvedOriginalPrice?.toLocaleString('es-CL');
 
           return (
             <div
@@ -693,7 +698,7 @@ function PlanesPageContent() {
                 {/* Bloque de Precio */}
                 <div className="mb-6 pb-5 border-b border-slate-100">
                   {/* Precio tachado original */}
-                  {plan.originalPriceMonthly && (
+                  {plan.id !== "free" && resolvedOriginalPrice && (
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-xs font-bold text-slate-400 line-through">
                         ${formattedOriginalPrice} / mes
@@ -771,7 +776,11 @@ function PlanesPageContent() {
                       : "bg-slate-900 hover:bg-slate-800 text-white shadow-slate-900/10 active:scale-98"
                   }`}
                 >
-                  {isCurrent ? "✓ Plan Actual" : plan.ctaText}
+                  {isCurrent
+                    ? "✓ Plan Actual"
+                    : plan.id === "free"
+                    ? plan.ctaText
+                    : `Elegir ${plan.name.replace(/^Marketing\s+/i, "")} ($${formattedCurrentPrice})`}
                 </button>
               </div>
             </div>

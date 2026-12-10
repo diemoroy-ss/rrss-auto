@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { FaCheck, FaWhatsapp, FaShieldAlt, FaRocket, FaCrown } from "react-icons/fa";
+import { useLivePlans } from "../hooks/useLivePlans";
 
 const WA_NUMBER = "56934428848";
 
@@ -160,6 +161,29 @@ interface PricingPlansProps {
 
 export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
   const [billingCycle, setBillingCycle] = useState<"mensual" | "anual">("mensual");
+  const { resolvePrices } = useLivePlans();
+
+  const resolvedMarketingTiers = MARKETING_TIERS.map((tier) => {
+    const live = resolvePrices(tier.id, tier.priceMonthly);
+    const activePrice = billingCycle === "anual" ? live.annualMonthly : live.monthly;
+    return {
+      ...tier,
+      priceMonthly: live.monthly,
+      priceAnnual: live.annualMonthly,
+      originalPriceMonthly:
+        live.originalPrice ??
+        (tier.originalPriceMonthly > live.monthly ? tier.originalPriceMonthly : 0),
+      ctaText: `Activar ${tier.name.replace(/^Marketing\s+/i, "")} ($${activePrice.toLocaleString("es-CL")})`,
+    };
+  });
+
+  const resolvedLocalPlans = LOCAL_MODULE_PLANS.map((mod) => {
+    const live = resolvePrices(mod.id, mod.priceMonthly);
+    return {
+      ...mod,
+      priceMonthly: live.monthly,
+    };
+  });
 
   if (theme === "coral") {
     return (
@@ -203,7 +227,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
 
         {/* 3 Marketing Launch Tiers */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch max-w-6xl mx-auto">
-          {MARKETING_TIERS.map((plan) => {
+          {resolvedMarketingTiers.map((plan) => {
             const currentPrice = billingCycle === "anual" ? plan.priceAnnual : plan.priceMonthly;
             return (
               <div
@@ -361,7 +385,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {LOCAL_MODULE_PLANS.map((mod) => {
+            {resolvedLocalPlans.map((mod) => {
               const displayPrice =
                 billingCycle === "anual" ? Math.round(mod.priceMonthly * 0.9) : mod.priceMonthly;
               return (
@@ -491,7 +515,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
 
       {/* Grid de 3 Planes de SocialPilot Marketing */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch max-w-6xl mx-auto" data-reveal>
-        {MARKETING_TIERS.map((plan) => {
+        {resolvedMarketingTiers.map((plan) => {
           const currentPrice = billingCycle === "anual" ? plan.priceAnnual : plan.priceMonthly;
 
           return (
@@ -610,7 +634,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
           </h4>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {LOCAL_MODULE_PLANS.map((mod) => {
+          {resolvedLocalPlans.map((mod) => {
             const displayPrice =
               billingCycle === "anual" ? Math.round(mod.priceMonthly * 0.9) : mod.priceMonthly;
             return (

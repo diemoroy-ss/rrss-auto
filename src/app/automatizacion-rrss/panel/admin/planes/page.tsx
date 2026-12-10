@@ -25,7 +25,21 @@ type PlanConfig = {
     features: string[];
 };
 
-const PLAN_ORDER = ["esencial", "crecimiento", "piloto_automatico", "free", "starter", "growth", "pro", "business", "agency"];
+const PLAN_ORDER = [
+    "carta_qr",
+    "fideliza",
+    "qr_fideliza",
+    "esencial",
+    "crecimiento",
+    "escala",
+    "piloto_automatico",
+    "free",
+    "starter",
+    "growth",
+    "pro",
+    "business",
+    "agency",
+];
 
 function PlanPreviewCard({ plan }: { plan: PlanConfig }) {
     const isUnlimited = plan.postsLimit >= 999999;
