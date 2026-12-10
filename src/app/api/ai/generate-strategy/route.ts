@@ -28,7 +28,8 @@ export async function POST(req: NextRequest) {
       selectedPromptStyles,
       usePromptStyles,
       isCommercialPoster,
-      feedAudit
+      feedAudit,
+      selectedFormats
     } = await req.json();
 
     if (!goal) {
@@ -223,8 +224,8 @@ export async function POST(req: NextRequest) {
     // Plan Esencial: 15 publicaciones estratégicas en el mes
     // Plan Crecimiento: 30 publicaciones (grilla mensual completa)
     // Plan Piloto Automático: 30 a 60 publicaciones
-    let targetMonthlyPosts = planConfig.maxPostsPerMonth;
-    if (isAdmin) targetMonthlyPosts = postsPerWeek || 30;
+    let targetMonthlyPosts = Math.min(planConfig.maxPostsPerMonth, 30);
+    if (isAdmin) targetMonthlyPosts = Math.min(postsPerWeek || 30, 30);
 
     let defaultPlanPosts = 15;
     if (planConfig.id === 'free') defaultPlanPosts = 3;
@@ -237,14 +238,20 @@ export async function POST(req: NextRequest) {
     effectivePosts = Math.min(effectivePosts, remainingPosts);
     effectivePosts = Math.max(1, effectivePosts);
 
-    // 6. Asignación de Videos / Reels según plan y cuota pendiente real
+    // 6. Asignación de Videos / Reels según plan, cuota pendiente y formatos elegidos por el usuario
+    const userAllowedFormats: string[] =
+      Array.isArray(selectedFormats) && selectedFormats.length > 0
+        ? selectedFormats
+        : ['Post Fijo', 'Carrusel', 'Historia', 'Reel'];
+    const wantsReels = userAllowedFormats.includes('Reel');
+
     let maxVideos = 0;
-    if (planConfig.maxReelsScripts > 0 && remainingVideos > 0) {
+    if (wantsReels && planConfig.maxReelsScripts > 0 && remainingVideos > 0) {
         // En esencial máx 8 reels en el mes; en crecimiento hasta 30; en piloto hasta 60
         const planAllowedReels = Math.min(planConfig.maxReelsScripts, remainingVideos);
         maxVideos = Math.min(planAllowedReels, effectivePosts);
     } else {
-        maxVideos = 0; // Free o sin cuota de videos disponible
+        maxVideos = 0; // Free, sin cuota o el usuario desmarcó Reel
     }
 
     // 7. Consideración de Cuota de Imágenes
@@ -285,7 +292,8 @@ export async function POST(req: NextRequest) {
         remainingVideos,
         remainingImages,
         Boolean(isCommercialPoster),
-        feedAudit || null
+        feedAudit || null,
+        userAllowedFormats
     );
 
     // Normalizar promociones, imágenes CON texto vs SIN texto y formato tipográfico óptimo por Agente Director de Arte

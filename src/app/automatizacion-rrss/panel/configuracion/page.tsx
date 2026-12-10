@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { getMaxConnectedNetworks, canConnectMoreNetworks, getPlanConfig } from "../../../../lib/plans";
 import { auth, db, storage } from "../../../../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
@@ -1160,6 +1162,73 @@ function ConfigContent() {
     });
   };
 
+  const [preferredFormats, setPreferredFormats] = useState<string[]>(['Post Fijo', 'Carrusel', 'Historia', 'Reel']);
+  const [savingFormats, setSavingFormats] = useState(false);
+
+  useEffect(() => {
+    const saved = (activeProfile as any)?.preferredFormats;
+    if (Array.isArray(saved) && saved.length > 0) {
+      setPreferredFormats(saved);
+    } else {
+      setPreferredFormats(['Post Fijo', 'Carrusel', 'Historia', 'Reel']);
+    }
+  }, [activeProfile?.id]);
+
+  const connectedNetworksCount = [
+    fbStatus,
+    igStatus,
+    liStatus,
+    ttStatus,
+    gbpStatus,
+    Boolean((activeProfile as any)?.youtubeTokens || (activeProfile as any)?.youtubeConnected),
+    Boolean((activeProfile as any)?.xTokens || (activeProfile as any)?.xConnected),
+  ].filter(Boolean).length;
+
+  const currentPlanId = ((activeProfile as any)?.plan || (isBusiness ? 'piloto_automatico' : 'esencial')).toLowerCase();
+  const currentPlanMeta = getPlanConfig(currentPlanId);
+  const maxNetworksAllowed = getMaxConnectedNetworks(currentPlanId);
+  const canConnectMore = canConnectMoreNetworks(connectedNetworksCount, currentPlanId, isAdmin);
+
+  const hasAnyConnectedNetwork = connectedNetworksCount > 0;
+  const hasStoriesNetwork = !hasAnyConnectedNetwork || fbStatus || igStatus;
+  const hasReelNetwork = !hasAnyConnectedNetwork || fbStatus || igStatus || ttStatus || Boolean((activeProfile as any)?.youtubeTokens);
+
+  const ensureNetworkSlotAvailable = (alreadyConnected: boolean): boolean => {
+    if (alreadyConnected || canConnectMore) return true;
+    setMessage({
+      type: 'error',
+      text: `Alcanzaste el límite de ${maxNetworksAllowed} redes conectadas de tu ${currentPlanMeta.name}. Mejora tu plan para conectar más cuentas.`,
+    });
+    return false;
+  };
+
+  const handleTogglePreferredFormat = async (fmt: string) => {
+    if (!user || !activeProfile) return;
+    const nextFormats = preferredFormats.includes(fmt)
+      ? preferredFormats.length > 1
+        ? preferredFormats.filter((f) => f !== fmt)
+        : preferredFormats
+      : [...preferredFormats, fmt];
+
+    setPreferredFormats(nextFormats);
+    setSavingFormats(true);
+    try {
+      const userDocRef = doc(db, "users", user.uid);
+      const userDoc = await getDoc(userDocRef);
+      if (userDoc.exists()) {
+        const data = userDoc.data();
+        const updatedProfiles = (data.profiles || []).map((p: any) =>
+          p.id === activeProfile.id ? { ...p, preferredFormats: nextFormats } : p
+        );
+        await updateDoc(userDocRef, { profiles: updatedProfiles });
+      }
+    } catch (err) {
+      console.error("Error guardando preferredFormats:", err);
+    } finally {
+      setSavingFormats(false);
+    }
+  };
+
   if (loadingInitial) return <div className="animate-pulse space-y-4 max-w-2xl"><div className="h-10 bg-slate-200 rounded w-1/3"></div><div className="h-64 bg-slate-200 rounded"></div></div>;
 
   const tabs = contractedModules.marketing
@@ -1303,34 +1372,130 @@ function ConfigContent() {
           </div>
         </form>
       ) : (
-        <TabConexiones
-          activeProfile={activeProfile}
-          fbStatus={fbStatus}
-          liStatus={liStatus}
-          ttStatus={ttStatus}
-          gbpStatus={gbpStatus}
-          isAdmin={isAdmin}
-          isBusiness={isBusiness}
-          handleConnectMeta={handleConnectMeta}
-          handleDisconnectFb={handleDisconnectFb}
-          handleConnectLinkedIn={handleConnectLinkedIn}
-          handleDisconnectLi={handleDisconnectLi}
-          handleConnectTikTok={handleConnectTikTok}
-          handleDisconnectTt={handleDisconnectTt}
-          handleConnectYouTube={handleConnectYouTube}
-          handleDisconnectYouTube={handleDisconnectYouTube}
-          handleConnectX={handleConnectX}
-          handleDisconnectX={handleDisconnectX}
-          handleConnectGBP={handleConnectGBP}
-          handleDisconnectGBP={handleDisconnectGBP}
-          handleTestGBP={handleTestGBP}
-          testingGBP={testingGBP}
-          handleVerifyTokens={() => handleVerifyTokens(false)}
-          verifyingTokens={verifyingTokens}
-          setShowMetaModal={setShowMetaModal}
-          setShowLinkedInModal={setShowLinkedInModal}
-          setShowTikTokModal={setShowTikTokModal}
-        />
+        <div className="space-y-6">
+          {/* Cupo de Redes Conectadas según Plan */}
+          <div className={`p-5 rounded-3xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+            !canConnectMore
+              ? 'bg-amber-50 border-amber-200'
+              : 'bg-white border-slate-200 shadow-xs'
+          }`}>
+            <div>
+              <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 block">
+                Límite de Cuentas · {currentPlanMeta.name}
+              </span>
+              <p className="text-sm font-black text-slate-900 mt-0.5">
+                {isAdmin
+                  ? `${connectedNetworksCount} redes conectadas (Acceso Administrador sin límite)`
+                  : `${connectedNetworksCount} de ${maxNetworksAllowed} redes conectadas en tu plan actual`}
+              </p>
+              {!canConnectMore && (
+                <p className="text-xs text-amber-800 mt-1 font-medium">
+                  Alcanzaste el tope de redes de tu plan. Desconecta una o mejora tu plan para sumar más canales.
+                </p>
+              )}
+            </div>
+            {!isAdmin && (
+              <Link
+                href="/panel/planes"
+                className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shrink-0 text-center"
+              >
+                {canConnectMore ? 'Ver planes' : 'Ampliar límite →'}
+              </Link>
+            )}
+          </div>
+
+          {/* Selector de Formatos Preferidos según Cuentas Conectadas */}
+          <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-black text-slate-900">
+                  🎨 Formatos preferidos para tu planificación
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Por defecto activamos variedad completa según tus redes conectadas. Nuestros agentes usarán esta selección al generar estrategias.
+                </p>
+              </div>
+              {savingFormats && (
+                <span className="text-[11px] font-bold text-indigo-600">Guardando...</span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'Post Fijo', label: '🖼️ Post Fijo', supported: true },
+                { id: 'Carrusel', label: '🎠 Carrusel', supported: true },
+                { id: 'Historia', label: '📱 Historia', supported: hasStoriesNetwork },
+                { id: 'Reel', label: '🎬 Reel / Video', supported: hasReelNetwork },
+              ].map((fmt) => {
+                const active = preferredFormats.includes(fmt.id) && fmt.supported;
+                return (
+                  <button
+                    key={fmt.id}
+                    type="button"
+                    disabled={!fmt.supported}
+                    onClick={() => handleTogglePreferredFormat(fmt.id)}
+                    title={!fmt.supported ? 'Conecta Instagram, Facebook o TikTok para habilitar este formato' : ''}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                      !fmt.supported
+                        ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed'
+                        : active
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-xs cursor-pointer'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400 cursor-pointer'
+                    }`}
+                  >
+                    {fmt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <TabConexiones
+            activeProfile={activeProfile}
+            fbStatus={fbStatus}
+            liStatus={liStatus}
+            ttStatus={ttStatus}
+            gbpStatus={gbpStatus}
+            isAdmin={isAdmin}
+            isBusiness={isBusiness}
+            handleConnectMeta={() => {
+              if (!ensureNetworkSlotAvailable(fbStatus || igStatus)) return;
+              handleConnectMeta();
+            }}
+            handleDisconnectFb={handleDisconnectFb}
+            handleConnectLinkedIn={() => {
+              if (!ensureNetworkSlotAvailable(liStatus)) return;
+              handleConnectLinkedIn();
+            }}
+            handleDisconnectLi={handleDisconnectLi}
+            handleConnectTikTok={() => {
+              if (!ensureNetworkSlotAvailable(ttStatus)) return;
+              handleConnectTikTok();
+            }}
+            handleDisconnectTt={handleDisconnectTt}
+            handleConnectYouTube={() => {
+              if (!ensureNetworkSlotAvailable(Boolean((activeProfile as any)?.youtubeTokens))) return;
+              handleConnectYouTube();
+            }}
+            handleDisconnectYouTube={handleDisconnectYouTube}
+            handleConnectX={() => {
+              if (!ensureNetworkSlotAvailable(Boolean((activeProfile as any)?.xTokens))) return;
+              handleConnectX();
+            }}
+            handleDisconnectX={handleDisconnectX}
+            handleConnectGBP={() => {
+              if (!ensureNetworkSlotAvailable(gbpStatus)) return;
+              handleConnectGBP();
+            }}
+            handleDisconnectGBP={handleDisconnectGBP}
+            handleTestGBP={handleTestGBP}
+            testingGBP={testingGBP}
+            handleVerifyTokens={() => handleVerifyTokens(false)}
+            verifyingTokens={verifyingTokens}
+            setShowMetaModal={setShowMetaModal}
+            setShowLinkedInModal={setShowLinkedInModal}
+            setShowTikTokModal={setShowTikTokModal}
+          />
+        </div>
       )}
 
       <StatusModal

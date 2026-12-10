@@ -74,7 +74,18 @@ export default function EstrategiaPage() {
   const router = useRouter();
   const [expectations, setExpectations] = useState("");
   const [promoMode, setPromoMode] = useState<'profile' | 'custom'>('profile');
-  const [strategyDuration, setStrategyDuration] = useState<'7' | '14' | 'month'>('14');
+  const [strategyDuration, setStrategyDuration] = useState<'7' | '14'>('14');
+  const [selectedFormats, setSelectedFormats] = useState<string[]>(['Post Fijo', 'Carrusel', 'Historia', 'Reel']);
+
+  const toggleStrategyFormat = (fmt: string) => {
+    setSelectedFormats((prev) => {
+      if (prev.includes(fmt)) {
+        if (prev.length <= 1) return prev; // Mantener al menos 1 formato activo
+        return prev.filter((f) => f !== fmt);
+      }
+      return [...prev, fmt];
+    });
+  };
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -164,6 +175,13 @@ export default function EstrategiaPage() {
   };
 
   const { activeProfile, updateProfileById } = useProfile();
+
+  useEffect(() => {
+    const saved = (activeProfile as any)?.preferredFormats;
+    if (Array.isArray(saved) && saved.length > 0) {
+      setSelectedFormats(saved);
+    }
+  }, [activeProfile?.id]);
 
   // Estados de Auditoría y Escaneo del Feed de Instagram
   const [feedAudit, setFeedAudit] = useState<FeedAuditDiagnosis | null>(null);
@@ -492,8 +510,11 @@ export default function EstrategiaPage() {
                  businessData,
                  userId: user?.uid,
                  profileId: activeProfile?.id || 'default',
-                 postsPerWeek: strategyDuration === '7' ? 4 : strategyDuration === '14' ? 8 : (planLimit || 15),
-                 duration: strategyDuration === '7' ? 7 : strategyDuration === '14' ? 14 : 30,
+                 postsPerWeek: strategyDuration === '7'
+                   ? Math.max(1, Math.min(7, Math.ceil((planLimit || 12) / 4)))
+                   : Math.max(1, Math.min(14, Math.ceil((planLimit || 12) / 2))),
+                 duration: strategyDuration === '7' ? 7 : 14,
+                 selectedFormats,
                  catalogUsage,
                  catalogoItems: itemsToUse.map((item: any) => ({
                      id: item.id,
@@ -517,11 +538,19 @@ export default function EstrategiaPage() {
                  }
              })
          });
-         if (!res.ok) {
-             const errData = await res.json();
-             throw new Error(errData.error || "Error al generar la estrategia");
+         const rawText = await res.text();
+         let data: any = null;
+         try {
+             data = JSON.parse(rawText);
+         } catch {
+             if (res.status === 504 || res.status === 502) {
+                 throw new Error("El servidor tardó demasiado en responder (504). Intenta nuevamente o elige una duración de 7 o 14 días.");
+             }
+             throw new Error(`Error del servidor (HTTP ${res.status}). Intenta nuevamente en unos segundos.`);
          }
-         const data = await res.json();
+         if (!res.ok) {
+             throw new Error(data?.error || "Error al generar la estrategia");
+         }
          setStrategyResult(data.strategy);
          if (data.quotaInfo) {
              setQuotaInfo(data.quotaInfo);
@@ -841,29 +870,56 @@ export default function EstrategiaPage() {
                    >
                      <span>🚀 14 Días (Quincenal)</span>
                    </button>
-                   <button
-                     type="button"
-                     onClick={() => setStrategyDuration('month')}
-                     className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                       strategyDuration === 'month'
-                         ? 'bg-slate-900 text-white shadow-xs'
-                         : 'text-slate-600 hover:text-slate-900'
-                     }`}
-                   >
-                     <span>📆 Mes Completo</span>
-                   </button>
                  </div>
                </div>
 
                <div className="text-[11px] font-semibold text-slate-600 flex items-center justify-between pt-2 border-t border-slate-200/60">
                  <span>
-                   {strategyDuration === '7' && 'Nuestros agentes diseñarán entre 3 y 4 publicaciones estratégicas para la próxima semana.'}
-                   {strategyDuration === '14' && 'Nuestros agentes diseñarán entre 7 y 8 publicaciones estratégicas para cubrir dos semanas completas.'}
-                   {strategyDuration === 'month' && 'Nuestros agentes diseñarán la grilla mensual completa de contenidos según tu plan activo.'}
+                   {strategyDuration === '7'
+                     ? `Nuestros agentes diseñarán ${Math.max(1, Math.min(7, Math.ceil((planLimit || 12) / 4)))} publicaciones estratégicas para la próxima semana según tu plan.`
+                     : `Nuestros agentes diseñarán ${Math.max(1, Math.min(14, Math.ceil((planLimit || 12) / 2)))} publicaciones estratégicas para cubrir dos semanas según tu plan.`}
                  </span>
                  <span className="text-[10px] font-black uppercase text-orange-700 bg-orange-100 px-2 py-0.5 rounded-md border border-orange-200">
-                   {strategyDuration === '7' ? '3-4 Posts' : strategyDuration === '14' ? '7-8 Posts' : 'Grilla Completa'}
+                   {strategyDuration === '7'
+                     ? `${Math.max(1, Math.min(7, Math.ceil((planLimit || 12) / 4)))} Posts`
+                     : `${Math.max(1, Math.min(14, Math.ceil((planLimit || 12) / 2)))} Posts`}
                  </span>
+               </div>
+
+               {/* Selector de Tipos de Formato */}
+               <div className="pt-3 border-t border-slate-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                 <div>
+                   <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 block">
+                     🎨 Formatos a planificar
+                   </span>
+                   <span className="text-[11px] text-slate-500">
+                     Por defecto incluimos variedad completa; desmarca los que no quieras usar.
+                   </span>
+                 </div>
+                 <div className="flex flex-wrap gap-1.5">
+                   {[
+                     { id: 'Post Fijo', label: '🖼️ Post Fijo' },
+                     { id: 'Carrusel', label: '🎠 Carrusel' },
+                     { id: 'Historia', label: '📱 Historia' },
+                     { id: 'Reel', label: '🎬 Reel / Video' },
+                   ].map((fmt) => {
+                     const active = selectedFormats.includes(fmt.id);
+                     return (
+                       <button
+                         key={fmt.id}
+                         type="button"
+                         onClick={() => toggleStrategyFormat(fmt.id)}
+                         className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                           active
+                             ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                             : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-800'
+                         }`}
+                       >
+                         {fmt.label}
+                       </button>
+                     );
+                   })}
+                 </div>
                </div>
              </div>
 

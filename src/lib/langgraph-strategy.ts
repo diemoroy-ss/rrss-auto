@@ -22,6 +22,7 @@ export const StrategyAnnotation = Annotation.Root({
   remainingVideos: Annotation<number>({ reducer: (a, b) => b ?? a, default: () => 2 }),
   remainingImages: Annotation<number>({ reducer: (a, b) => b ?? a, default: () => 8 }),
   isCommercialPoster: Annotation<boolean>({ reducer: (a, b) => b ?? a, default: () => false }),
+  selectedFormats: Annotation<string[]>({ reducer: (a, b) => b ?? a, default: () => ['Post Fijo', 'Carrusel', 'Historia', 'Reel'] }),
   feedAudit: Annotation<any>({ reducer: (a, b) => b ?? a, default: () => null }),
   analysis: Annotation<string>({ reducer: (a, b) => b ?? a, default: () => "" }),
   rawStrategy: Annotation<string>({ reducer: (a, b) => b ?? a, default: () => "" }),
@@ -87,16 +88,25 @@ REGLAS Y MENTALIDAD DE BH-SKILLS PARA CRECIMIENTO ORGÁNICO:
 6. IMPORTANTE: NUNCA menciones que eres una IA o Inteligencia Artificial. Refiérete a ti mismo y a tus acciones como "nuestros agentes" o "nuestro equipo de agentes especializados". Tampoco hables de "lo que se puede hacer con IA".
 7. REGLA OBLIGATORIA DE CONTACTO: Siempre incluye de forma clara los datos de contacto de la empresa en el cierre o CTA del post (WhatsApp, Sitio Web, Correo o Ubicación).`;
 
+  const allowedFormatsList =
+    Array.isArray(state.selectedFormats) && state.selectedFormats.length > 0
+      ? state.selectedFormats
+      : ['Post Fijo', 'Carrusel', 'Historia', 'Reel'];
+  const allowedStaticFormats = allowedFormatsList.filter((f) => f !== 'Reel');
+  const allowedStaticText = allowedStaticFormats.length > 0 ? allowedStaticFormats.join(', ') : 'Post Fijo';
+
   let quotaConstraintRule = "";
   if (state.maxVideos <= 0 || state.remainingVideos <= 0) {
     quotaConstraintRule = `
 REGLAS OBLIGATORIAS DE CUOTAS Y FORMATO (PLAN ${state.planId.toUpperCase()}):
 1. Publicaciones: EXACTAMENTE ${state.postsPerWeek} publicaciones (saldo disponible del cliente: ${state.remainingPosts} posts este mes).
 2. RESTRICCIÓN ESTRICTA DE FORMATO - CERO VIDEOS:
-   - El cliente tiene 0 videos disponibles en su cuota de este mes (o su plan no incluye videos).
+   - El cliente tiene 0 videos disponibles o desactivó Reels para esta estrategia.
    - ESTÁ TERMINANTEMENTE PROHIBIDO generar publicaciones en formato 'Reel' o 'Video'.
-   - El 100% de las publicaciones DEBEN ser 'Post Fijo', 'Carrusel' o 'Historia' con imágenes fotográficas. CERO videos.
-3. Cuota de Imágenes Fotográficas:
+   - El 100% de las publicaciones DEBEN usar EXCLUSIVAMENTE estos formatos elegidos por el cliente: ${allowedStaticText}.
+3. VARIEDAD OBLIGATORIA DE FORMATOS SEGÚN REDES CONECTADAS (${state.connectedPlatforms.join(", ")}):
+   - Alterna de forma equilibrada entre los formatos seleccionados (${allowedStaticText}) sin repetir un solo formato en toda la estrategia (evita 'Historia' si el post es solo para LinkedIn).
+4. Cuota de Imágenes Fotográficas:
    - Saldo disponible este mes: ${state.remainingImages} imágenes.
    ${state.remainingImages < state.postsPerWeek ? `- ATENCIÓN A CUOTA DE IMÁGENES: El cliente tiene cuota ajustada de imágenes (${state.remainingImages} restantes). Si hay productos del catálogo con fotos reales registradas ([TIENE FOTO REAL DEL NEGOCIO]), dales MÁXIMA PRIORIDAD para optimizar el consumo de cuota de generación fotográfica.` : "- Diseña imágenes y carruseles atractivos alineados al rubro y a los estilos visuales seleccionados."}`;
   } else {
@@ -104,10 +114,16 @@ REGLAS OBLIGATORIAS DE CUOTAS Y FORMATO (PLAN ${state.planId.toUpperCase()}):
 REGLAS OBLIGATORIAS DE CUOTAS Y FORMATO (PLAN ${state.planId.toUpperCase()}):
 1. Publicaciones: EXACTAMENTE ${state.postsPerWeek} publicaciones (saldo disponible del cliente: ${state.remainingPosts} posts este mes).
 2. Asignación y límite de Videos / Reels:
+   - Formatos seleccionados por el cliente: ${allowedFormatsList.join(", ")}. USA EXCLUSIVAMENTE ESTOS FORMATOS.
    - Saldo de videos disponibles este mes: ${state.remainingVideos} video(s).
    - Se permite un MÁXIMO de ${state.maxVideos} publicación(es) en formato 'Reel' o 'Video'.
-   - Las restantes (${Math.max(0, state.postsPerWeek - state.maxVideos)}) publicaciones DEBEN ser 'Post Fijo', 'Carrusel' o 'Historia' basados en imágenes fotográficas.
-3. Cuota de Imágenes Fotográficas:
+   - Las restantes (${Math.max(0, state.postsPerWeek - state.maxVideos)}) publicaciones DEBEN usar: ${allowedStaticText}.
+3. VARIEDAD OBLIGATORIA DE FORMATOS SEGÚN REDES CONECTADAS (${state.connectedPlatforms.join(", ")}):
+   - Alterna de forma equilibrada entre los formatos seleccionados (${allowedFormatsList.join(", ")}).
+   - Si incluye Instagram o Facebook: combina los formatos elegidos de forma variada.
+   - Si incluye TikTok: prioriza 'Reel' (si está seleccionado) y 'Carrusel'.
+   - Si incluye LinkedIn: prioriza 'Post Fijo' y 'Carrusel' de autoridad (evita 'Historia' para LinkedIn).
+4. Cuota de Imágenes Fotográficas:
    - Saldo disponible este mes: ${state.remainingImages} imágenes.
    ${state.remainingImages < state.postsPerWeek ? `- ATENCIÓN A CUOTA DE IMÁGENES: El cliente tiene cuota ajustada de imágenes (${state.remainingImages} restantes). Si hay productos del catálogo con fotos reales registradas ([TIENE FOTO REAL DEL NEGOCIO]), dales MÁXIMA PRIORIDAD para optimizar el consumo de cuota de generación fotográfica.` : "- Diseña imágenes y carruseles atractivos alineados al rubro y a los estilos visuales seleccionados."}`;
   }
@@ -448,14 +464,12 @@ SIN MARKDOWN.`;
   return { approved, feedback, revisionCount: state.revisionCount + 1 };
 }
 
-// 5. Construcción del Grafo (Optimizado a 1 ciclo rápido para evitar 504 Gateway Time-out en proxy/Nginx)
+// 5. Construcción del Grafo (Optimizado a 1 sola llamada LLM: plan -> validate, evitando 504 Gateway Time-out)
 export function createStrategyWorkflow() {
   return new StateGraph(StrategyAnnotation)
-    .addNode("analyze", analysisNode)
     .addNode("plan", planningNode)
     .addNode("validate", validationNode)
-    .addEdge(START, "analyze")
-    .addEdge("analyze", "plan")
+    .addEdge(START, "plan")
     .addEdge("plan", "validate")
     .addEdge("validate", END)
     .compile();
@@ -483,7 +497,8 @@ export async function runProfessionalStrategyWorkflow(
     remainingVideos: number = 2,
     remainingImages: number = 8,
     isCommercialPoster: boolean = false,
-    feedAudit: any = null
+    feedAudit: any = null,
+    selectedFormats: string[] = ['Post Fijo', 'Carrusel', 'Historia', 'Reel']
 ) {
   const app = createStrategyWorkflow();
   const initialState = {
@@ -505,6 +520,7 @@ export async function runProfessionalStrategyWorkflow(
     remainingVideos,
     remainingImages,
     isCommercialPoster: Boolean(isCommercialPoster),
+    selectedFormats,
     feedAudit,
     analysis: "",
     rawStrategy: "",
