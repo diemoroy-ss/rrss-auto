@@ -2,18 +2,19 @@ import { NextResponse } from "next/server";
 import { getChatHistory, saveChatMessage } from "../../../../lib/chatHistory";
 import { generateChatbotResponse } from "../../../../lib/gemini";
 
-// Mapeo básico de las variables de entorno de Evolution API
-const EVOLUTION_API_URL = process.env.EVOLUTION_API_URL || "";
-const EVOLUTION_API_KEY = process.env.EVOLUTION_API_KEY || "";
-const EVOLUTION_INSTANCE_NAME = process.env.EVOLUTION_INSTANCE_NAME || "";
+// Mapeo de las variables de entorno de Evolution API (con fallback seguro)
+const EVOLUTION_API_URL = (process.env.EVOLUTION_API_URL || "https://evoapi.grupofugas.cl").trim().replace(/\/$/, "");
+const EVOLUTION_API_KEY = (process.env.EVOLUTION_API_KEY || "").trim();
+const EVOLUTION_INSTANCE_NAME = (process.env.EVOLUTION_INSTANCE_NAME || "Santisoft").trim();
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
 
-    // Evolution API manda diferentes eventos, nos interesa 'messages.upsert'
-    if (body.event !== "messages.upsert") {
-      return NextResponse.json({ status: "ignored event" }, { status: 200 });
+    // Evolution API v1/v2 puede mandar 'messages.upsert' o 'MESSAGES_UPSERT'
+    const normalizedEvent = String(body.event || "").toLowerCase().replace("_", ".");
+    if (normalizedEvent !== "messages.upsert") {
+      return NextResponse.json({ status: "ignored event", event: body.event }, { status: 200 });
     }
 
     const data = body.data;
@@ -60,7 +61,9 @@ export async function POST(req: Request) {
 
     // 5. Enviar la respuesta de vuelta a WhatsApp vía Evolution API
     if (EVOLUTION_API_URL && EVOLUTION_API_KEY && EVOLUTION_INSTANCE_NAME) {
-        const sendUrl = `${EVOLUTION_API_URL}/message/sendText/${EVOLUTION_INSTANCE_NAME}`;
+        const sendUrl = `${EVOLUTION_API_URL}/message/sendText/${encodeURIComponent(EVOLUTION_INSTANCE_NAME)}`;
+        const rawTarget = String(data.key?.remoteJidAlt || remoteJid || "");
+        const cleanNumber = rawTarget.includes("@lid") ? rawTarget : rawTarget.replace(/@.*$/, "").replace(/\D/g, "") || remoteJid;
         
         // Dividir la respuesta por párrafos (doble salto de línea) o saltos simples si el párrafo es largo
         const chunks = aiResponseText
@@ -76,7 +79,7 @@ export async function POST(req: Request) {
                     "apikey": EVOLUTION_API_KEY
                 },
                 body: JSON.stringify({
-                    number: remoteJid,
+                    number: cleanNumber,
                     text: chunk
                 })
             });
