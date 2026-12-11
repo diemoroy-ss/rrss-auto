@@ -325,32 +325,9 @@ export async function POST(req: NextRequest) {
         const resolvedPrice = post.productPrice || itemRef?.price || null;
         const resolvedOfferPrice = post.productOfferPrice || itemRef?.offerPrice || null;
 
-        // Analizar con nuestro Agente Director de Arte qué formato de texto (layout + fuente) queda mejor en esta imagen
-        let artDecision: any = null;
-        try {
-            const canUseVision = Boolean(resolvedBaseImg && typeof resolvedBaseImg === 'string' && resolvedBaseImg.startsWith('http') && visionCache.size < 4);
-            const cacheKey = `${resolvedBaseImg || 'no-img'}::${isPromoPost ? 'promo' : 'reg'}`;
-
-            if (resolvedBaseImg && visionCache.has(cacheKey)) {
-                artDecision = visionCache.get(cacheKey);
-            } else {
-                artDecision = await decideArtDirection({
-                    imageUrl: canUseVision ? resolvedBaseImg : undefined,
-                    productName: resolvedProdName || businessType || "Publicación",
-                    price: resolvedOfferPrice || resolvedPrice || undefined,
-                    postObjective: isPromoPost ? "promo" : "auto",
-                    rubro: businessType || "General",
-                    captionIdea: `${post.hook || ""} ${post.content || ""}`,
-                    isPromotion: isPromoPost,
-                    variationIndex: idx,
-                });
-                if (resolvedBaseImg && canUseVision) {
-                    visionCache.set(cacheKey, artDecision);
-                }
-            }
-        } catch (artErr) {
-            console.warn("[STRATEGY] Warning en decideArtDirection por post:", artErr);
-        }
+        // Dirección de arte ligera (sin llamadas a Gemini Vision en planificación para responder en <10s;
+        // el diseño visual detallado se ejecuta al generar/publicar cada pieza)
+        const artDecision: any = null;
 
         let resolvedImgMode: 'with_text' | 'without_text' = post.promoImageMode || (post.isCommercialPoster ? 'with_text' : 'without_text');
 

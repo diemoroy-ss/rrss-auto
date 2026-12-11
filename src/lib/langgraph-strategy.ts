@@ -288,49 +288,28 @@ DEBES GENERAR UNA ESTRUCTURA DE JSON válida que contenga un arreglo 'strategy' 
 }
 
 GENERA EXACTAMENTE ${state.postsPerWeek} PUBLICACIONES DISTRIBUIDAS EN LOS PRÓXIMOS DÍAS.
-DEVUELVE ÚNICAMENTE EL JSON.`;
+IMPORTANTE: Sé breve y directo en cada campo (máximo 1 frase corta por idea/hook/content), ya que el copy completo y la imagen o video final se generarán al momento de publicar.
+DEVUELVE ÚNICAMENTE EL JSON SIN MARKDOWN.`;
 
   const rawStrategy = await generateFreeText(prompt);
   return { rawStrategy };
 }
 
-// 4. Nodo 3: Refinamiento y Validación
+// 4. Nodo 3: Refinamiento y Validación en JavaScript puro (<2ms, sin llamada LLM extra)
 async function validationNode(state: StrategyState): Promise<Partial<StrategyState>> {
-  console.log(`[LangGraph Strategy] validationNode - Validando y formateando JSON...`);
+  console.log(`[LangGraph Strategy] validationNode - Parseando y validando JSON en código...`);
 
-  const prompt = `Eres un QA de Contenidos y Experto en JSON. 
-Tu objetivo es limpiar y validar el siguiente plan de contenidos para asegurar que sea un JSON perfectamente válido y que cumpla con las reglas de negocio.
-
-PLAN ORIGINAL:
-${state.rawStrategy}
-
-REGLAS A VALIDAR:
-1. El formato debe ser un objeto JSON con una propiedad "strategy" que sea un arreglo de objetos.
-2. Si el plan es Free o máx videos es 0, NINGUNA publicación debe tener formato 'Reel' o 'Video'. Cámbialo a 'Post Fijo' o 'Carrusel'.
-3. Los 'dayOffset' deben ser números coherentes (0 a 14).
-4. El texto de 'hook' y 'cta' debe ser profesional y persuasivo.
-5. CONSERVA INTACTOS los campos de producto si están presentes: 'productId', 'productName', 'productDescription', 'productPrice', 'productOfferPrice', 'baseImageUrl', 'hasProductImage'.
-6. CONSERVA INTACTOS los campos de estilo visual: 'visualStyle', 'promptTemplateId', 'previewUrl', 'imageDirection'.
-7. CONSERVA INTACTO el campo 'isCommercialPoster' (booleano) si está presente.
-8. CONSERVA INTACTOS y valida los campos de video para Reels: 'videoCommand', 'videoTemplateName', 'videoCategory', 'videoMotionStyle', 'videoPrompt', 'videoDuration', 'needsBaseImageFirst'.
-
-DEVUELVE ÚNICAMENTE EL OBJETO JSON LIMPIO. SIN MARKDOWN.`;
-
-  const cleanJsonText = await generateFreeText(prompt);
-  
   let strategy: any[] = [];
   try {
-      const clean = cleanJsonText.replace(/```json/g, '').replace(/```/g, '').trim();
-      const obj = JSON.parse(clean);
-      strategy = obj.strategy || [];
+      const cleaned = (state.rawStrategy || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      const jsonSlice = firstBrace !== -1 && lastBrace > firstBrace ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned;
+      const obj = JSON.parse(jsonSlice);
+      strategy = Array.isArray(obj?.strategy) ? obj.strategy : (Array.isArray(obj) ? obj : []);
   } catch (e) {
-      console.error("[LangGraph Strategy] Error parsing final JSON:", e);
-      // Fallback: intentar parsear el rawStrategy si el validation falló
-      try {
-        const cleanRaw = state.rawStrategy.replace(/```json/g, '').replace(/```/g, '').trim();
-        const objRaw = JSON.parse(cleanRaw);
-        strategy = objRaw.strategy || [];
-      } catch (e2) {}
+      console.error("[LangGraph Strategy] Error parsing rawStrategy JSON:", e);
+      strategy = [];
   }
 
   // Garantizar flag isCommercialPoster si fue solicitado
