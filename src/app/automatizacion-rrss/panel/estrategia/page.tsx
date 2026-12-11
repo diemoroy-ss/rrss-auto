@@ -76,6 +76,9 @@ export default function EstrategiaPage() {
   const [promoMode, setPromoMode] = useState<'profile' | 'custom'>('profile');
   const [strategyDuration, setStrategyDuration] = useState<'7' | '14'>('14');
   const [selectedFormats, setSelectedFormats] = useState<string[]>(['Post Fijo', 'Carrusel', 'Historia', 'Reel']);
+  const [selectedNetworks, setSelectedNetworks] = useState<string[]>([]);
+  const [restoredDraftAt, setRestoredDraftAt] = useState<string | null>(null);
+  const [onlyNicheRadar, setOnlyNicheRadar] = useState<boolean>(false);
 
   const toggleStrategyFormat = (fmt: string) => {
     setSelectedFormats((prev) => {
@@ -84,6 +87,16 @@ export default function EstrategiaPage() {
         return prev.filter((f) => f !== fmt);
       }
       return [...prev, fmt];
+    });
+  };
+
+  const toggleStrategyNetwork = (net: string) => {
+    setSelectedNetworks((prev) => {
+      if (prev.includes(net)) {
+        if (prev.length <= 1) return prev; // Mantener al menos 1 red activa
+        return prev.filter((n) => n !== net);
+      }
+      return [...prev, net];
     });
   };
 
@@ -176,12 +189,43 @@ export default function EstrategiaPage() {
 
   const { activeProfile, updateProfileById } = useProfile();
 
+  const availableConnectedNetworks = [
+    ...(activeProfile?.instagramToken_enc ? [{ id: 'instagram', label: '📸 Instagram' }] : []),
+    ...(activeProfile?.facebookToken_enc ? [{ id: 'facebook', label: '📘 Facebook' }] : []),
+    ...(activeProfile?.tiktokToken_enc ? [{ id: 'tiktok', label: '🎵 TikTok' }] : []),
+    ...((activeProfile?.linkedinUserToken_enc || activeProfile?.linkedinToken_enc) ? [{ id: 'linkedin', label: '💼 LinkedIn' }] : []),
+  ];
+
   useEffect(() => {
     const saved = (activeProfile as any)?.preferredFormats;
     if (Array.isArray(saved) && saved.length > 0) {
       setSelectedFormats(saved);
     }
-  }, [activeProfile?.id]);
+    const connectedIds = [
+      ...(activeProfile?.instagramToken_enc ? ['instagram'] : []),
+      ...(activeProfile?.facebookToken_enc ? ['facebook'] : []),
+      ...(activeProfile?.tiktokToken_enc ? ['tiktok'] : []),
+      ...((activeProfile?.linkedinUserToken_enc || activeProfile?.linkedinToken_enc) ? ['linkedin'] : []),
+    ];
+    setSelectedNetworks(connectedIds);
+
+    // Restaurar borrador de planificación no confirmada para este perfil (las fechas se recalculan dinámicamente con startDate)
+    try {
+      const draftKey = `socialpilot_strategy_draft_${activeProfile?.id || 'default'}`;
+      const rawDraft = localStorage.getItem(draftKey);
+      if (rawDraft) {
+        const parsed = JSON.parse(rawDraft);
+        if (Array.isArray(parsed?.strategy) && parsed.strategy.length > 0) {
+          setStrategyResult(parsed.strategy);
+          if (parsed.goal) setSelectedGoal(parsed.goal);
+          if (parsed.duration === '7' || parsed.duration === '14') setStrategyDuration(parsed.duration);
+          setRestoredDraftAt(parsed.savedAt || new Date().toISOString());
+        }
+      }
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  }, [activeProfile?.id, activeProfile?.instagramToken_enc, activeProfile?.facebookToken_enc, activeProfile?.tiktokToken_enc, activeProfile?.linkedinUserToken_enc, activeProfile?.linkedinToken_enc]);
 
   // Estados de Auditoría y Escaneo del Feed de Instagram
   const [feedAudit, setFeedAudit] = useState<FeedAuditDiagnosis | null>(null);
@@ -501,12 +545,13 @@ export default function EstrategiaPage() {
                  goalName: goals.find(g => g.id === selectedGoal)?.title, 
                  businessType, 
                  expectations,
-                 promotions: activePromotions,
-                 includePromotions: includePromotionsInStrategy,
+                 promotions: onlyNicheRadar ? "" : activePromotions,
+                 includePromotions: onlyNicheRadar ? false : includePromotionsInStrategy,
                  promoImageMode,
-                 selectedPromotions: promosToUse,
+                 selectedPromotions: onlyNicheRadar ? [] : promosToUse,
                   feedAudit: useFeedAudit ? feedAudit : null,
-                 nicheContext: useRadarContext && radarAnalysis ? (radarAnalysis.summary || JSON.stringify(radarAnalysis.trends || [])) : "",
+                 nicheContext: (useRadarContext || onlyNicheRadar) && radarAnalysis ? (radarAnalysis.summary || JSON.stringify(radarAnalysis.trends || [])) : "",
+                 onlyNicheRadar,
                  businessData,
                  userId: user?.uid,
                  profileId: activeProfile?.id || 'default',
@@ -515,8 +560,8 @@ export default function EstrategiaPage() {
                    : Math.max(1, Math.min(14, Math.ceil((planLimit || 12) / 2))),
                  duration: strategyDuration === '7' ? 7 : 14,
                  selectedFormats,
-                 catalogUsage,
-                 catalogoItems: itemsToUse.map((item: any) => ({
+                 catalogUsage: onlyNicheRadar ? "none" : catalogUsage,
+                 catalogoItems: onlyNicheRadar ? [] : itemsToUse.map((item: any) => ({
                      id: item.id,
                      name: item.name,
                      description: item.description,
@@ -531,10 +576,10 @@ export default function EstrategiaPage() {
                  selectedPromptStyles: usePromptStyles ? selectedPromptStyles : [],
                  isCommercialPoster: isCommercialPosterOnly,
                  connectedPlatforms: {
-                     facebook: !!activeProfile?.facebookToken_enc,
-                     instagram: !!activeProfile?.instagramToken_enc,
-                     tiktok: !!activeProfile?.tiktokToken_enc,
-                     linkedin: !!activeProfile?.linkedinUserToken_enc || !!activeProfile?.linkedinToken_enc
+                     facebook: !!activeProfile?.facebookToken_enc && (selectedNetworks.length === 0 || selectedNetworks.includes('facebook')),
+                     instagram: !!activeProfile?.instagramToken_enc && (selectedNetworks.length === 0 || selectedNetworks.includes('instagram')),
+                     tiktok: !!activeProfile?.tiktokToken_enc && (selectedNetworks.length === 0 || selectedNetworks.includes('tiktok')),
+                     linkedin: (!!activeProfile?.linkedinUserToken_enc || !!activeProfile?.linkedinToken_enc) && (selectedNetworks.length === 0 || selectedNetworks.includes('linkedin'))
                  }
              })
          });
@@ -552,6 +597,21 @@ export default function EstrategiaPage() {
              throw new Error(data?.error || "Error al generar la estrategia");
          }
          setStrategyResult(data.strategy);
+         setRestoredDraftAt(null);
+         try {
+             const draftKey = `socialpilot_strategy_draft_${activeProfile?.id || 'default'}`;
+             localStorage.setItem(
+                 draftKey,
+                 JSON.stringify({
+                     strategy: data.strategy,
+                     goal: selectedGoal,
+                     duration: strategyDuration,
+                     savedAt: new Date().toISOString(),
+                 })
+             );
+         } catch {
+             // Ignorar error de almacenamiento local
+         }
          if (data.quotaInfo) {
              setQuotaInfo(data.quotaInfo);
          }
@@ -921,6 +981,46 @@ export default function EstrategiaPage() {
                    })}
                  </div>
                </div>
+
+               {/* Selector de Redes Sociales Conectadas */}
+               <div className="pt-3 border-t border-slate-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                 <div>
+                   <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 block">
+                     🌐 Redes sociales a publicar
+                   </span>
+                   <span className="text-[11px] text-slate-500">
+                     Elige en cuáles de tus cuentas conectadas quieres agendar esta planificación.
+                   </span>
+                 </div>
+                 {availableConnectedNetworks.length > 0 ? (
+                   <div className="flex flex-wrap gap-1.5">
+                     {availableConnectedNetworks.map((net) => {
+                       const active = selectedNetworks.includes(net.id);
+                       return (
+                         <button
+                           key={net.id}
+                           type="button"
+                           onClick={() => toggleStrategyNetwork(net.id)}
+                           className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                             active
+                               ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                               : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-800'
+                           }`}
+                         >
+                           {net.label}
+                         </button>
+                       );
+                     })}
+                   </div>
+                 ) : (
+                   <Link
+                     href="/automatizacion-rrss/panel/configuracion"
+                     className="text-xs font-bold text-slate-600 hover:text-slate-900 underline"
+                   >
+                     Conectar redes en Configuración →
+                   </Link>
+                 )}
+               </div>
              </div>
 
                           {/* 1. ESCANEO Y DIAGNÓSTICO DE FEED DE INSTAGRAM CON NUESTROS AGENTES */}
@@ -1267,19 +1367,43 @@ export default function EstrategiaPage() {
                              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                           </div>
                           <p className="text-[11px] text-slate-600 font-medium mt-0.5">
-                            Se detectaron {radarAnalysis.trends?.length || 0} temas candentes y {radarAnalysis.ideas?.length || 0} ideas que alimentarán esta estrategia.
+                            Se detectaron {radarAnalysis.trends?.length || 0} temas candentes y {(radarAnalysis.contentIdeas || radarAnalysis.ideas)?.length || 0} ideas que alimentarán esta estrategia.
                           </p>
                        </div>
                     </div>
-                    <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-sky-200 shadow-sm shrink-0">
-                       <input 
-                         type="checkbox" 
-                         checked={useRadarContext} 
-                         onChange={e => setUseRadarContext(e.target.checked)} 
-                         className="w-4 h-4 accent-sky-600 rounded" 
-                       />
-                       <span className="text-xs font-bold text-sky-800">Conectar Radar</span>
-                    </label>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs">
+                         <input 
+                           type="checkbox" 
+                           checked={useRadarContext} 
+                           onChange={e => {
+                             setUseRadarContext(e.target.checked);
+                             if (!e.target.checked) setOnlyNicheRadar(false);
+                           }} 
+                           className="w-4 h-4 accent-slate-900 rounded" 
+                         />
+                         <span className="text-xs font-bold text-slate-800">Conectar Radar</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !onlyNicheRadar;
+                          setOnlyNicheRadar(next);
+                          if (next) {
+                            setUseRadarContext(true);
+                            setIncludePromotionsInStrategy(false);
+                            setCatalogUsage("none");
+                          }
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                          onlyNicheRadar
+                            ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                        }`}
+                      >
+                        {onlyNicheRadar ? '✓ Solo Radar de Nicho' : '🎯 Usar Solo Radar'}
+                      </button>
+                    </div>
                 </div>
               ) : (!activeProfile?.rubro && !businessType) ? (
                 <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-left">
@@ -1478,14 +1602,14 @@ export default function EstrategiaPage() {
               
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10 border-b border-slate-100 pb-8">
                  <div className="flex items-center gap-5">
-                     <span className="w-16 h-16 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-3xl flex items-center justify-center text-3xl shadow-sm border border-indigo-100">🎯</span>
+                     <span className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center text-2xl border border-slate-200">🎯</span>
                      <div>
                         <h2 className="text-3xl font-black tracking-tight text-slate-900 mb-1">Plan Táctico de Contenidos</h2>
                         <div className="flex items-center gap-3 flex-wrap">
-                           <p className="text-indigo-600 font-bold tracking-widest text-xs uppercase flex items-center gap-2">
-                              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Generado para {goals.find(g => g.id === selectedGoal)?.title}
+                           <p className="text-slate-600 font-bold tracking-widest text-xs uppercase flex items-center gap-2">
+                              <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Generado para {goals.find(g => g.id === selectedGoal)?.title}
                            </p>
-                           <span className="bg-indigo-50 text-indigo-700 text-xs font-black px-3 py-1 rounded-full border border-indigo-200">
+                           <span className="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1 rounded-full border border-slate-200">
                               Plan {userPlan.toUpperCase()}: {strategyResult.length} publicaciones ({strategyResult.filter(p => (p.format || '').toLowerCase().includes('reel') || (p.format || '').toLowerCase().includes('video')).length} videos, {strategyResult.filter(p => !(p.format || '').toLowerCase().includes('reel') && !(p.format || '').toLowerCase().includes('video')).length} con imagen)
                            </span>
                         </div>
@@ -1494,18 +1618,40 @@ export default function EstrategiaPage() {
                  <button
                     onClick={handleAcceptPlan}
                     disabled={accepting}
-                    className="bg-indigo-600 hover:bg-indigo-500 text-white font-black py-4 px-8 rounded-2xl transition-all shadow-lg hover:shadow-indigo-500/30 flex items-center gap-3 hover:-translate-y-1 group disabled:opacity-50 disabled:pointer-events-none"
+                    className="bg-slate-900 hover:bg-slate-800 text-white font-black py-4 px-8 rounded-2xl transition-all shadow-md flex items-center gap-3 hover:-translate-y-0.5 group disabled:opacity-50 disabled:pointer-events-none"
                  >
                      {accepting ? <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Guardando y Agendando...</> : <><span>✅</span> Aceptar y Agendar Planificación</>}
                  </button>
               </div>
+
+              {restoredDraftAt && (
+                <div className="relative z-10 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+                  <span>
+                    💾 <strong>Planificación guardada recuperada:</strong> las fechas se ajustaron automáticamente a partir del{' '}
+                    <strong>{new Date(startDate + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</strong>.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStrategyResult(null);
+                      setRestoredDraftAt(null);
+                      try {
+                        localStorage.removeItem(`socialpilot_strategy_draft_${activeProfile?.id || 'default'}`);
+                      } catch {}
+                    }}
+                    className="text-slate-500 hover:text-slate-900 font-bold underline shrink-0 cursor-pointer"
+                  >
+                    Descartar borrador
+                  </button>
+                </div>
+              )}
 
               <div className="space-y-12 relative z-10">
                   {/* Group posts by weekNumber */}
                   {[...Array.from(new Set(strategyResult.map(p => p.weekNumber)))].sort().map(week => (
                       <div key={week} className="space-y-6">
                           <h3 className="text-slate-900 font-black text-2xl flex items-center gap-3">
-                              <span className="bg-indigo-50 text-indigo-700 border border-indigo-100 px-4 py-1.5 rounded-full text-sm tracking-widest uppercase">Semana {week}</span>
+                              <span className="bg-slate-100 text-slate-700 border border-slate-200 px-4 py-1.5 rounded-full text-xs tracking-widest uppercase">Semana {week}</span>
                           </h3>
                           
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1513,56 +1659,55 @@ export default function EstrategiaPage() {
                                   const postDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime);
                                   const dateStr = postDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' });
                                   const timeStr = postDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + ' hrs';
-                                  const formatColor = post.format.toLowerCase().includes('reel') ? 'bg-pink-50 text-pink-600 border border-pink-100' : post.format.toLowerCase().includes('historia') ? 'bg-amber-50 text-amber-600 border border-amber-100' : 'bg-blue-50 text-blue-600 border border-blue-100';
+                                  const formatColor = 'bg-slate-100 text-slate-700 border border-slate-200';
 
                                   return (
-                                     <div key={index} className="bg-slate-50 border-2 border-slate-100/60 rounded-3xl p-6 hover:bg-white hover:border-indigo-100 transition-all group relative overflow-hidden flex flex-col h-full shadow-sm hover:shadow-md">
-                                         <div className="absolute top-0 right-0 w-32 h-32 bg-white rounded-full blur-3xl -mr-10 -mt-10 group-hover:bg-indigo-50/50 transition-colors"></div>
+                                     <div key={index} className="bg-slate-50/70 border border-slate-200/80 rounded-3xl p-6 hover:bg-white hover:border-slate-300 transition-all group relative overflow-hidden flex flex-col h-full shadow-xs hover:shadow-md">
                                          <div className="flex items-center justify-between mb-4 relative z-10">
                                             <div className="flex flex-col">
-                                                <span className="text-slate-800 font-black capitalize text-lg tracking-tight">{dateStr}</span>
+                                                <span className="text-slate-900 font-black capitalize text-lg tracking-tight">{dateStr}</span>
                                                 <span className="text-slate-500 font-bold tracking-widest uppercase text-[10px] flex items-center gap-2">
                                                     <svg className="w-3 h-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                                     {timeStr}
                                                 </span>
                                             </div>
-                                            <span className={`${formatColor} font-black text-[10px] uppercase tracking-widest px-3 py-1.5 rounded-xl`}>{post.format}</span>
+                                            <span className={`${formatColor} font-bold text-[10px] uppercase tracking-widest px-3 py-1.5 rounded-xl`}>{post.format}</span>
                                          </div>
 
                                          {/* Product or Promotion badge if assigned */}
                                          {(post.productName || post.isPromotion) && (
-                                            <div className={`flex flex-col gap-2 p-3 rounded-2xl border mb-3 relative z-10 shadow-xs ${post.isPromotion ? 'bg-rose-50/90 border-rose-200' : 'bg-amber-50/90 border-amber-200/90'}`}>
+                                            <div className={`flex flex-col gap-2 p-3.5 rounded-2xl border mb-3 relative z-10 bg-white ${post.isPromotion ? 'border-orange-200' : 'border-slate-200'}`}>
                                               <div className="flex items-center gap-2.5">
                                                 {post.baseImageUrl ? (
                                                   <img 
                                                     src={post.baseImageUrl} 
                                                     alt={post.productName || 'Promo'} 
-                                                    className={`w-10 h-10 rounded-xl object-cover border shadow-2xs shrink-0 ${post.isPromotion ? 'border-rose-300' : 'border-amber-300'}`} 
+                                                    className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" 
                                                   />
                                                 ) : (
-                                                  <span className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg shrink-0 ${post.isPromotion ? 'bg-rose-100 border-rose-200' : 'bg-amber-100 border-amber-200'}`}>
+                                                  <span className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-base shrink-0">
                                                     {post.isPromotion ? '🔥' : '🛍️'}
                                                   </span>
                                                 )}
                                                 <div className="min-w-0 flex-1">
                                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                                    <span className={`text-[9px] font-black uppercase tracking-wider ${post.isPromotion ? 'text-rose-700' : 'text-amber-800'}`}>
-                                                      {post.isPromotion ? '🔥 Promoción' : '🛍️ Producto'}
+                                                    <span className={`text-[9px] font-black uppercase tracking-wider ${post.isPromotion ? 'text-orange-600' : 'text-slate-500'}`}>
+                                                      {post.isPromotion ? 'Promoción' : 'Producto'}
                                                     </span>
                                                     {(post.productOfferPrice || post.productPrice) && (
-                                                      <span className="text-[9px] font-black bg-rose-600 text-white px-2 py-0.5 rounded-full">
+                                                      <span className="text-[9px] font-bold bg-slate-900 text-white px-2 py-0.5 rounded-full">
                                                         {post.productOfferPrice || post.productPrice}
                                                       </span>
                                                     )}
-                                                    <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full ${post.baseImageUrl ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-indigo-100 text-indigo-800 border border-indigo-200'}`}>
-                                                      {post.baseImageUrl ? '✓ Foto Lista' : '🎨 Foto a Generar'}
+                                                    <span className={`text-[8px] font-bold uppercase px-2 py-0.5 rounded-full ${post.baseImageUrl ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>
+                                                      {post.baseImageUrl ? '✓ Foto Lista' : 'Foto a Generar'}
                                                     </span>
                                                   </div>
-                                                  <div className={`text-xs font-black truncate mt-0.5 ${post.isPromotion ? 'text-rose-950' : 'text-amber-950'}`}>
+                                                  <div className="text-xs font-black truncate mt-0.5 text-slate-900">
                                                     {post.productName || 'Oferta Especial'}
                                                   </div>
                                                   {post.productDescription && (
-                                                    <div className={`text-[10px] font-medium line-clamp-1 mt-0.5 ${post.isPromotion ? 'text-rose-800/80' : 'text-amber-800/80'}`}>
+                                                    <div className="text-[10px] font-medium line-clamp-1 mt-0.5 text-slate-500">
                                                       {post.productDescription}
                                                     </div>
                                                   )}
@@ -1591,10 +1736,10 @@ export default function EstrategiaPage() {
                                                           )
                                                         );
                                                       }}
-                                                      className={`px-2.5 py-1 rounded-lg text-[10px] font-black transition-all cursor-pointer border ${
+                                                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer border ${
                                                         (post.promoImageMode ? post.promoImageMode === 'with_text' : Boolean(post.isCommercialPoster))
-                                                          ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
-                                                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                                                          ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                                                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                                                       }`}
                                                       title="Haz clic para cambiar entre Imagen CON Texto y SIN Texto"
                                                     >

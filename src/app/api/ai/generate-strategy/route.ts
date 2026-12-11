@@ -29,7 +29,8 @@ export async function POST(req: NextRequest) {
       usePromptStyles,
       isCommercialPoster,
       feedAudit,
-      selectedFormats
+      selectedFormats,
+      onlyNicheRadar
     } = await req.json();
 
     if (!goal) {
@@ -90,7 +91,11 @@ export async function POST(req: NextRequest) {
         structuredPromosContext = `\n\n🔥 PROMOCIONES ACTIVAS SELECCIONADAS PARA INCLUIR EN ESTA ESTRATEGIA (OBLIGATORIO: Programa publicaciones dedicadas a estas promociones):\n${promoLines}\n${imgRule}`;
     }
 
-    const enrichedNicheContext = (nicheContext || "") + catalogContext + structuredPromosContext;
+    const onlyRadarDirective = onlyNicheRadar
+      ? "\n\nMODO SOLO RADAR DE NICHO ACTIVADO: Basa el 100% de la planificación exclusivamente en los temas candentes, tendencias y oportunidades del Radar de Nicho. NO incluyas productos del catálogo ni promociones comerciales fijas; prioriza contenido fresco, educativo, de autoridad y tendencia del rubro."
+      : "";
+
+    const enrichedNicheContext = (nicheContext || "") + onlyRadarDirective + (onlyNicheRadar ? "" : catalogContext + structuredPromosContext);
 
     console.log(`[STRATEGY] Starting Professional LangGraph strategy for user ${userId}`);
 
