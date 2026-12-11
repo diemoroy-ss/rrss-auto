@@ -5,6 +5,7 @@ import { auth, db } from "../../../../lib/firebase";
 import { doc, getDoc, collection, addDoc, query, where, getDocs, deleteDoc } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import Link from "next/link";
+import { FaInstagram, FaFacebook, FaTiktok, FaYoutube, FaGoogle } from "react-icons/fa";
 import { useRouter } from "next/navigation";
 import { useProfile } from "../../../../contexts/ProfileContext";
 import { isUserAdmin, getPlanLimit, getVideoPlanLimit, getAiPlanLimit, getAiGenerationUsage, getVideoQuotaUsage, getQuotaUsage, fetchUserQuotas } from "../../../../lib/quota";
@@ -189,11 +190,17 @@ export default function EstrategiaPage() {
 
   const { activeProfile, updateProfileById } = useProfile();
 
+  const isYoutubeConnected = Boolean((activeProfile as any)?.accounts?.youtube?.connected || (activeProfile as any)?.youtubeConnected);
+  const isXConnected = Boolean((activeProfile as any)?.accounts?.x?.connected || (activeProfile as any)?.xConnected);
+  const isGbpConnected = Boolean((activeProfile as any)?.googleBusinessRefreshToken_enc || (activeProfile as any)?.googleBusinessToken_enc || (activeProfile as any)?.googleBusinessConnected || (activeProfile as any)?.googleBusinessName);
+
   const availableConnectedNetworks = [
-    ...(activeProfile?.instagramToken_enc ? [{ id: 'instagram', label: '📸 Instagram' }] : []),
-    ...(activeProfile?.facebookToken_enc ? [{ id: 'facebook', label: '📘 Facebook' }] : []),
-    ...(activeProfile?.tiktokToken_enc ? [{ id: 'tiktok', label: '🎵 TikTok' }] : []),
-    ...((activeProfile?.linkedinUserToken_enc || activeProfile?.linkedinToken_enc) ? [{ id: 'linkedin', label: '💼 LinkedIn' }] : []),
+    ...(activeProfile?.instagramToken_enc ? [{ id: 'instagram', label: 'Instagram', icon: <FaInstagram className="w-3.5 h-3.5 text-pink-500" /> }] : []),
+    ...(activeProfile?.facebookToken_enc ? [{ id: 'facebook', label: 'Facebook', icon: <FaFacebook className="w-3.5 h-3.5 text-blue-500" /> }] : []),
+    ...(activeProfile?.tiktokToken_enc ? [{ id: 'tiktok', label: 'TikTok', icon: <FaTiktok className="w-3.5 h-3.5" /> }] : []),
+    ...(isYoutubeConnected ? [{ id: 'youtube', label: 'YouTube', icon: <FaYoutube className="w-3.5 h-3.5 text-red-500" /> }] : []),
+    ...(isXConnected ? [{ id: 'x', label: 'X', icon: <span className="font-black text-xs leading-none">𝕏</span> }] : []),
+    ...(isGbpConnected ? [{ id: 'googleBusiness', label: 'Google Business', icon: <FaGoogle className="w-3.5 h-3.5 text-amber-500" /> }] : []),
   ];
 
   useEffect(() => {
@@ -205,7 +212,9 @@ export default function EstrategiaPage() {
       ...(activeProfile?.instagramToken_enc ? ['instagram'] : []),
       ...(activeProfile?.facebookToken_enc ? ['facebook'] : []),
       ...(activeProfile?.tiktokToken_enc ? ['tiktok'] : []),
-      ...((activeProfile?.linkedinUserToken_enc || activeProfile?.linkedinToken_enc) ? ['linkedin'] : []),
+      ...(isYoutubeConnected ? ['youtube'] : []),
+      ...(isXConnected ? ['x'] : []),
+      ...(isGbpConnected ? ['googleBusiness'] : []),
     ];
     setSelectedNetworks(connectedIds);
 
@@ -579,7 +588,9 @@ export default function EstrategiaPage() {
                      facebook: !!activeProfile?.facebookToken_enc && (selectedNetworks.length === 0 || selectedNetworks.includes('facebook')),
                      instagram: !!activeProfile?.instagramToken_enc && (selectedNetworks.length === 0 || selectedNetworks.includes('instagram')),
                      tiktok: !!activeProfile?.tiktokToken_enc && (selectedNetworks.length === 0 || selectedNetworks.includes('tiktok')),
-                     linkedin: (!!activeProfile?.linkedinUserToken_enc || !!activeProfile?.linkedinToken_enc) && (selectedNetworks.length === 0 || selectedNetworks.includes('linkedin'))
+                     youtube: isYoutubeConnected && (selectedNetworks.length === 0 || selectedNetworks.includes('youtube')),
+                     x: isXConnected && (selectedNetworks.length === 0 || selectedNetworks.includes('x')),
+                     googleBusiness: isGbpConnected && (selectedNetworks.length === 0 || selectedNetworks.includes('googleBusiness'))
                  }
              })
          });
@@ -1001,13 +1012,14 @@ export default function EstrategiaPage() {
                            key={net.id}
                            type="button"
                            onClick={() => toggleStrategyNetwork(net.id)}
-                           className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
                              active
                                ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
                                : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-800'
                            }`}
                          >
-                           {net.label}
+                           {net.icon}
+                           <span>{net.label}</span>
                          </button>
                        );
                      })}
