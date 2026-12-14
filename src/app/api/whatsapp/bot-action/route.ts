@@ -401,36 +401,168 @@ export async function POST(req: Request) {
 
     let replyText = '';
 
-    // Detección inteligente de acción si viene como texto libre
+    // Resolver servicios contratados/activos para menú jerárquico
+    const activeModules = resolveContractedModules(
+      userDoc,
+      profileDoc,
+      isGeneralAdmin(userDoc?.email, userDoc?.role)
+    );
+    const enabledServices: Array<'marketing' | 'qr' | 'fideliza'> = [];
+    if (activeModules.marketing) enabledServices.push('marketing');
+    if (activeModules.qr || profileDoc?.menuDigitalEnabled) enabledServices.push('qr');
+    if (activeModules.fideliza || profileDoc?.fidelizacionEnabled || profileDoc?.fidelizacionConfig?.enabled) {
+      enabledServices.push('fideliza');
+    }
+    if (enabledServices.length === 0) enabledServices.push('marketing');
+
+    // Detección inteligente de acción si viene como texto libre o desde selector de cuentas / servicios
     let effectiveAction = action;
-    if (action === '0' || !action) {
+    const isMenuGreeting = /^(0|hola|hi|buenas|menu|men[uú]|inicio|volver)$/i.test(cleanInput);
+
+    if (isMenuGreeting) {
+      effectiveAction = '0';
+    } else if (chatData?.menuStage === 'accounts' && hasMultipleAccounts && /^[1-9]\d*$/.test(cleanInput)) {
+      const pickedIdx = parseInt(cleanInput, 10) - 1;
+      if (pickedIdx >= 0 && pickedIdx < matchedAccounts.length) {
+        const pickedAcc = matchedAccounts[pickedIdx];
+        const pickedModules = resolveContractedModules(
+          pickedAcc.userDoc,
+          pickedAcc.profileDoc,
+          isGeneralAdmin(pickedAcc.userDoc?.email, pickedAcc.userDoc?.role)
+        );
+        const pickedServices: Array<'marketing' | 'qr' | 'fideliza'> = [];
+        if (pickedModules.marketing) pickedServices.push('marketing');
+        if (pickedModules.qr || pickedAcc.profileDoc?.menuDigitalEnabled) pickedServices.push('qr');
+        if (pickedModules.fideliza || pickedAcc.profileDoc?.fidelizacionEnabled || pickedAcc.profileDoc?.fidelizacionConfig?.enabled) {
+          pickedServices.push('fideliza');
+        }
+        if (pickedServices.length === 0) pickedServices.push('marketing');
+
+        if (pickedServices.length === 1) {
+          await chatDocRef.set({ activeAccountIndex: pickedIdx, menuStage: pickedServices[0] }, { merge: true });
+          const onlySvc = pickedServices[0];
+          const switchOpt = `\n8️⃣ *Cambiar de cuenta / negocio*`;
+          let directReply = '';
+          if (onlySvc === 'qr') {
+            const menuUrl = `https://menu.socialpilot.cl/${pickedAcc.userId}___${pickedAcc.profileId}`;
+            directReply =
+              `✅ Cuenta seleccionada: *${pickedAcc.businessName}*\n\n` +
+              `🍽️ *SocialPilot Carta Digital QR*\n` +
+              `🔗 Enlace público:\n${menuUrl}\n` +
+              `${switchOpt}`;
+          } else if (onlySvc === 'fideliza') {
+            const shortCode = pickedAcc.profileDoc?.fidelizacionConfig?.merchantCode || computeShortMerchantCode(pickedAcc.userId, pickedAcc.profileId);
+            directReply =
+              `✅ Cuenta seleccionada: *${pickedAcc.businessName}*\n\n` +
+              `🎁 *SocialPilot Fideliza*\n` +
+              `🏷️ Código: *${shortCode}*\n` +
+              `🔗 Club:\nhttps://fideliza.socialpilot.cl/${shortCode}\n` +
+              `🖥️ Caja:\nhttps://fideliza.socialpilot.cl/caja\n` +
+              `${switchOpt}`;
+          } else {
+            directReply =
+              `✅ Cuenta seleccionada: *${pickedAcc.businessName}* (${pickedAcc.rubro})\n\n` +
+              `¿Qué necesitas gestionar en tus redes hoy?\n\n` +
+              `1️⃣ *Próximos posts agendados*\n` +
+              `2️⃣ *Posts ya publicados (historial)*\n` +
+              `3️⃣ *Radar de nicho y tendencias*\n` +
+              `4️⃣ *Crear post puntual (AHORA o en cola)*\n` +
+              `5️⃣ *Planificar estrategia (2 semanas) 🗓️*\n` +
+              `6️⃣ *Aprobar posts pendientes*\n` +
+              `7️⃣ *Ver cuota y estadísticas*\n` +
+              `8️⃣ *Cambiar de cuenta / negocio*\n\n` +
+              `_Escribe el número de la opción que prefieras._`;
+          }
+          return NextResponse.json({
+            success: true,
+            replyText: directReply,
+            businessName: pickedAcc.businessName,
+            userPlan: pickedAcc.userPlan,
+            actionExecuted: 'select_account',
+            hasMultipleAccounts,
+          });
+        }
+
+        await chatDocRef.set(
+          { activeAccountIndex: pickedIdx, menuStage: 'services', serviceChoices: pickedServices },
+          { merge: true }
+        );
+        const numberEmojis = ['1️⃣', '2️⃣', '3️⃣'];
+        const serviceLabels: Record<'marketing' | 'qr' | 'fideliza', string> = {
+          marketing: '*SocialPilot* (Redes Sociales y Contenido)',
+          qr: '*Carta Digital QR* (Menú interactivo)',
+          fideliza: '*Club Fideliza* (Puntos, sellos y caja)',
+        };
+        const servicesLines = pickedServices
+          .map((svc, idx) => `${numberEmojis[idx] || `${idx + 1}.`} ${serviceLabels[svc]}`)
+          .join('\n');
+
+        return NextResponse.json({
+          success: true,
+          replyText:
+            `✅ Cuenta seleccionada: *${pickedAcc.businessName}* (${pickedAcc.rubro})\n\n` +
+            `¿Qué servicio quieres gestionar hoy? Responde con un número:\n\n` +
+            `${servicesLines}\n` +
+            `8️⃣ *Cambiar de cuenta / negocio*\n\n` +
+            `_Escribe el número del servicio que deseas abrir._`,
+          businessName: pickedAcc.businessName,
+          userPlan: pickedAcc.userPlan,
+          actionExecuted: 'select_account',
+          hasMultipleAccounts,
+        });
+      }
+    } else if (chatData?.menuStage === 'services' && /^[1-3]$/.test(cleanInput)) {
+      const choices: string[] = Array.isArray(chatData?.serviceChoices) && chatData.serviceChoices.length > 0
+        ? chatData.serviceChoices
+        : enabledServices;
+      const chosenService = choices[parseInt(cleanInput, 10) - 1];
+      if (chosenService === 'marketing') {
+        effectiveAction = 'menu_marketing';
+        await chatDocRef.set({ menuStage: 'marketing' }, { merge: true });
+      } else if (chosenService === 'qr') {
+        effectiveAction = '9';
+      } else if (chosenService === 'fideliza') {
+        effectiveAction = '10';
+      }
+    } else if (/^(social\s*pilot|marketing)$/i.test(cleanInput) && enabledServices.includes('marketing')) {
+      effectiveAction = 'menu_marketing';
+      await chatDocRef.set({ menuStage: 'marketing' }, { merge: true });
+    } else if (/^(carta\s*(qr|digital)?|men[uú]\s*qr)$/i.test(cleanInput) && enabledServices.includes('qr')) {
+      effectiveAction = '9';
+    } else if (/^(fideliza|club\s*fideliza|club\s*vip)$/i.test(cleanInput) && enabledServices.includes('fideliza')) {
+      effectiveAction = '10';
+    }
+
+    if (effectiveAction === '0' || !effectiveAction) {
       if (
-        /propuesta|demo|muestra|quiero activar|activar (este |un )?plan|informaci[oó]n (de |sobre )?(los )?planes|precios?|tarifas?|planes disponibles|cu[aá]les son los planes/i.test(cleanInput) ||
+        !isMenuGreeting &&
+        (/propuesta|demo|muestra|quiero activar|activar (este |un )?plan|informaci[oó]n (de |sobre )?(los )?planes|precios?|tarifas?|planes disponibles|cu[aá]les son los planes/i.test(cleanInput) ||
         /plan\s+(starter|growth|pro|business|free|prueba)/i.test(cleanInput) ||
-        /hola santisoft.*propuesta/i.test(cleanInput)
+        /hola santisoft.*propuesta/i.test(cleanInput))
       ) {
         effectiveAction = 'planes_info';
-      } else if (/^6\b|aprobar|publicar ya|publicar ahora|ahora|cola/i.test(cleanInput)) {
+      } else if (!isMenuGreeting && /^6\b|aprobar|publicar ya|publicar ahora|ahora|cola/i.test(cleanInput)) {
         effectiveAction = '6';
       } else if (
-        /^(\+|\-|solo\s+|sin\s+|quitar\s+|sacar\s+|desasociar\s+|desvincular\s+|agregar\s+|sumar\s+|asociar\s+|incluir\s+|redes\b|cambiar\s+redes)/i.test(cleanInput) ||
+        !isMenuGreeting &&
+        (/^(\+|\-|solo\s+|sin\s+|quitar\s+|sacar\s+|desasociar\s+|desvincular\s+|agregar\s+|sumar\s+|asociar\s+|incluir\s+|redes\b|cambiar\s+redes)/i.test(cleanInput) ||
         /^(solo\s+(instagram|ig|facebook|fb|linkedin|tiktok|youtube|x))/i.test(cleanInput) ||
-        cleanInput === 'redes'
+        cleanInput === 'redes')
       ) {
         effectiveAction = 'redes';
-      } else if (/^5\b|estrategia|semanas?|planificar|planificacion|calendario/i.test(cleanInput)) {
+      } else if (!isMenuGreeting && /^5\b|estrategia|semanas?|planificar|planificacion|calendario/i.test(cleanInput)) {
         effectiveAction = '5';
-      } else if (/^4\b|crear post|nueva idea|crear/i.test(cleanInput)) {
+      } else if (!isMenuGreeting && /^4\b|crear post|nueva idea|crear/i.test(cleanInput)) {
         effectiveAction = '4';
-      } else if (/^1\b|proximos|agendados/i.test(cleanInput)) {
+      } else if (!isMenuGreeting && /^1\b|proximos|agendados/i.test(cleanInput)) {
         effectiveAction = '1';
-      } else if (/^2\b|publicados|historial/i.test(cleanInput)) {
+      } else if (!isMenuGreeting && /^2\b|publicados|historial/i.test(cleanInput)) {
         effectiveAction = '2';
-      } else if (/^3\b|radar|tendencias/i.test(cleanInput)) {
+      } else if (!isMenuGreeting && /^3\b|radar|tendencias/i.test(cleanInput)) {
         effectiveAction = '3';
-      } else if (/^7\b|cuota|plan|estadisticas/i.test(cleanInput)) {
+      } else if (!isMenuGreeting && /^7\b|cuota|plan|estadisticas/i.test(cleanInput)) {
         effectiveAction = '7';
-      } else if (/^8\b|cambiar cuenta|otra cuenta|cambiar negocio|cuentas|cambiar/i.test(cleanInput)) {
+      } else if (!isMenuGreeting && /^8\b|cambiar cuenta|otra cuenta|cambiar negocio|cuentas|cambiar/i.test(cleanInput)) {
         effectiveAction = '8';
       }
     }
@@ -1422,28 +1554,15 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
       }
 
       // ----------------------------------------------------
-      // OPCIÓN 0 / DEFAULT: Menú Principal
+      // MENÚ INTERNO DE SOCIALPILOT MARKETING
       // ----------------------------------------------------
-      default: {
-        const activeModules = resolveContractedModules(
-          userDoc,
-          profileDoc,
-          isGeneralAdmin(userDoc?.email, userDoc?.role)
-        );
+      case 'menu_marketing': {
+        await chatDocRef.set({ menuStage: 'marketing' }, { merge: true });
         const switchOptionText = hasMultipleAccounts ? `8️⃣ *Cambiar de cuenta / negocio*\n` : '';
-        const qrOptionText =
-          activeModules.qr || profileDoc?.menuDigitalEnabled
-            ? `9️⃣ *Mi Carta Digital QR (ver enlace)*\n`
-            : '';
-        const fidelizaOptionText =
-          activeModules.fideliza || profileDoc?.fidelizacionEnabled || profileDoc?.fidelizacionConfig?.enabled
-            ? `🔟 *Mi Club Fideliza (enlace y caja)*\n`
-            : '';
-
+        const backServicesText = enabledServices.length > 1 ? `0️⃣ *Volver a mis servicios*\n` : '';
         replyText =
-          `👋 *¡Hola ${pushName}! Te damos la bienvenida a SocialPilot by Santisoft.*\n` +
-          `Gestionando: *${businessName}* (${rubro})\n\n` +
-          `¿Qué necesitas gestionar hoy? Responde con un número:\n\n` +
+          `🚀 *SocialPilot Marketing — ${businessName}*\n\n` +
+          `¿Qué necesitas gestionar en tus redes hoy? Responde con un número:\n\n` +
           `1️⃣ *Próximos posts agendados*\n` +
           `2️⃣ *Posts ya publicados (historial)*\n` +
           `3️⃣ *Radar de nicho y tendencias*\n` +
@@ -1452,10 +1571,103 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
           `6️⃣ *Aprobar posts pendientes*\n` +
           `7️⃣ *Ver cuota y estadísticas*\n` +
           switchOptionText +
-          qrOptionText +
-          fidelizaOptionText +
-          `\n_Escribe el número de la opción que prefieras._\n\n` +
-          `🛡️ _Tip de seguridad: Guarda este número (+56 9 6590 9543) como *SocialPilot Agentes* en tus contactos para asegurar tus alertas y evitar bloqueos._` +
+          backServicesText +
+          `\n_Escribe el número de la opción que prefieras._` +
+          multiAccountFooter;
+        break;
+      }
+
+      // ----------------------------------------------------
+      // OPCIÓN 0 / DEFAULT: Menú Principal (1° Cuentas si >1, 2° Servicios si >1, 3° Menú directo)
+      // ----------------------------------------------------
+      default: {
+        // Nivel 1: Si tiene más de 1 cuenta vinculada, listar primero las cuentas
+        if (hasMultipleAccounts) {
+          await chatDocRef.set({ menuStage: 'accounts' }, { merge: true });
+          const numEmojis = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
+          const accountsLines = matchedAccounts
+            .map((acc, idx) => `${numEmojis[idx] || `${idx + 1}.`} *${acc.businessName}* (${acc.rubro})`)
+            .join('\n');
+          replyText =
+            `👋 *¡Hola ${pushName}! Te damos la bienvenida a SocialPilot by Santisoft.*\n\n` +
+            `Tienes *${matchedAccounts.length} negocios* vinculados a este número. ¿Con cuál quieres trabajar hoy?\n\n` +
+            `${accountsLines}\n\n` +
+            `_Responde con el número del negocio para ver sus servicios._\n\n` +
+            `🛡️ _Tip de seguridad: Guarda este número (+56 9 6590 9543) como *SocialPilot Agentes* en tus contactos._`;
+          break;
+        }
+
+        // Nivel 2: Si tiene 1 solo servicio contratado, ir directo al menú/vista de ese servicio
+        if (enabledServices.length === 1) {
+          const onlyService = enabledServices[0];
+          if (onlyService === 'qr') {
+            const menuUrl = `https://menu.socialpilot.cl/${userId}___${profileId}`;
+            const menuEnabled = Boolean(profileDoc?.menuDigitalEnabled);
+            replyText =
+              `🍽️ *SocialPilot Carta Digital QR — ${businessName}*\n\n` +
+              `Estado: ${menuEnabled ? '✅ *Activa y en línea*' : '⏸️ *Pausada*'}\n` +
+              `🔗 Enlace público de tu carta:\n${menuUrl}\n\n` +
+              `Puedes compartir este enlace por WhatsApp o imprimir tu código QR desde el panel.` +
+              multiAccountFooter;
+            break;
+          }
+          if (onlyService === 'fideliza') {
+            const shortCode = profileDoc?.fidelizacionConfig?.merchantCode || computeShortMerchantCode(userId, profileId);
+            const fidelizaEnabled = Boolean(profileDoc?.fidelizacionEnabled || profileDoc?.fidelizacionConfig?.enabled);
+            replyText =
+              `🎁 *SocialPilot Fideliza — ${businessName}*\n\n` +
+              `Estado: ${fidelizaEnabled ? '✅ *Club activo*' : '⏸️ *Club pausado*'}\n` +
+              `🏷️ Código de comercio: *${shortCode}*\n` +
+              `🔗 Enlace para tus clientes:\nhttps://fideliza.socialpilot.cl/${shortCode}\n` +
+              `🖥️ Terminal de Caja:\nhttps://fideliza.socialpilot.cl/caja` +
+              multiAccountFooter;
+            break;
+          }
+
+          // Solo Marketing -> menú directo de Marketing
+          await chatDocRef.set({ menuStage: 'marketing' }, { merge: true });
+          const switchOptionText = hasMultipleAccounts ? `8️⃣ *Cambiar de cuenta / negocio*\n` : '';
+          replyText =
+            `👋 *¡Hola ${pushName}! Te damos la bienvenida a SocialPilot by Santisoft.*\n` +
+            `Gestionando: *${businessName}* (${rubro})\n\n` +
+            `¿Qué necesitas gestionar hoy? Responde con un número:\n\n` +
+            `1️⃣ *Próximos posts agendados*\n` +
+            `2️⃣ *Posts ya publicados (historial)*\n` +
+            `3️⃣ *Radar de nicho y tendencias*\n` +
+            `4️⃣ *Crear post puntual (AHORA o en cola)*\n` +
+            `5️⃣ *Planificar estrategia (2 semanas) 🗓️*\n` +
+            `6️⃣ *Aprobar posts pendientes*\n` +
+            `7️⃣ *Ver cuota y estadísticas*\n` +
+            switchOptionText +
+            `\n_Escribe el número de la opción que prefieras._\n\n` +
+            `🛡️ _Tip de seguridad: Guarda este número (+56 9 6590 9543) como *SocialPilot Agentes* en tus contactos para asegurar tus alertas y evitar bloqueos._` +
+            multiAccountFooter;
+          break;
+        }
+
+        // Si tiene 2 o 3 servicios contratados -> mostrar primero selector de servicios
+        await chatDocRef.set(
+          { menuStage: 'services', serviceChoices: enabledServices },
+          { merge: true }
+        );
+        const numberEmojis = ['1️⃣', '2️⃣', '3️⃣'];
+        const serviceLabels: Record<'marketing' | 'qr' | 'fideliza', string> = {
+          marketing: '*SocialPilot* (Redes Sociales y Contenido)',
+          qr: '*Carta Digital QR* (Menú interactivo)',
+          fideliza: '*Club Fideliza* (Puntos, sellos y caja)',
+        };
+        const servicesLines = enabledServices
+          .map((svc, idx) => `${numberEmojis[idx] || `${idx + 1}.`} ${serviceLabels[svc]}`)
+          .join('\n');
+        const switchOptionText = hasMultipleAccounts ? `\n8️⃣ *Cambiar de cuenta / negocio*` : '';
+
+        replyText =
+          `👋 *¡Hola ${pushName}! Te damos la bienvenida a SocialPilot by Santisoft.*\n` +
+          `Gestionando: *${businessName}* (${rubro})\n\n` +
+          `¿Qué servicio quieres gestionar hoy? Responde con un número:\n\n` +
+          `${servicesLines}${switchOptionText}\n\n` +
+          `_Escribe el número del servicio que deseas abrir._\n\n` +
+          `🛡️ _Tip de seguridad: Guarda este número (+56 9 6590 9543) como *SocialPilot Agentes* en tus contactos._` +
           multiAccountFooter;
         break;
       }
