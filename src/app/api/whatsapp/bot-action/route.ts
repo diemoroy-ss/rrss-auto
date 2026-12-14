@@ -57,6 +57,30 @@ function formatNetworksBulletList(networks: string[]): string {
  * Si el negocio tiene LinkedIn y no Meta, se usa LinkedIn.
  * Las demás (TikTok, YouTube, X) solo se activan si el usuario las agrega expresamente (+tiktok, +x, etc.).
  */
+function getConnectedNetworksForAccount(profileDoc: any, userDoc: any): string[] {
+  const p = profileDoc || {};
+  const u = userDoc || {};
+  const isDefault = !p.id || p.id === 'default';
+  const connected: string[] = [];
+
+  if (p.instagramToken_enc || (isDefault && u.instagramToken_enc)) connected.push('instagram');
+  if (p.facebookToken_enc || (isDefault && u.facebookToken_enc)) connected.push('facebook');
+  if (p.tiktokToken_enc || (isDefault && u.tiktokToken_enc)) connected.push('tiktok');
+  if (p.accounts?.youtube?.connected || p.youtubeConnected || (isDefault && u.youtubeConnected)) connected.push('youtube');
+  if (p.accounts?.x?.connected || p.xConnected || (isDefault && u.xConnected)) connected.push('x');
+
+  return connected;
+}
+
+function buildAddNetworkHint(profileDoc: any, userDoc: any, currentNetworks: string[] = []): string {
+  const connected = getConnectedNetworksForAccount(profileDoc, userDoc);
+  const currentSet = new Set(currentNetworks.map((n) => n.toLowerCase()));
+  const availableToAdd = connected.filter((n) => !currentSet.has(n));
+  if (availableToAdd.length === 0) return '';
+  const suggestions = availableToAdd.map((n) => `*+${n}*`).join(', ');
+  return `• Agregar otra red conectada: escribe ${suggestions}\n`;
+}
+
 function getDefaultPostNetworks(profileDoc: any, userDoc: any): string[] {
   const p = profileDoc || {};
   const u = userDoc || {};
@@ -258,7 +282,7 @@ export async function POST(req: Request) {
             `• 8 imágenes personalizadas para tu marca\n` +
             `• Publicación en tus redes (Instagram, Facebook)\n` +
             `• 100% sin costo y sin tarjeta de crédito\n\n` +
-            `Para comenzar la prueba gratis de inmediato, indícanos el nombre de tu negocio o regístrate en https://rrss.santisoft.cl/auth/register en menos de 1 minuto.`;
+            `Para comenzar la prueba gratis de inmediato, indícanos el nombre de tu negocio o regístrate en https://socialpilot.cl/registro en menos de 1 minuto.`;
         } else {
           specificPlanResponse =
             `🚀 *Planes SocialPilot by Santisoft:*\n\n` +
@@ -296,7 +320,7 @@ export async function POST(req: Request) {
         `¡Hola ${pushName}! 👋\n\n` +
         `No encontramos una cuenta de SocialPilot asociada a este número de teléfono (*${phone}*).\n\n` +
         `Para vincular tu cuenta:\n` +
-        `1. Ingresa a tu panel en https://rrss.santisoft.cl\n` +
+        `1. Ingresa a tu panel en https://socialpilot.cl\n` +
         `2. Ve a *Configuración > Datos & Contacto*\n` +
         `3. Añade este número en tu teléfono de contacto y guarda los cambios.\n\n` +
         `🛡️ _Recuerda guardar este número (+56 9 6590 9543) en tu agenda como *SocialPilot Agentes* para que WhatsApp reconozca la cuenta como segura._\n\n` +
@@ -748,7 +772,7 @@ export async function POST(req: Request) {
             `Para continuar creando, programando y publicando contenido en piloto automático con nuestros agentes, activa uno de nuestros planes:\n\n` +
             `• *Plan Esencial:* $59.990 CLP/mes (15 posts + historias)\n` +
             `• *Plan Crecimiento:* $99.990 CLP/mes (30 posts + Reels + TikTok + Ads)\n\n` +
-            `👉 Elige tu plan en: https://rrss.santisoft.cl/#planes\n` +
+            `👉 Elige tu plan en: https://socialpilot.cl/#planes\n` +
             `O si prefieres, responde *ASESOR* y te ayudamos a activarlo ahora mismo.` +
             multiAccountFooter;
           break;
@@ -844,7 +868,7 @@ Aplica obligatoriamente el principio humanize:
 
         const networksHelp =
           `⚙️ *¿Modificar redes de este post?*\n` +
-          `• Agregar otra: escribe *+linkedin* (o la red que desees)\n` +
+          buildAddNetworkHint(profileDoc, userDoc, targetNetworks) +
           `• Desasociar: escribe *-facebook* (o la que quieras quitar)`;
 
         if (wantsNow) {
@@ -896,7 +920,7 @@ Aplica obligatoriamente el principio humanize:
             `Para continuar planificando estrategias y programando contenido en piloto automático con nuestros agentes, activa uno de nuestros planes:\n\n` +
             `• *Plan Esencial:* $59.990 CLP/mes (15 posts + historias)\n` +
             `• *Plan Crecimiento:* $99.990 CLP/mes (30 posts + Reels + TikTok + Ads)\n\n` +
-            `👉 Elige tu plan en: https://rrss.santisoft.cl/#planes\n` +
+            `👉 Elige tu plan en: https://socialpilot.cl/#planes\n` +
             `O si prefieres, responde *ASESOR* y te ayudamos a activarlo ahora mismo.` +
             multiAccountFooter;
           break;
@@ -1085,10 +1109,10 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
           `${formatNetworksBulletList(strategyNetworks)}\n\n` +
           `👉 *Responde 6* para aprobar toda la estrategia y que quede agendada en tu calendario.\n\n` +
           `⚙️ *¿Modificar redes?*\n` +
-          `• Agregar otra: escribe *+linkedin* (o la red que desees)\n` +
+          buildAddNetworkHint(profileDoc, userDoc, strategyNetworks) +
           `• Desasociar: escribe *-facebook* (o la que quieras quitar)\n\n` +
           `👉 Puedes ver y editar cada texto completo en tu panel web:\n` +
-          `https://rrss.santisoft.cl/automatizacion-rrss/panel\n\n` +
+          `https://socialpilot.cl/panel\n\n` +
           `_Escribe *0* para volver al menú principal._` +
           multiAccountFooter;
         break;
@@ -1193,7 +1217,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
             `${formatNetworksBulletList(currentNetworks)}\n\n` +
             `━━━━━━━━━━━━━━━\n` +
             `⚙️ *¿Deseas modificar las redes de este post?*\n` +
-            `• Para agregar: escribe *+linkedin* (o la red que desees)\n` +
+            buildAddNetworkHint(profileDoc, userDoc) +
             `• Para desasociar: escribe *-facebook* (o la que quieras quitar)\n\n` +
             `👉 O responde *6* para publicar *AHORA* (o *6 COLA* para agendar).` +
             multiAccountFooter;
@@ -1236,7 +1260,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
             `Para aprobar y publicar contenido en piloto automático con nuestros agentes, activa uno de nuestros planes:\n\n` +
             `• *Plan Esencial:* $59.990 CLP/mes (15 posts + historias)\n` +
             `• *Plan Crecimiento:* $99.990 CLP/mes (30 posts + Reels + TikTok + Ads)\n\n` +
-            `👉 Elige tu plan en: https://rrss.santisoft.cl/#planes\n` +
+            `👉 Elige tu plan en: https://socialpilot.cl/#planes\n` +
             `O si prefieres, responde *ASESOR* y te ayudamos a activarlo ahora mismo.` +
             multiAccountFooter;
           break;
@@ -1353,7 +1377,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
               `📱 *Redes vinculadas:* ${postNets}\n` +
               `📝 *Contenido agendado:*\n"${ideaSnippet}..."\n\n` +
               `✅ Nuestros agentes la publicarán automáticamente en la fecha indicada. Ya puedes visualizarla en tu panel web:\n` +
-              `https://rrss.santisoft.cl/automatizacion-rrss/panel` +
+              `https://socialpilot.cl/panel` +
               multiAccountFooter;
           }
         } else {
@@ -1398,7 +1422,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
             `📱 *Redes vinculadas:* ${formatNetworks(sampleNetworks)}\n\n` +
             `Nuestros agentes se encargarán de despachar cada post en su fecha y hora asignada de forma totalmente automática. 🚀\n\n` +
             `✅ Puedes revisar o editar cada publicación en tu panel:\n` +
-            `https://rrss.santisoft.cl/automatizacion-rrss/panel` +
+            `https://socialpilot.cl/panel` +
             multiAccountFooter;
         }
         break;
