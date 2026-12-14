@@ -1289,16 +1289,16 @@ function ConfigContent() {
       )}
 
       {/* TAB BAR */}
-      <div className="flex gap-2 mb-8 p-1.5 bg-slate-100 rounded-2xl">
+      <div className="flex gap-2 mb-8 p-1.5 bg-slate-100 border border-slate-200/80 rounded-2xl">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition-all ${
+            className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-sm transition-all cursor-pointer ${
               activeTab === tab.id
-                ? 'bg-white text-slate-900 shadow-md shadow-slate-200'
-                : 'text-slate-500 hover:text-slate-700 hover:bg-white/50'
+                ? 'bg-slate-900 text-white shadow-md shadow-slate-900/15'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white'
             }`}
           >
             <span>{tab.icon}</span>

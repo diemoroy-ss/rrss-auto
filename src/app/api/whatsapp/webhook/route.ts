@@ -56,6 +56,7 @@ export async function POST(req: Request) {
 
     // 2. Intentar primero el menú interactivo de clientes activos (/api/whatsapp/bot-action)
     let aiResponseText = "";
+    let isStructuredMenuReply = false;
     try {
         const botReq = new Request("http://localhost/api/whatsapp/bot-action", {
             method: "POST",
@@ -73,6 +74,7 @@ export async function POST(req: Request) {
         const botData = await botRes.json().catch(() => null);
         if (botData?.success && botData?.replyText && botData?.isRegistered !== false) {
             aiResponseText = String(botData.replyText);
+            isStructuredMenuReply = true;
         }
     } catch (botErr) {
         console.warn("[WHATSAPP BOT] Fallback a chatbot general por error en bot-action:", botErr);
@@ -91,11 +93,14 @@ export async function POST(req: Request) {
     if (EVOLUTION_API_URL && EVOLUTION_API_KEY && EVOLUTION_INSTANCE_NAME) {
         const sendUrl = `${EVOLUTION_API_URL}/message/sendText/${encodeURIComponent(EVOLUTION_INSTANCE_NAME)}`;
         
-        // Dividir la respuesta por párrafos (doble salto de línea) o saltos simples si el párrafo es largo
-        const chunks = aiResponseText
-            .split(/\n\n+/)
-            .map(c => c.trim())
-            .filter(c => c.length > 0);
+        // Si es menú estructurado de bot-action, enviarlo en una sola burbuja limpia;
+        // si es conversación abierta de ventas, dividir por párrafos
+        const chunks = isStructuredMenuReply
+            ? [aiResponseText.trim()].filter(Boolean)
+            : aiResponseText
+                .split(/\n\n+/)
+                .map(c => c.trim())
+                .filter(c => c.length > 0);
 
         for (const chunk of chunks) {
             const evoRes = await fetch(sendUrl, {

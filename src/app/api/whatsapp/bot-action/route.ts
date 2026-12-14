@@ -5,6 +5,8 @@ import { getQuotaUsageAdmin, getPlanLimitAdmin, getAiPlanLimitAdmin, checkUserTr
 import { enqueuePostTask } from '../../../../lib/gcp-tasks';
 import { getFreeModel, generateFreeText } from '../../../../lib/gemini-free';
 import { getNextScheduleSlotServer } from '../../../../lib/schedule-continuity-server';
+import { resolveContractedModules, isGeneralAdmin } from '../../../../lib/saas-modules';
+import { computeShortMerchantCode } from '../../../../lib/fideliza-helpers';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -385,7 +387,7 @@ export async function POST(req: Request) {
 
     // Cuenta activa para procesar la acción
     const currentAccount = matchedAccounts[activeIndex];
-    const { userId, profileId, businessName, rubro, userPlan, email } = currentAccount;
+    const { userId, profileId, businessName, rubro, userPlan, email, userDoc, profileDoc } = currentAccount;
 
     // Asegurar que activeAccountIndex esté guardado en sesión
     if (chatData?.activeAccountIndex !== activeIndex) {
@@ -1385,10 +1387,58 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
       }
 
       // ----------------------------------------------------
+      // OPCIÓN 9: Carta Digital QR
+      // ----------------------------------------------------
+      case '9': {
+        const menuUrl = `https://menu.socialpilot.cl/${userId}___${profileId}`;
+        const menuEnabled = Boolean(profileDoc?.menuDigitalEnabled);
+        replyText =
+          `🍽️ *SocialPilot Carta Digital QR — ${businessName}*\n\n` +
+          `Estado: ${menuEnabled ? '✅ *Activa y en línea*' : '⏸️ *Pausada*'}\n` +
+          `🔗 Enlace público de tu carta:\n${menuUrl}\n\n` +
+          `Puedes compartir este enlace por WhatsApp, ponerlo en tu bio de Instagram o imprimir tu código QR desde el panel en *Carta Digital QR*.\n\n` +
+          `_Escribe *0* para volver al menú principal._` +
+          multiAccountFooter;
+        break;
+      }
+
+      // ----------------------------------------------------
+      // OPCIÓN 10: Club Fideliza
+      // ----------------------------------------------------
+      case '10': {
+        const shortCode = profileDoc?.fidelizacionConfig?.merchantCode || computeShortMerchantCode(userId, profileId);
+        const fidelizaEnabled = Boolean(profileDoc?.fidelizacionEnabled || profileDoc?.fidelizacionConfig?.enabled);
+        const clubUrl = `https://fideliza.socialpilot.cl/${shortCode}`;
+        const cajaUrl = `https://fideliza.socialpilot.cl/caja`;
+        replyText =
+          `🎁 *SocialPilot Fideliza — ${businessName}*\n\n` +
+          `Estado: ${fidelizaEnabled ? '✅ *Club activo*' : '⏸️ *Club pausado*'}\n` +
+          `🏷️ Código de comercio: *${shortCode}*\n` +
+          `🔗 Enlace para tus clientes:\n${clubUrl}\n` +
+          `🖥️ Terminal de Caja (cajeros):\n${cajaUrl}\n\n` +
+          `_Escribe *0* para volver al menú principal._` +
+          multiAccountFooter;
+        break;
+      }
+
+      // ----------------------------------------------------
       // OPCIÓN 0 / DEFAULT: Menú Principal
       // ----------------------------------------------------
       default: {
+        const activeModules = resolveContractedModules(
+          userDoc,
+          profileDoc,
+          isGeneralAdmin(userDoc?.email, userDoc?.role)
+        );
         const switchOptionText = hasMultipleAccounts ? `8️⃣ *Cambiar de cuenta / negocio*\n` : '';
+        const qrOptionText =
+          activeModules.qr || profileDoc?.menuDigitalEnabled
+            ? `9️⃣ *Mi Carta Digital QR (ver enlace)*\n`
+            : '';
+        const fidelizaOptionText =
+          activeModules.fideliza || profileDoc?.fidelizacionEnabled || profileDoc?.fidelizacionConfig?.enabled
+            ? `🔟 *Mi Club Fideliza (enlace y caja)*\n`
+            : '';
 
         replyText =
           `👋 *¡Hola ${pushName}! Te damos la bienvenida a SocialPilot by Santisoft.*\n` +
@@ -1402,6 +1452,8 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
           `6️⃣ *Aprobar posts pendientes*\n` +
           `7️⃣ *Ver cuota y estadísticas*\n` +
           switchOptionText +
+          qrOptionText +
+          fidelizaOptionText +
           `\n_Escribe el número de la opción que prefieras._\n\n` +
           `🛡️ _Tip de seguridad: Guarda este número (+56 9 6590 9543) como *SocialPilot Agentes* en tus contactos para asegurar tus alertas y evitar bloqueos._` +
           multiAccountFooter;
