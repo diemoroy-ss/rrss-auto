@@ -36,15 +36,44 @@ export default function InstagramFeedScanner({
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [isEditing, setIsEditing] = useState<boolean>(false);
 
+  const compressImageDataUrl = (dataUrl: string, maxDim = 1280, quality = 0.78): Promise<string> => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
     if (!selected) return;
     setErrorMsg("");
     setFile(selected);
     const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = reader.result as string;
-      setPreview(base64);
+    reader.onload = async () => {
+      const rawBase64 = reader.result as string;
+      const compressed = await compressImageDataUrl(rawBase64);
+      setPreview(compressed);
     };
     reader.readAsDataURL(selected);
   };
@@ -58,7 +87,11 @@ export default function InstagramFeedScanner({
     setErrorMsg("");
 
     try {
-      const imgPayload = preview || feedScreenshotUrl;
+      let imgPayload = preview || feedScreenshotUrl || "";
+      if (imgPayload.startsWith("data:image/") && imgPayload.length > 750_000) {
+        imgPayload = await compressImageDataUrl(imgPayload, 1080, 0.7);
+      }
+
       const res = await fetch("/api/vendedores/analyze-feed-screenshot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -69,9 +102,19 @@ export default function InstagramFeedScanner({
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "No se pudo completar el análisis del feed.");
+      const rawText = await res.text();
+      let data: any = null;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        if (res.status === 413) {
+          throw new Error("La imagen es demasiado pesada para enviarla. Intenta con una captura más recortada o en formato JPG.");
+        }
+        throw new Error(`El servidor respondió con un error inesperado (HTTP ${res.status}). Intenta nuevamente.`);
+      }
+
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || "No se pudo completar el análisis del feed.");
       }
 
       setIsEditing(false);
