@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { auth, db } from "../../../../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { normalizePlanId, PLAN_CONFIGS, LOCAL_PLANS_ORDER, PlanId } from "../../../../lib/plans";
+import { normalizePlanId, PLAN_CONFIGS, LOCAL_PLANS_ORDER, PlanId, resolveSubscriptionExpiry, SubscriptionExpiryInfo } from "../../../../lib/plans";
 import { useProfile } from "../../../../contexts/ProfileContext";
 import { useLivePlans } from "../../../../hooks/useLivePlans";
 import {
@@ -38,6 +38,7 @@ interface UserSubscriptionInfo {
   status: string;
   billingCycle: string;
   validUntil: string | null;
+  expiry: SubscriptionExpiryInfo | null;
 }
 
 const OFFICIAL_PYME_PLANS: PyMEPlanItem[] = [
@@ -201,6 +202,7 @@ function PlanesPageContent() {
     status: "active",
     billingCycle: "monthly",
     validUntil: null,
+    expiry: null,
   });
   const [isAnnual, setIsAnnual] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -220,23 +222,21 @@ function PlanesPageContent() {
           const d = await getDoc(doc(db, "users", user.uid));
           if (d.exists()) {
             const data = d.data();
-            const rawExpiry =
-              data.commercialMeta?.endDate ||
-              data.planEndDate ||
-              data.planExpiry ||
-              data.trialEndsAt ||
-              null;
+            const userEmail = user.email || data.email || "";
+            const userRole = data.role || "user";
+            const expiryInfo = resolveSubscriptionExpiry(data, isGeneralAdmin(userEmail, userRole));
 
             setSubInfo({
               rawPlan: data.plan || "free",
-              role: data.role || "user",
-              email: user.email || data.email || "",
+              role: userRole,
+              email: userEmail,
               status:
                 data.commercialMeta?.status ||
                 data.subscriptionStatus ||
                 (data.plan && data.plan !== "free" ? "active" : "trial"),
-              billingCycle: data.commercialMeta?.billingCycle || "monthly",
-              validUntil: formatDateEsCl(rawExpiry),
+              billingCycle: data.commercialMeta?.billingCycle || data.billingCycle || "monthly",
+              validUntil: expiryInfo.formattedDate,
+              expiry: expiryInfo,
             });
           }
         } catch (e) {
@@ -378,10 +378,29 @@ function PlanesPageContent() {
                 <span className="text-xs font-bold text-slate-300">CLP · Prueba Gratuita</span>
               </div>
             )}
-            {subInfo.validUntil && (
-              <p className="text-xs font-semibold text-amber-300">
-                Vigente hasta el {subInfo.validUntil}
-              </p>
+            {subInfo.expiry?.formattedDate && (
+              <div className="mt-2 flex flex-col lg:items-end gap-1.5">
+                <p className="text-xs font-semibold text-slate-300">
+                  Fecha de término: <span className="text-white font-black">{subInfo.expiry.formattedDate}</span>
+                </p>
+                {subInfo.expiry.daysRemaining !== null && (
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black border ${
+                      subInfo.expiry.isExpired
+                        ? "bg-rose-500/20 text-rose-200 border-rose-400/40"
+                        : subInfo.expiry.isExpiringSoon
+                        ? "bg-amber-500/20 text-amber-200 border-amber-400/40"
+                        : "bg-emerald-500/15 text-emerald-200 border-emerald-400/30"
+                    }`}
+                  >
+                    {subInfo.expiry.isExpired
+                      ? "⛔ Plan vencido · Renueva para continuar"
+                      : subInfo.expiry.isExpiringSoon
+                      ? `⚠️ Te quedan ${subInfo.expiry.daysRemaining} ${subInfo.expiry.daysRemaining === 1 ? "día" : "días"} de suscripción`
+                      : `⏳ Te quedan ${subInfo.expiry.daysRemaining} días en tu ciclo actual`}
+                  </span>
+                )}
+              </div>
             )}
           </div>
         </div>

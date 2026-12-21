@@ -13,6 +13,7 @@ import {
   isGeneralAdmin,
   ModuleResolutionUserInput,
 } from "../lib/saas-modules";
+import { resolveSubscriptionExpiry, type SubscriptionExpiryInfo } from "../lib/plans";
 import type { GastroAttribute } from "../lib/catalog-gastro";
 import {
   type FidelizacionConfig,
@@ -220,6 +221,7 @@ type ProfileContextType = {
   loadProfiles: () => Promise<void>;
   isBusiness: boolean;
   planConfig: any;
+  subscriptionExpiry: SubscriptionExpiryInfo | null;
   loading: boolean;
   contractedModules: ContractedModules;
   hasModule: (moduleId: SaasModuleId) => boolean;
@@ -237,6 +239,7 @@ const ProfileContext = createContext<ProfileContextType>({
   loadProfiles: async () => {},
   isBusiness: false,
   planConfig: null,
+  subscriptionExpiry: null,
   loading: true,
   contractedModules: { marketing: true, qr: false, fideliza: false },
   hasModule: () => true,
@@ -249,6 +252,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   const [profiles, setProfiles] = useState<BusinessProfile[]>([]);
   const [isBusiness, setIsBusiness] = useState(false);
   const [planConfig, setPlanConfig] = useState<any>(null);
+  const [subscriptionExpiry, setSubscriptionExpiry] = useState<SubscriptionExpiryInfo | null>(null);
   const [userRootMeta, setUserRootMeta] = useState<ModuleResolutionUserInput | null>(null);
   const [loading, setLoading] = useState(true);
   const [guiaRapidaSeen, setGuiaRapidaSeen] = useState(true);
@@ -287,8 +291,11 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
             },
             currentPlanInfo
           );
+          const isAdminUser = isGeneralAdmin(auth.currentUser.email || data.email || "", data.role || "user");
+          setSubscriptionExpiry(resolveSubscriptionExpiry(data, isAdminUser));
           setPlanConfig({
             ...currentPlanInfo,
+            planId: plan,
             multiAccount: canMultiAccount,
             maxAccounts,
           });
@@ -497,6 +504,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
       loadProfiles, 
       isBusiness, 
       planConfig,
+      subscriptionExpiry,
       loading,
       contractedModules,
       hasModule,

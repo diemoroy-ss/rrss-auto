@@ -188,7 +188,7 @@ export default function EstrategiaPage() {
     return targetDate;
   };
 
-  const { activeProfile, updateProfileById } = useProfile();
+  const { activeProfile, updateProfileById, subscriptionExpiry } = useProfile();
 
   const isYoutubeConnected = Boolean((activeProfile as any)?.accounts?.youtube?.connected || (activeProfile as any)?.youtubeConnected);
   const isXConnected = Boolean((activeProfile as any)?.accounts?.x?.connected || (activeProfile as any)?.xConnected);
@@ -546,6 +546,31 @@ export default function EstrategiaPage() {
                  })
              : [];
 
+         const requestedDuration = strategyDuration === '7' ? 7 : 14;
+         const requestedPostsCount = strategyDuration === '7'
+           ? Math.max(1, Math.min(7, Math.ceil((planLimit || 12) / 4)))
+           : Math.max(1, Math.min(14, Math.ceil((planLimit || 12) / 2)));
+
+         let effectiveDuration = requestedDuration;
+         let effectivePostsCount = requestedPostsCount;
+
+         if (subscriptionExpiry?.endDate) {
+           const startRef = new Date(`${startDate}T00:00:00`);
+           const endRef = new Date(subscriptionExpiry.endDate.getTime());
+           const availableDays = Math.floor((endRef.getTime() - startRef.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+           if (availableDays <= 0) {
+             setGenerating(false);
+             showModal(
+               "error",
+               "Fecha fuera de la vigencia de tu plan",
+               `Tu suscripción actual está vigente hasta el ${subscriptionExpiry.formattedDate}. Elige una fecha de inicio anterior o renueva tu plan para seguir planificando.`
+             );
+             return;
+           }
+           effectiveDuration = Math.min(requestedDuration, availableDays);
+           effectivePostsCount = Math.max(1, Math.min(requestedPostsCount, effectiveDuration));
+         }
+
          const res = await fetch("/api/ai/generate-strategy", {
              method: "POST",
              headers: { "Content-Type": "application/json" },
@@ -564,10 +589,8 @@ export default function EstrategiaPage() {
                  businessData,
                  userId: user?.uid,
                  profileId: activeProfile?.id || 'default',
-                 postsPerWeek: strategyDuration === '7'
-                   ? Math.max(1, Math.min(7, Math.ceil((planLimit || 12) / 4)))
-                   : Math.max(1, Math.min(14, Math.ceil((planLimit || 12) / 2))),
-                 duration: strategyDuration === '7' ? 7 : 14,
+                 postsPerWeek: effectivePostsCount,
+                 duration: effectiveDuration,
                  selectedFormats,
                  catalogUsage: onlyNicheRadar ? "none" : catalogUsage,
                  catalogoItems: onlyNicheRadar ? [] : itemsToUse.map((item: any) => ({
@@ -607,14 +630,22 @@ export default function EstrategiaPage() {
          if (!res.ok) {
              throw new Error(data?.error || "Error al generar la estrategia");
          }
-         setStrategyResult(data.strategy);
+         const rawStrategy: StrategyPost[] = Array.isArray(data.strategy) ? data.strategy : [];
+         const boundedStrategy = subscriptionExpiry?.endDate
+           ? rawStrategy.filter((post) => {
+               const postDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime);
+               return postDate.getTime() <= subscriptionExpiry.endDate!.getTime();
+             })
+           : rawStrategy;
+
+         setStrategyResult(boundedStrategy);
          setRestoredDraftAt(null);
          try {
              const draftKey = `socialpilot_strategy_draft_${activeProfile?.id || 'default'}`;
              localStorage.setItem(
                  draftKey,
                  JSON.stringify({
-                     strategy: data.strategy,
+                     strategy: boundedStrategy,
                      goal: selectedGoal,
                      duration: strategyDuration,
                      savedAt: new Date().toISOString(),
@@ -698,8 +729,13 @@ export default function EstrategiaPage() {
         }
 
         const postsRef = collection(db, "social_posts");
+        let scheduledCount = 0;
         for (const post of (strategyResult || [])) {
             const scheduledDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime);
+            if (subscriptionExpiry?.endDate && scheduledDate.getTime() > subscriptionExpiry.endDate.getTime()) {
+                continue;
+            }
+            scheduledCount++;
 
             // Determine format for database mapping
             const fmt = post.format?.toLowerCase() || "";
@@ -767,6 +803,14 @@ export default function EstrategiaPage() {
             } catch (scheduleErr) {
                 console.error("Warning: Could not schedule GCP task", scheduleErr);
             }
+        }
+        if (scheduledCount === 0 && subscriptionExpiry?.endDate) {
+            showModal(
+              "error",
+              "Sin publicaciones dentro de la vigencia",
+              `Todas las fechas superaban el vencimiento de tu plan (${subscriptionExpiry.formattedDate}). Ajusta la fecha de inicio o renueva tu suscripción.`
+            );
+            return;
         }
         showModal("success", "¡Planificación Agendada!", "Tus publicaciones han quedado inmediatamente agendadas y confirmadas en tu calendario de redes sociales.", () => {
             router.push("/automatizacion-rrss/panel");
@@ -1532,6 +1576,7 @@ export default function EstrategiaPage() {
                             type="date"
                             value={startDate}
                             min={new Date().toISOString().split('T')[0]}
+                            max={subscriptionExpiry?.endDateIso || undefined}
                             onChange={e => setStartDate(e.target.value)}
                             className="w-full bg-white border-2 border-slate-200 px-4 py-3 rounded-2xl font-bold text-slate-800 outline-none focus:border-indigo-500 transition-all text-sm shadow-xs"
                           />
@@ -1557,6 +1602,27 @@ export default function EstrategiaPage() {
                         <strong className="font-black text-emerald-950 block mb-0.5">Continuación Inteligente de Calendario</strong>
                         Tienes publicaciones agendadas hasta el <strong>{scheduleContinuityInfo.lastScheduledDate?.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</strong>. Nuestros agentes han configurado el inicio de esta nueva estrategia para continuar el <strong>{new Date(startDate + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</strong> evitando cualquier solapamiento.
                       </div>
+                    </div>
+                  )}
+
+                  {subscriptionExpiry?.formattedDate && (
+                    <div className={`p-3.5 rounded-2xl border flex items-start gap-2.5 text-xs font-medium ${
+                      subscriptionExpiry.isExpired
+                        ? 'bg-rose-50 border-rose-200 text-rose-800'
+                        : subscriptionExpiry.isExpiringSoon
+                        ? 'bg-amber-50 border-amber-200 text-amber-900'
+                        : 'bg-slate-50 border-slate-200 text-slate-700'
+                    }`}>
+                      <span className="shrink-0">{subscriptionExpiry.isExpired ? '⛔' : subscriptionExpiry.isExpiringSoon ? '⚠️' : '📅'}</span>
+                      <span>
+                        {subscriptionExpiry.isExpired ? (
+                          <>Tu plan venció el <strong>{subscriptionExpiry.formattedDate}</strong>. Renueva tu suscripción para continuar planificando.</>
+                        ) : (
+                          <>
+                            Tu plan actual vence el <strong>{subscriptionExpiry.formattedDate}</strong> (te quedan <strong>{subscriptionExpiry.daysRemaining} {subscriptionExpiry.daysRemaining === 1 ? 'día' : 'días'}</strong>). La planificación se ajustará automáticamente para no superar esa fecha límite.
+                          </>
+                        )}
+                      </span>
                     </div>
                   )}
 

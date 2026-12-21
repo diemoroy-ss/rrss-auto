@@ -405,3 +405,122 @@ export function hasPlanFeature(plan: string | null | undefined, feature: keyof P
   const config = getPlanConfig(plan);
   return Boolean(config.features[feature]);
 }
+
+export interface SubscriptionExpiryInfo {
+  endDate: Date | null;
+  endDateIso: string | null;
+  formattedDate: string | null;
+  daysRemaining: number | null;
+  isExpired: boolean;
+  isExpiringSoon: boolean;
+  isEstimated: boolean;
+}
+
+function parseAnyDate(raw: any, asEndOfDay = false): Date | null {
+  if (!raw) return null;
+  try {
+    let dateObj: Date | null = null;
+    if (typeof raw?.toDate === 'function') {
+      dateObj = raw.toDate();
+    } else if (raw instanceof Date) {
+      dateObj = new Date(raw.getTime());
+    } else if (typeof raw === 'number') {
+      dateObj = new Date(raw);
+    } else if (typeof raw === 'string') {
+      const trimmed = raw.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+        dateObj = new Date(`${trimmed}T${asEndOfDay ? '23:59:59' : '12:00:00'}`);
+      } else {
+        dateObj = new Date(trimmed);
+      }
+    }
+    if (!dateObj || Number.isNaN(dateObj.getTime())) return null;
+    if (asEndOfDay) {
+      dateObj.setHours(23, 59, 59, 999);
+    }
+    return dateObj;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resuelve la fecha de término de la suscripción de un usuario y los días restantes.
+ * Si no existe una fecha de término explícita, intenta estimarla desde la fecha de inicio
+ * o último pago según el ciclo de facturación (30 días mensual, 365 anual, 7 prueba).
+ */
+export function resolveSubscriptionExpiry(
+  userData: Record<string, any> | null | undefined,
+  isAdmin = false
+): SubscriptionExpiryInfo {
+  const empty: SubscriptionExpiryInfo = {
+    endDate: null,
+    endDateIso: null,
+    formattedDate: null,
+    daysRemaining: null,
+    isExpired: false,
+    isExpiringSoon: false,
+    isEstimated: false,
+  };
+
+  if (!userData || isAdmin) return empty;
+
+  const rawExplicitExpiry =
+    userData.commercialMeta?.endDate ||
+    userData.planEndDate ||
+    userData.planExpiry ||
+    userData.trialEndsAt ||
+    null;
+
+  let endDate = parseAnyDate(rawExplicitExpiry, true);
+  let isEstimated = false;
+
+  if (!endDate) {
+    const rawStart =
+      userData.commercialMeta?.startDate ||
+      userData.planStartDate ||
+      userData.lastPaymentDate ||
+      userData.createdAt ||
+      null;
+    const startDate = parseAnyDate(rawStart, false);
+    if (startDate) {
+      const planId = normalizePlanId(userData.plan);
+      const billingCycle = String(
+        userData.commercialMeta?.billingCycle || userData.billingCycle || 'monthly'
+      ).toLowerCase();
+      const cycleDays =
+        planId === 'free'
+          ? 7
+          : billingCycle === 'annual' || billingCycle === 'anual'
+          ? 365
+          : 30;
+      endDate = new Date(startDate.getTime());
+      endDate.setDate(endDate.getDate() + cycleDays);
+      endDate.setHours(23, 59, 59, 999);
+      isEstimated = true;
+    }
+  }
+
+  if (!endDate) return empty;
+
+  const now = new Date();
+  const diffMs = endDate.getTime() - now.getTime();
+  const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  const yyyy = endDate.getFullYear();
+  const mm = String(endDate.getMonth() + 1).padStart(2, '0');
+  const dd = String(endDate.getDate()).padStart(2, '0');
+
+  return {
+    endDate,
+    endDateIso: `${yyyy}-${mm}-${dd}`,
+    formattedDate: endDate.toLocaleDateString('es-CL', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }),
+    daysRemaining,
+    isExpired: daysRemaining <= 0,
+    isExpiringSoon: daysRemaining > 0 && daysRemaining <= 7,
+    isEstimated,
+  };
+}

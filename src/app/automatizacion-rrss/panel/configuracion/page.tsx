@@ -335,6 +335,7 @@ function ConfigContent() {
   const [errorMsg, setErrorMsg] = useState("");
   const [message, setMessage] = useState<{type: 'success' | 'error' | 'info', text: string} | null>(null);
   const [showTikTokModal, setShowTikTokModal] = useState(false);
+  const [showMultiAccountInfo, setShowMultiAccountInfo] = useState(false);
 
   const [modal, setModal] = useState<{
     isOpen: boolean;
@@ -1184,7 +1185,11 @@ function ConfigContent() {
     Boolean((activeProfile as any)?.xTokens || (activeProfile as any)?.xConnected),
   ].filter(Boolean).length;
 
-  const currentPlanId = ((activeProfile as any)?.plan || (isBusiness ? 'piloto_automatico' : 'esencial')).toLowerCase();
+  const currentPlanId = (
+    planConfig?.planId ||
+    (activeProfile as any)?.plan ||
+    (isBusiness ? 'piloto_automatico' : 'esencial')
+  ).toLowerCase();
   const currentPlanMeta = getPlanConfig(currentPlanId);
   const maxNetworksAllowed = getMaxConnectedNetworks(currentPlanId);
   const canConnectMore = canConnectMoreNetworks(connectedNetworksCount, currentPlanId, isAdmin);
@@ -1271,20 +1276,40 @@ function ConfigContent() {
       )}
 
       {contractedModules.marketing && !isBusiness && activeProfile?.accountLocks && Object.keys((activeProfile as any).accountLocks).length > 0 && (
-        <div className="mb-8 p-5 bg-amber-50 border border-amber-200 rounded-[24px] animate-in fade-in slide-in-from-top-2">
-          <div className="flex items-start gap-4">
-            <span className="text-2xl mt-0.5">🔒</span>
-            <div className="flex-1">
-              <h4 className="font-black text-amber-800 text-sm mb-1">Cuentas vinculadas a este perfil</h4>
-              <p className="text-amber-700 text-xs font-medium leading-relaxed">Tu plan actual permite <strong>una sola cuenta por red social</strong>. Las siguientes cuentas quedaron vinculadas porque ya publicaste con ellas:</p>
-              <div className="flex flex-wrap gap-2 mt-3">
-                {(activeProfile as any).accountLocks?.facebook && <span className="bg-blue-100 text-blue-700 text-[10px] font-black px-3 py-1 rounded-full">📘 Facebook: {activeProfile.facebookPageName || (activeProfile as any).accountLocks.facebook}</span>}
-                {(activeProfile as any).accountLocks?.instagram && <span className="bg-pink-100 text-pink-700 text-[10px] font-black px-3 py-1 rounded-full">📸 Instagram: @{activeProfile.instagramUsername || (activeProfile as any).accountLocks.instagram}</span>}
-                {(activeProfile as any).accountLocks?.tiktok && <span className="bg-slate-100 text-slate-700 text-[10px] font-black px-3 py-1 rounded-full">🎵 TikTok: {(activeProfile as any).accountLocks.tiktok}</span>}
-              </div>
-              <p className="text-amber-700 text-xs font-medium mt-3">¿Necesitas gestionar <strong>múltiples negocios</strong>? Pasa al <strong className="text-amber-900">Plan Business</strong> y tendrás hasta 5 marcas independientes, cada una con sus propias redes sociales.</p>
-            </div>
+        <div className="mb-6">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 font-medium">
+            <span>ℹ️ ¿Necesitas gestionar más cuentas o marcas?</span>
+            <button
+              type="button"
+              onClick={() => setShowMultiAccountInfo((prev) => !prev)}
+              className="text-indigo-600 hover:text-indigo-700 font-bold underline underline-offset-2 cursor-pointer transition-colors"
+            >
+              {showMultiAccountInfo ? 'Ocultar información' : 'Haz clic aquí'}
+            </button>
           </div>
+          {showMultiAccountInfo && (
+            <div className="mt-2.5 p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-600 space-y-2.5 animate-in fade-in slide-in-from-top-1">
+              <p className="leading-relaxed">
+                Tu plan actual (<strong>{currentPlanMeta.name}</strong>) permite <strong>una sola cuenta por red social</strong> para esta marca. Las siguientes cuentas quedaron vinculadas a este perfil porque ya publicaste con ellas:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(activeProfile as any).accountLocks?.facebook && <span className="bg-blue-50 text-blue-700 border border-blue-100 text-[10px] font-bold px-2.5 py-0.5 rounded-full">📘 Facebook: {activeProfile.facebookPageName || (activeProfile as any).accountLocks.facebook}</span>}
+                {(activeProfile as any).accountLocks?.instagram && <span className="bg-pink-50 text-pink-700 border border-pink-100 text-[10px] font-bold px-2.5 py-0.5 rounded-full">📸 Instagram: @{activeProfile.instagramUsername || (activeProfile as any).accountLocks.instagram}</span>}
+                {(activeProfile as any).accountLocks?.tiktok && <span className="bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold px-2.5 py-0.5 rounded-full">🎵 TikTok: {(activeProfile as any).accountLocks.tiktok}</span>}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/80">
+                <p className="text-slate-600">
+                  Si necesitas manejar <strong>múltiples negocios o sucursales</strong> con redes independientes, puedes cambiar a un plan multi-marca.
+                </p>
+                <Link
+                  href="/panel/planes"
+                  className="text-indigo-600 hover:text-indigo-700 font-bold whitespace-nowrap"
+                >
+                  Ver planes →
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
