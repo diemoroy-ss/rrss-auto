@@ -444,6 +444,24 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
      }
   };
 
+  const stripUndefinedDeep = (value: any): any => {
+    if (Array.isArray(value)) {
+      return value
+        .filter((item) => item !== undefined)
+        .map((item) => stripUndefinedDeep(item));
+    }
+    if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+      const cleaned: Record<string, any> = {};
+      for (const [k, v] of Object.entries(value)) {
+        if (v !== undefined) {
+          cleaned[k] = stripUndefinedDeep(v);
+        }
+      }
+      return cleaned;
+    }
+    return value;
+  };
+
   const updateActiveProfile = async (updates: Partial<BusinessProfile>) => {
     if (!auth.currentUser || !activeProfileState) return;
     try {
@@ -453,7 +471,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
         const data = userDoc.data();
         const userProfiles: BusinessProfile[] = data.profiles || [];
         const updatedProfiles = userProfiles.map((p) =>
-          p.id === activeProfileState.id ? { ...p, ...updates } : p
+          p.id === activeProfileState.id ? stripUndefinedDeep({ ...p, ...updates }) : stripUndefinedDeep(p)
         );
         await updateDoc(userDocRef, { profiles: updatedProfiles });
         await loadProfiles();
@@ -473,7 +491,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
         const data = userDoc.data();
         const userProfiles: BusinessProfile[] = data.profiles || [];
         const updatedProfiles = userProfiles.map((p) =>
-          p.id === profileId ? { ...p, ...updates } : p
+          p.id === profileId ? stripUndefinedDeep({ ...p, ...updates }) : stripUndefinedDeep(p)
         );
         await updateDoc(userDocRef, { profiles: updatedProfiles });
         await loadProfiles();
