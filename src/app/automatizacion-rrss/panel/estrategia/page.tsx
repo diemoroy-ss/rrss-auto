@@ -120,6 +120,7 @@ export default function EstrategiaPage() {
   }, []);
   const [customPromotions, setCustomPromotions] = useState("");
   const [radarAnalysis, setRadarAnalysis] = useState<any>(null);
+  const [showRadarTopics, setShowRadarTopics] = useState(false);
   const [useRadarContext, setUseRadarContext] = useState<boolean>(true);
   const [usePromptStyles, setUsePromptStyles] = useState<boolean>(false);
   const [selectedPromptStyles, setSelectedPromptStyles] = useState<PromptTemplate[]>([]);
@@ -1415,20 +1416,38 @@ export default function EstrategiaPage() {
 
               {/* RADAR DE NICHO VINCULADO */}
               {radarAnalysis ? (
-                <div className="p-5 bg-gradient-to-r from-sky-500/10 via-indigo-500/10 to-purple-500/10 rounded-3xl border-2 border-sky-400/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in">
+                <div
+                  onClick={() => setShowRadarTopics((prev) => !prev)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setShowRadarTopics((prev) => !prev);
+                    }
+                  }}
+                  className="p-5 bg-gradient-to-r from-sky-500/10 via-indigo-500/10 to-purple-500/10 rounded-3xl border-2 border-sky-400/30 hover:border-sky-400/60 transition-all cursor-pointer animate-in fade-in space-y-4"
+                >
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                        <span className="text-3xl">📡</span>
                        <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                              <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">Radar de Nicho Activo: {radarAnalysis.niche || activeProfile?.rubro}</h4>
                              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                             <span className="text-[10px] font-bold text-indigo-700 bg-white/80 border border-indigo-200 px-2 py-0.5 rounded-full">
+                               {showRadarTopics ? 'Ocultar temas ▴' : 'Ver temas ▾'}
+                             </span>
                           </div>
                           <p className="text-[11px] text-slate-600 font-medium mt-0.5">
                             Se detectaron {radarAnalysis.trends?.length || 0} temas candentes y {(radarAnalysis.contentIdeas || radarAnalysis.ideas)?.length || 0} ideas que alimentarán esta estrategia.
                           </p>
                        </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div
+                      className="flex flex-wrap items-center gap-2 shrink-0"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs">
                          <input 
                            type="checkbox" 
@@ -1461,6 +1480,79 @@ export default function EstrategiaPage() {
                         {onlyNicheRadar ? '✓ Solo Radar de Nicho' : '🎯 Usar Solo Radar'}
                       </button>
                     </div>
+                  </div>
+
+                  {showRadarTopics && (
+                    <div
+                      className="pt-4 border-t border-sky-200/70 space-y-4 animate-in fade-in slide-in-from-top-1 cursor-default"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {radarAnalysis.summary && (
+                        <p className="text-xs text-slate-700 bg-white/80 border border-slate-200/80 rounded-2xl p-3.5 leading-relaxed font-medium">
+                          {radarAnalysis.summary}
+                        </p>
+                      )}
+
+                      {Array.isArray(radarAnalysis.trends) && radarAnalysis.trends.length > 0 && (
+                        <div>
+                          <p className="text-[10px] font-black uppercase tracking-wider text-indigo-700 mb-2">
+                            🔥 Temas Candentes Detectados ({radarAnalysis.trends.length})
+                          </p>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                            {radarAnalysis.trends.map((trend: any, idx: number) => {
+                              const title = typeof trend === 'string'
+                                ? trend
+                                : trend?.topic || trend?.title || trend?.name || `Tema #${idx + 1}`;
+                              const desc = typeof trend === 'object'
+                                ? trend?.description || trend?.reason || trend?.insight || trend?.hook || ''
+                                : '';
+                              return (
+                                <div key={idx} className="bg-white/90 border border-sky-200/80 rounded-2xl p-3 space-y-1">
+                                  <p className="text-xs font-black text-slate-900 leading-snug">{title}</p>
+                                  {desc && <p className="text-[11px] text-slate-600 leading-relaxed">{desc}</p>}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {Array.isArray(radarAnalysis.contentIdeas || radarAnalysis.ideas) &&
+                        (radarAnalysis.contentIdeas || radarAnalysis.ideas).length > 0 && (
+                        <div>
+                          <p className="text-[10px] font-black uppercase tracking-wider text-purple-700 mb-2">
+                            💡 Ideas de Contenido ({(radarAnalysis.contentIdeas || radarAnalysis.ideas).length})
+                          </p>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                            {(radarAnalysis.contentIdeas || radarAnalysis.ideas).map((idea: any, idx: number) => {
+                              const title = typeof idea === 'string'
+                                ? idea
+                                : idea?.title || idea?.topic || idea?.idea || idea?.hook || `Idea #${idx + 1}`;
+                              const desc = typeof idea === 'object'
+                                ? idea?.description || idea?.angle || idea?.hook || ''
+                                : '';
+                              const format = typeof idea === 'object' ? idea?.format || idea?.type : '';
+                              return (
+                                <div key={idx} className="bg-white/90 border border-purple-200/80 rounded-2xl p-3 space-y-1">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <p className="text-xs font-black text-slate-900 leading-snug">{title}</p>
+                                    {format && (
+                                      <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 shrink-0">
+                                        {format}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {desc && desc !== title && (
+                                    <p className="text-[11px] text-slate-600 leading-relaxed">{desc}</p>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               ) : (!activeProfile?.rubro && !businessType) ? (
                 <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-left">
