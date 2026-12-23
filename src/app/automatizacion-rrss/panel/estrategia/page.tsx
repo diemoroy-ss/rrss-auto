@@ -1104,15 +1104,16 @@ export default function EstrategiaPage() {
              
              {/* Horizontal scrollable carousel */}
              <div className="relative">
-               <div className="flex flex-col sm:flex-row gap-3 sm:overflow-x-auto sm:pb-2 sm:hide-scrollbar sm:snap-x sm:snap-mandatory">
+               <div className="flex flex-col sm:flex-row gap-3 sm:overflow-x-auto sm:py-2 sm:px-1 sm:hide-scrollbar sm:snap-x sm:snap-mandatory">
                  {goals.map(g => (
                    <button
                      key={g.id}
+                     type="button"
                      onClick={() => setSelectedGoal(g.id)}
-                     className={`sm:snap-start shrink-0 flex items-center gap-3 px-4 py-3 rounded-2xl border-2 transition-all text-left w-full sm:w-[200px] ${
+                     className={`sm:snap-start shrink-0 flex items-center gap-3 px-4 py-3.5 rounded-2xl border-2 transition-all text-left w-full sm:w-[210px] cursor-pointer ${
                        selectedGoal === g.id
-                       ? 'border-indigo-500 bg-indigo-50 shadow-md shadow-indigo-100 -translate-y-0.5'
-                       : 'border-slate-100 bg-slate-50 hover:border-indigo-200 hover:bg-white hover:-translate-y-0.5'
+                       ? 'border-indigo-500 bg-indigo-50/90 shadow-md shadow-indigo-100 ring-2 ring-indigo-500/15'
+                       : 'border-slate-200/80 bg-slate-50/70 hover:border-indigo-300 hover:bg-white'
                      }`}
                    >
                      <span className={`text-xl shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${selectedGoal === g.id ? 'bg-white shadow-sm' : 'bg-white/80'}`}>

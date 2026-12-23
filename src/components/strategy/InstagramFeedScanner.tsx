@@ -113,12 +113,13 @@ export default function InstagramFeedScanner({
         throw new Error(`El servidor respondió con un error inesperado (HTTP ${res.status}). Intenta nuevamente.`);
       }
 
-      if (!res.ok || !data?.success) {
+      const diagnosisResult = data?.audit || data?.diagnosis;
+      if (!res.ok || !data?.success || !diagnosisResult) {
         throw new Error(data?.error || "No se pudo completar el análisis del feed.");
       }
 
       setIsEditing(false);
-      onAuditComplete(data.diagnosis, imgPayload || "");
+      onAuditComplete(diagnosisResult, imgPayload || "");
     } catch (err: any) {
       console.error("Error al escanear feed:", err);
       setErrorMsg(err.message || "Ocurrió un error al analizar la captura con nuestros agentes.");
