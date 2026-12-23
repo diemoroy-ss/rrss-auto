@@ -121,6 +121,12 @@ export default function EstrategiaPage() {
   const [customPromotions, setCustomPromotions] = useState("");
   const [radarAnalysis, setRadarAnalysis] = useState<any>(null);
   const [showRadarTopics, setShowRadarTopics] = useState(false);
+  const [showEmailShareModal, setShowEmailShareModal] = useState(false);
+  const [shareEmail, setShareEmail] = useState("");
+  const [shareCustomMessage, setShareCustomMessage] = useState("");
+  const [sharingChannel, setSharingChannel] = useState<null | "email" | "whatsapp">(null);
+  const [lastShareUrl, setLastShareUrl] = useState<string | null>(null);
+  const [shareModalError, setShareModalError] = useState("");
   const [useRadarContext, setUseRadarContext] = useState<boolean>(true);
   const [usePromptStyles, setUsePromptStyles] = useState<boolean>(false);
   const [selectedPromptStyles, setSelectedPromptStyles] = useState<PromptTemplate[]>([]);
@@ -820,6 +826,143 @@ export default function EstrategiaPage() {
         console.error("Error accepting plan:", err);
         setError("Error al guardar la planificación en tu calendario.");
         setAccepting(false);
+    }
+  };
+
+  const buildShareablePosts = () => {
+    const list = strategyResult || [];
+    return list
+      .map((post) => {
+        const scheduledDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime);
+        if (subscriptionExpiry?.endDate && scheduledDate.getTime() > subscriptionExpiry.endDate.getTime()) {
+          return null;
+        }
+        const postBaseText = `${post.content}\n\n${post.cta}`;
+        const finalTextWithContact = appendContactInfo(postBaseText, activeProfile);
+        const matchedItem = catalogoItems.find((it: any) => it.id === post.productId);
+        const resolvedBaseImage =
+          post.baseImageUrl ||
+          (matchedItem?.imageUrl && typeof matchedItem.imageUrl === 'string' && (matchedItem.imageUrl.startsWith('http') || matchedItem.imageUrl.startsWith('/'))
+            ? matchedItem.imageUrl
+            : null);
+        const effectivePromoImgMode = post.promoImageMode || (post.isCommercialPoster ? 'with_text' : undefined);
+        const effectiveIsCommercialPoster = effectivePromoImgMode
+          ? effectivePromoImgMode === 'with_text'
+          : Boolean(post.isCommercialPoster ?? isCommercialPosterOnly);
+
+        return {
+          ...post,
+          scheduledForIso: scheduledDate.toISOString(),
+          finalText: finalTextWithContact,
+          productName: post.productName || matchedItem?.name || null,
+          productDescription: post.productDescription || matchedItem?.description || null,
+          productPrice: post.productPrice || matchedItem?.price || null,
+          productOfferPrice: post.productOfferPrice || matchedItem?.offerPrice || null,
+          baseImageUrl: resolvedBaseImage || null,
+          isPromotion: Boolean(post.isPromotion || matchedItem?.type === 'promocion'),
+          promoImageMode: effectivePromoImgMode || null,
+          isCommercialPoster: effectiveIsCommercialPoster,
+        };
+      })
+      .filter(Boolean);
+  };
+
+  const handleShareWhatsApp = async () => {
+    if (!strategyResult || strategyResult.length === 0 || sharingChannel) return;
+    setSharingChannel("whatsapp");
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      const postsPayload = buildShareablePosts();
+      const res = await fetch("/api/strategy/share", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          profileId: activeProfile?.id || "default",
+          brandName: activeProfile?.name || businessData.businessName || "Tu Marca",
+          brandLogo: activeProfile?.logoUrl || activeProfile?.logo || null,
+          goalTitle: goals.find((g) => g.id === selectedGoal)?.title || "Planificación Estratégica",
+          startDate,
+          startTime,
+          networks: selectedNetworks.length > 0 ? selectedNetworks : ["instagram", "facebook"],
+          posts: postsPayload,
+          channel: "whatsapp",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || "No se pudo generar el enlace para WhatsApp.");
+      }
+      setLastShareUrl(data.shareUrl);
+      const brandLabel = activeProfile?.name || businessData.businessName || "tu marca";
+      const waText = `¡Hola! Ya está lista la planificación de contenidos para ${brandLabel} (${postsPayload.length} publicaciones). Puedes revisarla y aprobarla directamente aquí: ${data.shareUrl}`;
+      const rawPhone = (activeProfile?.whatsapp || activeProfile?.phone || "").replace(/[^\d]/g, "");
+      const waUrl = rawPhone
+        ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(waText)}`
+        : `https://wa.me/?text=${encodeURIComponent(waText)}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    } catch (err: any) {
+      showModal("error", "Error al compartir por WhatsApp", err?.message || "Intenta nuevamente.");
+    } finally {
+      setSharingChannel(null);
+    }
+  };
+
+  const openEmailShareModal = () => {
+    setShareEmail(activeProfile?.email || user?.email || "");
+    setShareCustomMessage("");
+    setShareModalError("");
+    setShowEmailShareModal(true);
+  };
+
+  const handleSendShareEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shareEmail.trim() || !shareEmail.includes("@")) {
+      setShareModalError("Ingresa un correo electrónico válido.");
+      return;
+    }
+    setSharingChannel("email");
+    setShareModalError("");
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      const postsPayload = buildShareablePosts();
+      const res = await fetch("/api/strategy/share", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          profileId: activeProfile?.id || "default",
+          brandName: activeProfile?.name || businessData.businessName || "Tu Marca",
+          brandLogo: activeProfile?.logoUrl || activeProfile?.logo || null,
+          goalTitle: goals.find((g) => g.id === selectedGoal)?.title || "Planificación Estratégica",
+          startDate,
+          startTime,
+          networks: selectedNetworks.length > 0 ? selectedNetworks : ["instagram", "facebook"],
+          posts: postsPayload,
+          channel: "email",
+          recipientEmail: shareEmail.trim(),
+          customMessage: shareCustomMessage.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || "No se pudo enviar el correo.");
+      }
+      setLastShareUrl(data.shareUrl);
+      setShowEmailShareModal(false);
+      showModal(
+        "success",
+        "¡Planificación Enviada por Correo!",
+        `Enviamos el enlace de revisión y aprobación a ${shareEmail.trim()}. Quien lo reciba podrá revisar todo el calendario y aprobarlo en un clic.`
+      );
+    } catch (err: any) {
+      setShareModalError(err?.message || "No se pudo enviar el correo.");
+    } finally {
+      setSharingChannel(null);
     }
   };
 
@@ -1786,14 +1929,63 @@ export default function EstrategiaPage() {
                         </div>
                      </div>
                  </div>
-                 <button
-                    onClick={handleAcceptPlan}
-                    disabled={accepting}
-                    className="bg-slate-900 hover:bg-slate-800 text-white font-black py-4 px-8 rounded-2xl transition-all shadow-md flex items-center gap-3 hover:-translate-y-0.5 group disabled:opacity-50 disabled:pointer-events-none"
-                 >
-                     {accepting ? <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Guardando y Agendando...</> : <><span>✅</span> Aceptar y Agendar Planificación</>}
-                 </button>
+                 <div className="flex flex-wrap items-center gap-2.5">
+                   <button
+                     type="button"
+                     onClick={handleShareWhatsApp}
+                     disabled={accepting || sharingChannel !== null}
+                     className="bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3.5 px-4 rounded-2xl transition-all shadow-sm flex items-center gap-2 text-xs sm:text-sm cursor-pointer disabled:opacity-50"
+                     title="Generar enlace y enviar por WhatsApp para aprobación"
+                   >
+                     {sharingChannel === "whatsapp" ? (
+                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                     ) : (
+                       <span>📲</span>
+                     )}
+                     <span>Enviar por WhatsApp</span>
+                   </button>
+                   <button
+                     type="button"
+                     onClick={openEmailShareModal}
+                     disabled={accepting || sharingChannel !== null}
+                     className="bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3.5 px-4 rounded-2xl transition-all shadow-sm flex items-center gap-2 text-xs sm:text-sm cursor-pointer disabled:opacity-50"
+                     title="Enviar enlace por correo para revisión y aprobación"
+                   >
+                     <span>📧</span>
+                     <span>Enviar por Correo</span>
+                   </button>
+                   <button
+                      onClick={handleAcceptPlan}
+                      disabled={accepting || sharingChannel !== null}
+                      className="bg-slate-900 hover:bg-slate-800 text-white font-black py-3.5 px-6 rounded-2xl transition-all shadow-md flex items-center gap-2.5 hover:-translate-y-0.5 group disabled:opacity-50 disabled:pointer-events-none text-xs sm:text-sm cursor-pointer"
+                   >
+                       {accepting ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Guardando y Agendando...</> : <><span>✅</span> Aceptar y Agendar Planificación</>}
+                   </button>
+                 </div>
               </div>
+
+              {lastShareUrl && (
+                <div className="relative z-10 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-emerald-900">
+                  <span className="font-medium">
+                    🔗 <strong>Enlace de aprobación generado:</strong>{' '}
+                    <a
+                      href={lastShareUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline font-bold text-emerald-700 break-all"
+                    >
+                      {lastShareUrl}
+                    </a>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => window.open(lastShareUrl, "_blank", "noopener,noreferrer")}
+                    className="px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-emerald-800 font-bold hover:bg-emerald-100 shrink-0 cursor-pointer"
+                  >
+                    Abrir página →
+                  </button>
+                </div>
+              )}
 
               {restoredDraftAt && (
                 <div className="relative z-10 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
@@ -2149,6 +2341,100 @@ export default function EstrategiaPage() {
               </div>
           </div>
       )}
+      {showEmailShareModal && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
+          onClick={() => !sharingChannel && setShowEmailShareModal(false)}
+        >
+          <div
+            className="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-black text-slate-900">📧 Enviar Planificación por Correo</h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Confirma el correo del destinatario. Recibirá un enlace para revisar todo el calendario y aprobarlo en un clic.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !sharingChannel && setShowEmailShareModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold shrink-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSendShareEmail} className="space-y-4">
+              <div>
+                <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-1.5">
+                  Correo electrónico
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={shareEmail}
+                  onChange={(e) => setShareEmail(e.target.value)}
+                  placeholder="cliente@empresa.cl"
+                  className="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm font-semibold text-slate-900 outline-none focus:border-indigo-500"
+                />
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Por defecto mostramos el correo registrado por el cliente. Puedes cambiarlo si deseas enviarlo a otra persona.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-black text-slate-700 uppercase tracking-wider mb-1.5">
+                  Mensaje opcional
+                </label>
+                <textarea
+                  rows={3}
+                  value={shareCustomMessage}
+                  onChange={(e) => setShareCustomMessage(e.target.value)}
+                  placeholder="Ej: Hola, te comparto la planificación de esta semana para tu aprobación."
+                  className="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm text-slate-800 outline-none focus:border-indigo-500 resize-none"
+                />
+              </div>
+
+              {shareModalError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+                  ⚠️ {shareModalError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={sharingChannel === "email"}
+                  onClick={() => setShowEmailShareModal(false)}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={sharingChannel === "email"}
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-black flex items-center gap-2 cursor-pointer"
+                >
+                  {sharingChannel === "email" ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Enviando...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>📨</span>
+                      <span>Confirmar y Enviar</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       <StatusModal 
         {...modal} 
         onCancel={() => setModal(prev => ({ ...prev, isOpen: false }))}
