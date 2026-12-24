@@ -90,18 +90,18 @@ function formatScheduledDate(iso?: string): { dayLabel: string; timeLabel: strin
 
 function getFormatBadgeClass(format?: string): string {
   const f = (format || "").toLowerCase();
-  if (f.includes("reel") || f.includes("video")) return "bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200";
-  if (f.includes("historia") || f.includes("story")) return "bg-amber-100 text-amber-800 border-amber-200";
-  if (f.includes("carrusel")) return "bg-sky-100 text-sky-800 border-sky-200";
-  return "bg-indigo-100 text-indigo-800 border-indigo-200";
+  if (f.includes("reel") || f.includes("video")) return "bg-[#E07A5F]/15 text-[#B84A2F] border-[#E07A5F]/35";
+  if (f.includes("historia") || f.includes("story")) return "bg-[#F2CC8F]/35 text-[#8A5A12] border-[#E0B166]/50";
+  if (f.includes("carrusel")) return "bg-[#81B29A]/20 text-[#2E6B4E] border-[#81B29A]/45";
+  return "bg-[#3D405B]/12 text-[#3D405B] border-[#3D405B]/25";
 }
 
 function getFormatCardAccent(format?: string): string {
   const f = (format || "").toLowerCase();
-  if (f.includes("reel") || f.includes("video")) return "border-t-4 border-t-fuchsia-500";
-  if (f.includes("historia") || f.includes("story")) return "border-t-4 border-t-amber-500";
-  if (f.includes("carrusel")) return "border-t-4 border-t-sky-500";
-  return "border-t-4 border-t-indigo-500";
+  if (f.includes("reel") || f.includes("video")) return "border-t-4 border-t-[#E07A5F]";
+  if (f.includes("historia") || f.includes("story")) return "border-t-4 border-t-[#F2CC8F]";
+  if (f.includes("carrusel")) return "border-t-4 border-t-[#81B29A]";
+  return "border-t-4 border-t-[#3D405B]";
 }
 
 export default function AprobarPlanPage() {
@@ -353,41 +353,41 @@ export default function AprobarPlanPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-indigo-50/70 via-slate-50 to-orange-50/40 py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F4F1DE] py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header Hero */}
-        <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 border border-indigo-500/30 shadow-xl relative overflow-hidden">
-          <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-indigo-500/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-orange-500/15 blur-3xl" />
+        {/* Header Hero · Terracota & Salvia */}
+        <div className="rounded-3xl bg-gradient-to-br from-[#3D405B] to-[#2B2D42] text-white p-6 sm:p-8 border border-[#F2CC8F]/25 shadow-xl relative overflow-hidden">
+          <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#E07A5F]/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#81B29A]/20 blur-3xl" />
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
               {strategy.brandLogo ? (
                 <img
                   src={strategy.brandLogo}
                   alt={strategy.brandName}
-                  className="w-16 h-16 rounded-2xl object-cover border-2 border-white/20 shrink-0 bg-white shadow-lg"
+                  className="w-16 h-16 rounded-2xl object-cover border-2 border-[#F2CC8F]/35 shrink-0 bg-white shadow-lg"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 border border-white/20 flex items-center justify-center text-3xl shrink-0 shadow-lg">
+                <div className="w-16 h-16 rounded-2xl bg-[#E07A5F] border border-white/20 flex items-center justify-center text-3xl shrink-0 shadow-lg">
                   🎯
                 </div>
               )}
               <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-amber-300 bg-amber-400/15 border border-amber-300/30 px-3 py-1 rounded-full">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#F2CC8F] bg-[#F2CC8F]/15 border border-[#F2CC8F]/35 px-3 py-1 rounded-full">
                   ✨ Calendario de Contenidos · {strategy.brandName}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                   Revisión y Aprobación de Planificación
                 </h1>
-                <p className="text-xs sm:text-sm text-indigo-100/80 font-medium">
+                <p className="text-xs sm:text-sm text-[#F4F1DE]/80 font-medium">
                   Objetivo: <strong className="text-white">{strategy.goalTitle}</strong> ·{" "}
-                  <strong className="text-amber-300">{posts.length} publicaciones</strong> preparadas por nuestros agentes.
+                  <strong className="text-[#F2CC8F]">{posts.length} publicaciones</strong> preparadas por nuestros agentes.
                 </p>
               </div>
             </div>
 
             {isApproved ? (
-              <div className="px-5 py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-sm font-black flex items-center gap-2 shrink-0">
+              <div className="px-5 py-3 rounded-2xl bg-[#81B29A]/25 border border-[#81B29A]/50 text-[#D8F3DC] text-sm font-black flex items-center gap-2 shrink-0">
                 <span>✅</span>
                 <span>Planificación Aprobada y Agendada</span>
               </div>
@@ -396,7 +396,7 @@ export default function AprobarPlanPage() {
                 type="button"
                 onClick={handleApprove}
                 disabled={approving}
-                className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-50 text-white font-black text-sm shadow-lg shadow-emerald-500/25 transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
+                className="px-6 py-3.5 rounded-2xl bg-[#E07A5F] hover:bg-[#cf694e] disabled:opacity-50 text-white font-black text-sm shadow-lg shadow-[#E07A5F]/25 transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
               >
                 {approving ? (
                   <>
@@ -488,7 +488,7 @@ export default function AprobarPlanPage() {
 
         {/* VISTA CALENDARIO CON DRAG & DROP (4 POR FILA) */}
         {viewMode === "calendar" ? (
-          <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-sm">
+          <div className="bg-[#FFFDF7] border border-[#E8E1C8] rounded-3xl p-4 sm:p-6 shadow-sm">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {calendarDays.map((dayDate) => {
                 const key = toDateKey(dayDate);
@@ -525,18 +525,18 @@ export default function AprobarPlanPage() {
                     }}
                     className={`min-h-[240px] rounded-2xl border p-3.5 flex flex-col gap-3 transition-all ${
                       isDropTarget
-                        ? "bg-indigo-100/80 border-indigo-500 ring-2 ring-indigo-400/60"
+                        ? "bg-[#81B29A]/20 border-[#81B29A] ring-2 ring-[#81B29A]/40"
                         : dayPosts.length > 0
-                        ? "bg-gradient-to-b from-indigo-50/50 to-slate-50/80 border-indigo-200/70"
-                        : "bg-slate-50/50 border-slate-200/80 border-dashed"
+                        ? "bg-[#F9F6EA] border-[#E5DEC4]"
+                        : "bg-[#FFFDF7]/60 border-[#E5DEC4]/80 border-dashed"
                     }`}
                   >
-                    <div className="flex items-center justify-between pb-2 border-b border-indigo-100">
+                    <div className="flex items-center justify-between pb-2 border-b border-[#E5DEC4]">
                       <span
                         className={`text-xs font-black px-2.5 py-1 rounded-xl capitalize ${
                           dayPosts.length > 0
-                            ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs"
-                            : "bg-slate-200/70 text-slate-500"
+                            ? "bg-[#3D405B] text-[#F4F1DE] shadow-xs"
+                            : "bg-[#EAE4CE] text-[#5C5F73]"
                         }`}
                       >
                         {weekdayLabel} {dayDate.getDate()} {monthShort}
@@ -697,14 +697,14 @@ export default function AprobarPlanPage() {
 
         {/* Caja de confirmación al pie */}
         {!isApproved && (
-          <div className="bg-gradient-to-br from-indigo-50 via-white to-violet-50 border-2 border-indigo-200/80 rounded-3xl p-6 sm:p-8 shadow-md space-y-4">
-            <h2 className="text-lg font-black text-indigo-950">✅ Confirmar Aprobación</h2>
-            <p className="text-xs sm:text-sm text-slate-600">
+          <div className="bg-[#F2EDE0] border-2 border-[#DFD7BF] rounded-3xl p-6 sm:p-8 shadow-md space-y-4">
+            <h2 className="text-lg font-black text-[#2B2D42]">✅ Confirmar Aprobación</h2>
+            <p className="text-xs sm:text-sm text-[#5C5F73]">
               Cuando estés conforme con las fechas y textos del calendario, presiona el botón para aprobar y agendar automáticamente.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-[#3D405B] mb-1">
                   Tu nombre (opcional)
                 </label>
                 <input
@@ -712,11 +712,11 @@ export default function AprobarPlanPage() {
                   value={approverName}
                   onChange={(e) => setApproverName(e.target.value)}
                   placeholder="Ej: Juan Pérez"
-                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-indigo-200 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#FFFDF7] border border-[#DFD7BF] text-sm text-[#2B2D42] outline-none focus:border-[#E07A5F]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-[#3D405B] mb-1">
                   Comentario o nota (opcional)
                 </label>
                 <input
@@ -724,7 +724,7 @@ export default function AprobarPlanPage() {
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value)}
                   placeholder="Ej: ¡Se ve excelente, adelante!"
-                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-indigo-200 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#FFFDF7] border border-[#DFD7BF] text-sm text-[#2B2D42] outline-none focus:border-[#E07A5F]"
                 />
               </div>
             </div>
@@ -733,7 +733,7 @@ export default function AprobarPlanPage() {
                 type="button"
                 onClick={handleApprove}
                 disabled={approving}
-                className="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-black text-sm shadow-lg shadow-emerald-600/20 transition-all cursor-pointer flex items-center gap-2"
+                className="px-7 py-3.5 rounded-2xl bg-[#E07A5F] hover:bg-[#cf694e] disabled:opacity-50 text-white font-black text-sm shadow-lg shadow-[#E07A5F]/25 transition-all cursor-pointer flex items-center gap-2"
               >
                 {approving ? (
                   <>
