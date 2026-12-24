@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 
 interface SharedPost {
@@ -16,6 +16,7 @@ interface SharedPost {
   videoTemplateName?: string | null;
   isCommercialPoster?: boolean;
   promoImageMode?: string | null;
+  [key: string]: any;
 }
 
 interface SharedStrategy {
@@ -34,6 +35,37 @@ interface SharedStrategy {
   feedback?: string | null;
   scheduledCount?: number;
   customMessage?: string | null;
+}
+
+const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const FORMAT_OPTIONS = ["Post Fijo", "Carrusel", "Historia", "Reel"];
+
+function toDateKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getDateKeyFromIso(iso?: string): string {
+  if (!iso) return toDateKey(new Date());
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return toDateKey(new Date());
+  return toDateKey(d);
+}
+
+function getTimeFromIso(iso?: string): string {
+  if (!iso) return "10:00";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "10:00";
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function combineDateAndTimeToIso(dateKey: string, timeStr: string): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const [hh, mm] = (timeStr || "10:00").split(":").map(Number);
+  const dt = new Date(y, (m || 1) - 1, d || 1, hh || 10, mm || 0, 0, 0);
+  return dt.toISOString();
 }
 
 function formatScheduledDate(iso?: string): { dayLabel: string; timeLabel: string } {
@@ -56,6 +88,14 @@ function formatScheduledDate(iso?: string): { dayLabel: string; timeLabel: strin
   };
 }
 
+function getFormatBadgeClass(format?: string): string {
+  const f = (format || "").toLowerCase();
+  if (f.includes("reel") || f.includes("video")) return "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200";
+  if (f.includes("historia") || f.includes("story")) return "bg-amber-50 text-amber-700 border-amber-200";
+  if (f.includes("carrusel")) return "bg-sky-50 text-sky-700 border-sky-200";
+  return "bg-indigo-50 text-indigo-700 border-indigo-200";
+}
+
 export default function AprobarPlanPage() {
   const params = useParams();
   const token = String(params?.token || "");
@@ -63,6 +103,35 @@ export default function AprobarPlanPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [strategy, setStrategy] = useState<SharedStrategy | null>(null);
+  const [posts, setPosts] = useState<SharedPost[]>([]);
+  const [hasEdits, setHasEdits] = useState(false);
+
+  const [viewMode, setViewMode] = useState<"calendar" | "cards">("calendar");
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [dragOverDateKey, setDragOverDateKey] = useState<string | null>(null);
+
+  // Modal de edición / agentes
+  const [editingIdx, setEditingIdx] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState<{
+    hook: string;
+    content: string;
+    cta: string;
+    format: string;
+    dateKey: string;
+    time: string;
+  }>({
+    hook: "",
+    content: "",
+    cta: "",
+    format: "Post Fijo",
+    dateKey: "",
+    time: "10:00",
+  });
+  const [agentInstruction, setAgentInstruction] = useState("");
+  const [regenerating, setRegenerating] = useState(false);
+  const [regenError, setRegenError] = useState("");
+
+  // Aprobación
   const [approverName, setApproverName] = useState("");
   const [feedback, setFeedback] = useState("");
   const [approving, setApproving] = useState(false);
@@ -78,13 +147,150 @@ export default function AprobarPlanPage() {
           throw new Error(data?.error || "No se encontró esta planificación.");
         }
         setStrategy(data.strategy);
+        setPosts(Array.isArray(data.strategy.posts) ? data.strategy.posts : []);
       })
       .catch((err) => setError(err.message || "Error al cargar la planificación."))
       .finally(() => setLoading(false));
   }, [token]);
 
+  const isApproved = strategy?.status === "approved";
+
+  // Construir cuadrícula de calendario (Lunes a Domingo) cubriendo todas las fechas de los posts
+  const calendarDays = useMemo(() => {
+    const validDates = posts
+      .map((p) => (p.scheduledForIso ? new Date(p.scheduledForIso) : null))
+      .filter((d): d is Date => Boolean(d && !Number.isNaN(d.getTime())));
+
+    const minDate = validDates.length > 0
+      ? new Date(Math.min(...validDates.map((d) => d.getTime())))
+      : new Date();
+    const maxDate = validDates.length > 0
+      ? new Date(Math.max(...validDates.map((d) => d.getTime())))
+      : new Date(Date.now() + 13 * 86400000);
+
+    // Ajustar al lunes de la primera semana
+    const start = new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
+    const startDay = (start.getDay() + 6) % 7; // 0 = Lunes, 6 = Domingo
+    start.setDate(start.getDate() - startDay);
+
+    // Ajustar al domingo de la última semana
+    const end = new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
+    const endDay = (end.getDay() + 6) % 7;
+    end.setDate(end.getDate() + (6 - endDay));
+
+    const days: Date[] = [];
+    const cursor = new Date(start.getTime());
+    while (cursor <= end) {
+      days.push(new Date(cursor.getTime()));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return days;
+  }, [posts]);
+
+  const postsByDateKey = useMemo(() => {
+    const map: Record<string, { post: SharedPost; index: number }[]> = {};
+    posts.forEach((post, index) => {
+      const key = getDateKeyFromIso(post.scheduledForIso);
+      if (!map[key]) map[key] = [];
+      map[key].push({ post, index });
+    });
+    return map;
+  }, [posts]);
+
+  const movePostToDate = (postIdx: number, targetDateKey: string) => {
+    if (isApproved) return;
+    setPosts((prev) => {
+      const next = [...prev];
+      const current = next[postIdx];
+      if (!current) return prev;
+      const currentTime = getTimeFromIso(current.scheduledForIso);
+      const newIso = combineDateAndTimeToIso(targetDateKey, currentTime);
+      next[postIdx] = {
+        ...current,
+        scheduledForIso: newIso,
+      };
+      return next;
+    });
+    setHasEdits(true);
+  };
+
+  const openEditModal = (idx: number) => {
+    const p = posts[idx];
+    if (!p) return;
+    setEditingIdx(idx);
+    setEditForm({
+      hook: p.hook || "",
+      content: p.content || "",
+      cta: p.cta || "",
+      format: p.format || "Post Fijo",
+      dateKey: getDateKeyFromIso(p.scheduledForIso),
+      time: getTimeFromIso(p.scheduledForIso),
+    });
+    setAgentInstruction("");
+    setRegenError("");
+  };
+
+  const handleSaveEdit = () => {
+    if (editingIdx === null) return;
+    setPosts((prev) => {
+      const next = [...prev];
+      const current = next[editingIdx];
+      if (!current) return prev;
+      next[editingIdx] = {
+        ...current,
+        hook: editForm.hook.trim(),
+        content: editForm.content.trim(),
+        cta: editForm.cta.trim(),
+        format: editForm.format,
+        scheduledForIso: combineDateAndTimeToIso(editForm.dateKey, editForm.time),
+      };
+      return next;
+    });
+    setHasEdits(true);
+    setEditingIdx(null);
+  };
+
+  const handleRegenerateWithAgents = async () => {
+    if (!strategy || editingIdx === null || regenerating) return;
+    setRegenerating(true);
+    setRegenError("");
+    try {
+      const res = await fetch("/api/strategy/regenerate-post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: strategy.token,
+          currentPost: {
+            ...posts[editingIdx],
+            hook: editForm.hook,
+            content: editForm.content,
+            cta: editForm.cta,
+            format: editForm.format,
+          },
+          instruction: agentInstruction.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success || !data?.post) {
+        throw new Error(data?.error || "No se pudo regenerar esta publicación.");
+      }
+      setEditForm((prev) => ({
+        ...prev,
+        hook: data.post.hook || prev.hook,
+        content: data.post.content || prev.content,
+        cta: data.post.cta || prev.cta,
+        format: data.post.format || prev.format,
+      }));
+      setAgentInstruction("");
+    } catch (err: any) {
+      setRegenError(err?.message || "Error al modificar con nuestros agentes.");
+    } finally {
+      setRegenerating(false);
+    }
+  };
+
   const handleApprove = async () => {
-    if (!strategy || strategy.status === "approved" || approving) return;
+    if (!strategy || isApproved || approving) return;
     setApproving(true);
     setApproveError("");
     try {
@@ -95,6 +301,7 @@ export default function AprobarPlanPage() {
           token: strategy.token,
           approvedByName: approverName.trim(),
           feedback: feedback.trim(),
+          posts,
         }),
       });
       const data = await res.json();
@@ -109,10 +316,11 @@ export default function AprobarPlanPage() {
               approvedAt: data.approvedAt || new Date().toISOString(),
               approvedByName: approverName.trim() || prev.approvedByName,
               feedback: feedback.trim() || prev.feedback,
-              scheduledCount: data.scheduledCount ?? prev.posts.length,
+              scheduledCount: data.scheduledCount ?? posts.length,
             }
           : prev
       );
+      setHasEdits(false);
     } catch (err: any) {
       setApproveError(err.message || "Ocurrió un error al aprobar.");
     } finally {
@@ -143,11 +351,9 @@ export default function AprobarPlanPage() {
     );
   }
 
-  const isApproved = strategy.status === "approved";
-
   return (
     <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-8">
+      <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
         <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -165,14 +371,14 @@ export default function AprobarPlanPage() {
               )}
               <div className="space-y-1.5">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full">
-                  Plan Táctico de Contenidos · {strategy.brandName}
+                  Calendario de Contenidos · {strategy.brandName}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                   Revisión y Aprobación de Planificación
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-500 font-medium">
                   Objetivo: <strong className="text-slate-800">{strategy.goalTitle}</strong> ·{" "}
-                  <strong className="text-slate-800">{strategy.posts.length} publicaciones</strong> preparadas por nuestros agentes.
+                  <strong className="text-slate-800">{posts.length} publicaciones</strong> preparadas por nuestros agentes.
                 </p>
               </div>
             </div>
@@ -213,7 +419,7 @@ export default function AprobarPlanPage() {
           {isApproved && (
             <div className="mt-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-900 space-y-1">
               <p className="font-bold">
-                🎉 ¡Gracias! Se agendaron {strategy.scheduledCount || strategy.posts.length} publicaciones automáticamente en el calendario de {strategy.brandName}.
+                🎉 ¡Gracias! Se agendaron {strategy.scheduledCount || posts.length} publicaciones automáticamente en el calendario de {strategy.brandName}.
               </p>
               {strategy.approvedByName && (
                 <p className="text-xs text-emerald-800">Aprobado por: <strong>{strategy.approvedByName}</strong></p>
@@ -229,71 +435,270 @@ export default function AprobarPlanPage() {
               ⚠️ {approveError}
             </div>
           )}
+
+          {/* Barra de controles: Vista Calendario / Tarjetas + Tip Drag & Drop */}
+          <div className="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium">
+              {!isApproved && (
+                <>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-100">
+                    ✋ Arrastra una card a otro día para cambiar su fecha
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-bold">
+                    ✏️ Haz clic en cualquier card para editar o ajustar con nuestros agentes
+                  </span>
+                </>
+              )}
+              {hasEdits && !isApproved && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold">
+                  ● Cambios pendientes por aprobar
+                </span>
+              )}
+            </div>
+
+            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 self-start sm:self-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => setViewMode("calendar")}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
+                  viewMode === "calendar"
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                📅 Calendario
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("cards")}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
+                  viewMode === "cards"
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                🗂️ Tarjetas
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Grid de Publicaciones */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {strategy.posts.map((post, idx) => {
-            const { dayLabel, timeLabel } = formatScheduledDate(post.scheduledForIso);
-            const fmt = (post.format || "Post Fijo").toUpperCase();
-            return (
-              <div
-                key={idx}
-                className="bg-white border border-slate-200 rounded-3xl p-5 shadow-2xs flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-black text-slate-900">{dayLabel}</p>
-                      {timeLabel && (
-                        <p className="text-[11px] font-bold text-slate-400">🕒 {timeLabel}</p>
+        {/* VISTA CALENDARIO CON DRAG & DROP */}
+        {viewMode === "calendar" ? (
+          <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-sm overflow-x-auto">
+            <div className="min-w-[820px]">
+              {/* Encabezado de días de la semana */}
+              <div className="grid grid-cols-7 gap-2 mb-2">
+                {WEEKDAYS.map((day) => (
+                  <div
+                    key={day}
+                    className="text-center text-[11px] font-black uppercase tracking-wider text-slate-400 py-1.5"
+                  >
+                    {day}
+                  </div>
+                ))}
+              </div>
+
+              {/* Celdas del calendario */}
+              <div className="grid grid-cols-7 gap-2">
+                {calendarDays.map((dayDate) => {
+                  const key = toDateKey(dayDate);
+                  const dayPosts = postsByDateKey[key] || [];
+                  const isDropTarget = dragOverDateKey === key;
+                  const monthShort = dayDate
+                    .toLocaleDateString("es-CL", { month: "short" })
+                    .replace(".", "");
+
+                  return (
+                    <div
+                      key={key}
+                      onDragOver={(e) => {
+                        if (isApproved) return;
+                        e.preventDefault();
+                        if (dragOverDateKey !== key) setDragOverDateKey(key);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverDateKey === key) setDragOverDateKey(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setDragOverDateKey(null);
+                        if (isApproved) return;
+                        const idxStr = e.dataTransfer.getData("text/plain");
+                        const parsedIdx = idxStr !== "" ? Number(idxStr) : draggedIdx;
+                        if (parsedIdx !== null && !Number.isNaN(parsedIdx)) {
+                          movePostToDate(parsedIdx, key);
+                        }
+                        setDraggedIdx(null);
+                      }}
+                      className={`min-h-[155px] rounded-2xl border p-2.5 flex flex-col gap-2 transition-all ${
+                        isDropTarget
+                          ? "bg-indigo-50/90 border-indigo-400 ring-2 ring-indigo-300/60"
+                          : dayPosts.length > 0
+                          ? "bg-slate-50/70 border-slate-200"
+                          : "bg-white border-slate-100"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={`text-xs font-black px-2 py-0.5 rounded-lg ${
+                            dayPosts.length > 0
+                              ? "bg-slate-900 text-white"
+                              : "text-slate-400"
+                          }`}
+                        >
+                          {dayDate.getDate()} {monthShort}
+                        </span>
+                        {dayPosts.length > 0 && (
+                          <span className="text-[10px] font-bold text-slate-400">
+                            {dayPosts.length} {dayPosts.length === 1 ? "post" : "posts"}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 flex-1">
+                        {dayPosts.map(({ post, index }) => {
+                          const timeStr = getTimeFromIso(post.scheduledForIso);
+                          return (
+                            <div
+                              key={index}
+                              draggable={!isApproved}
+                              onDragStart={(e) => {
+                                if (isApproved) return;
+                                setDraggedIdx(index);
+                                e.dataTransfer.setData("text/plain", String(index));
+                                e.dataTransfer.effectAllowed = "move";
+                              }}
+                              onDragEnd={() => {
+                                setDraggedIdx(null);
+                                setDragOverDateKey(null);
+                              }}
+                              onClick={() => !isApproved && openEditModal(index)}
+                              className={`rounded-xl bg-white border border-slate-200 p-2.5 shadow-2xs space-y-1.5 transition-all ${
+                                !isApproved
+                                  ? "cursor-grab active:cursor-grabbing hover:border-indigo-400 hover:shadow-sm"
+                                  : ""
+                              } ${draggedIdx === index ? "opacity-50 scale-95" : ""}`}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span
+                                  className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md border ${getFormatBadgeClass(
+                                    post.format
+                                  )}`}
+                                >
+                                  {post.format || "Post"}
+                                </span>
+                                <span className="text-[10px] font-bold text-slate-400">
+                                  {timeStr}
+                                </span>
+                              </div>
+                              <p className="text-[11px] font-black text-slate-900 leading-snug line-clamp-2">
+                                {post.hook || `Publicación #${index + 1}`}
+                              </p>
+                              {post.content && (
+                                <p className="text-[10px] text-slate-500 leading-snug line-clamp-2">
+                                  {post.content}
+                                </p>
+                              )}
+                              {!isApproved && (
+                                <div className="pt-1 border-t border-slate-100 flex items-center justify-between text-[10px] font-bold text-indigo-600">
+                                  <span>✏️ Editar / Agentes</span>
+                                  <span className="text-slate-300">⋮⋮</span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* VISTA TARJETAS */
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {posts.map((post, idx) => {
+              const { dayLabel, timeLabel } = formatScheduledDate(post.scheduledForIso);
+              const fmt = (post.format || "Post Fijo").toUpperCase();
+              return (
+                <div
+                  key={idx}
+                  className="bg-white border border-slate-200 rounded-3xl p-5 shadow-2xs flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-black text-slate-900">{dayLabel}</p>
+                        {timeLabel && (
+                          <p className="text-[11px] font-bold text-slate-400">🕒 {timeLabel}</p>
+                        )}
+                      </div>
+                      <span
+                        className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border shrink-0 ${getFormatBadgeClass(
+                          post.format
+                        )}`}
+                      >
+                        {fmt}
+                      </span>
+                    </div>
+
+                    {post.productName && (
+                      <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+                        <span className="text-[10px] font-black uppercase text-slate-400 block">
+                          Producto / Servicio
+                        </span>
+                        <span className="font-bold text-slate-800">{post.productName}</span>
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <h3 className="text-sm font-black text-slate-900 leading-snug">
+                        {post.hook ? `"${post.hook}"` : `Publicación #${idx + 1}`}
+                      </h3>
+                      {post.content && (
+                        <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                          {post.content}
+                        </p>
                       )}
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">
-                      {fmt}
-                    </span>
                   </div>
 
-                  {post.productName && (
-                    <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
-                      <span className="text-[10px] font-black uppercase text-slate-400 block">Producto / Servicio</span>
-                      <span className="font-bold text-slate-800">{post.productName}</span>
-                    </div>
-                  )}
+                  <div className="space-y-3">
+                    {post.cta && (
+                      <div className="pt-3 border-t border-slate-100">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+                          Llamado a la acción
+                        </span>
+                        <p className="text-xs font-bold text-indigo-700 leading-snug">
+                          ✦ {post.cta}
+                        </p>
+                      </div>
+                    )}
 
-                  <div className="space-y-1.5">
-                    <h3 className="text-sm font-black text-slate-900 leading-snug">
-                      {post.hook ? `"${post.hook}"` : `Publicación #${idx + 1}`}
-                    </h3>
-                    {post.content && (
-                      <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
-                        {post.content}
-                      </p>
+                    {!isApproved && (
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(idx)}
+                        className="w-full py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 text-xs font-black transition-all cursor-pointer"
+                      >
+                        ✏️ Editar o Modificar con Nuestros Agentes
+                      </button>
                     )}
                   </div>
                 </div>
-
-                {post.cta && (
-                  <div className="pt-3 border-t border-slate-100">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-1">
-                      Llamado a la acción
-                    </span>
-                    <p className="text-xs font-bold text-indigo-700 leading-snug">
-                      ✦ {post.cta}
-                    </p>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Caja de confirmación al pie */}
         {!isApproved && (
           <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
             <h2 className="text-lg font-black text-slate-900">Confirmar Aprobación</h2>
             <p className="text-xs sm:text-sm text-slate-500">
-              Si estás conforme con esta planificación, presiona el botón para aprobarla y agendarla automáticamente.
+              Cuando estés conforme con las fechas y textos del calendario, presiona el botón para aprobar y agendar automáticamente.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -344,6 +749,169 @@ export default function AprobarPlanPage() {
           </div>
         )}
       </div>
+
+      {/* MODAL DE EDICIÓN MANUAL + MODIFICACIÓN CON NUESTROS AGENTES */}
+      {editingIdx !== null && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
+          onClick={() => !regenerating && setEditingIdx(null)}
+        >
+          <div
+            className="bg-white rounded-3xl p-6 sm:p-7 max-w-2xl w-full shadow-2xl border border-slate-200 space-y-5 my-auto max-h-[92dvh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-black text-slate-900">
+                  ✏️ Editar Publicación #{editingIdx + 1}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Modifica los textos directamente o pídele a nuestros agentes que propongan una nueva versión.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !regenerating && setEditingIdx(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold shrink-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Bloque: Modificar con nuestros agentes */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-50 via-purple-50 to-sky-50 border border-indigo-200/80 space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="text-base">✨</span>
+                <span className="text-xs font-black text-indigo-950 uppercase tracking-wider">
+                  Modificar esta card con nuestros agentes
+                </span>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={agentInstruction}
+                  onChange={(e) => setAgentInstruction(e.target.value)}
+                  placeholder="Ej: Hazlo más directo, enfocado en urgencias 24/7 o agrega un caso real..."
+                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-indigo-200 text-xs sm:text-sm text-slate-800 outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleRegenerateWithAgents}
+                  disabled={regenerating}
+                  className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-black shrink-0 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {regenerating ? (
+                    <>
+                      <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Ajustando...</span>
+                    </>
+                  ) : (
+                    <span>✨ Reescribir</span>
+                  )}
+                </button>
+              </div>
+              {regenError && (
+                <p className="text-xs font-bold text-rose-600">⚠️ {regenError}</p>
+              )}
+            </div>
+
+            {/* Campos editables manualmente */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-black text-slate-600 uppercase tracking-wider mb-1">
+                  Fecha
+                </label>
+                <input
+                  type="date"
+                  value={editForm.dateKey}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, dateKey: e.target.value }))}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-black text-slate-600 uppercase tracking-wider mb-1">
+                  Hora
+                </label>
+                <input
+                  type="time"
+                  value={editForm.time}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, time: e.target.value }))}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-black text-slate-600 uppercase tracking-wider mb-1">
+                  Formato
+                </label>
+                <select
+                  value={editForm.format}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, format: e.target.value }))}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 outline-none focus:border-indigo-500 bg-white"
+                >
+                  {FORMAT_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-black text-slate-600 uppercase tracking-wider mb-1">
+                Titular / Idea Principal
+              </label>
+              <input
+                type="text"
+                value={editForm.hook}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, hook: e.target.value }))}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-black text-slate-600 uppercase tracking-wider mb-1">
+                Desarrollo / Copy de la Publicación
+              </label>
+              <textarea
+                rows={4}
+                value={editForm.content}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, content: e.target.value }))}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-700 outline-none focus:border-indigo-500 resize-y"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-black text-slate-600 uppercase tracking-wider mb-1">
+                Llamado a la Acción (CTA)
+              </label>
+              <input
+                type="text"
+                value={editForm.cta}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, cta: e.target.value }))}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-indigo-700 outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setEditingIdx(null)}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveEdit}
+                className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black cursor-pointer"
+              >
+                💾 Guardar Cambios en la Card
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

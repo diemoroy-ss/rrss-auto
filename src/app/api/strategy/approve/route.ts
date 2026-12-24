@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { token, approvedByName = '', feedback = '' } = body;
+    const { token, approvedByName = '', feedback = '', posts: editedPosts } = body;
 
     if (!token || typeof token !== 'string') {
       return NextResponse.json({ error: 'Token inválido.' }, { status: 400 });
@@ -34,7 +34,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const posts = Array.isArray(shared.posts) ? shared.posts : [];
+    const posts = Array.isArray(editedPosts) && editedPosts.length > 0
+      ? editedPosts
+      : Array.isArray(shared.posts)
+      ? shared.posts
+      : [];
     if (posts.length === 0) {
       return NextResponse.json({ error: 'No hay publicaciones en esta planificación.' }, { status: 400 });
     }
@@ -60,10 +64,14 @@ export async function POST(req: NextRequest) {
         ? 'Story'
         : 'Post';
 
+      const postText = post.content || post.cta
+        ? `${post.content || ''}${post.cta ? `\n\n${post.cta}` : ''}`.trim()
+        : (post.finalText || '');
+
       const newPostRef = await adminDb.collection('social_posts').add({
         userId: shared.userId,
         profileId: shared.profileId || 'default',
-        text: post.finalText || `${post.content || ''}\n\n${post.cta || ''}`.trim(),
+        text: postText,
         idea: post.hook || '',
         type: postType,
         status: 'confirmed',
@@ -121,6 +129,7 @@ export async function POST(req: NextRequest) {
       approvedByName: approvedByName ? String(approvedByName).trim() : null,
       feedback: feedback ? String(feedback).trim() : null,
       scheduledCount,
+      posts,
     });
 
     return NextResponse.json({
