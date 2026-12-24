@@ -83,13 +83,21 @@ export default function PostCard({
   const statusBorder = statusCfg.color.split(" ").find((c) => c.startsWith("border-")) ?? "border-slate-200";
   const statusText = statusCfg.color.split(" ")[0]; // text-xxx
 
-  const isVideo =
-    post.videoUrl ||
-    (post.imageUrl &&
-      (post.imageUrl.includes(".mp4") ||
-        post.imageUrl.includes(".mov") ||
-        post.imageUrl.includes("video") ||
-        (post.type === "Reel" && post.imageUrl.includes("firebasestorage"))));
+  const isActualVideoUrl = (url?: string) => {
+    if (!url || typeof url !== "string") return false;
+    const lower = url.toLowerCase();
+    const isImageExt = /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(lower);
+    if (isImageExt) return false;
+    return (
+      lower.includes(".mp4") ||
+      lower.includes(".mov") ||
+      lower.includes(".webm") ||
+      lower.includes("/videos/") ||
+      lower.includes("videos%2f")
+    );
+  };
+
+  const isVideo = Boolean(post.videoUrl) || isActualVideoUrl(post.imageUrl);
 
   return (
     <div

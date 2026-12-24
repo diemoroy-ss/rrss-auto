@@ -68,12 +68,21 @@ export default function PostDetailModal({
     ? post.networks
     : Object.entries(post.networks || {}).filter(([, v]) => v).map(([k]) => k);
 
-  const isVideo =
-    post.videoUrl ||
-    (post.imageUrl &&
-      (post.imageUrl.includes(".mp4") ||
-        post.imageUrl.includes("video") ||
-        (post.type === "Reel" && post.imageUrl.includes("firebasestorage"))));
+  const isActualVideoUrl = (url?: string) => {
+    if (!url || typeof url !== "string") return false;
+    const lower = url.toLowerCase();
+    const isImageExt = /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(lower);
+    if (isImageExt) return false;
+    return (
+      lower.includes(".mp4") ||
+      lower.includes(".mov") ||
+      lower.includes(".webm") ||
+      lower.includes("/videos/") ||
+      lower.includes("videos%2f")
+    );
+  };
+
+  const isVideo = Boolean(post.videoUrl) || isActualVideoUrl(post.imageUrl);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end md:items-center justify-center p-0 md:p-6 pointer-events-auto">
