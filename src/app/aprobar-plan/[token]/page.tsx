@@ -155,7 +155,7 @@ export default function AprobarPlanPage() {
 
   const isApproved = strategy?.status === "approved";
 
-  // Construir cuadrícula de calendario (Lunes a Domingo) cubriendo todas las fechas de los posts
+  // Construir rango de días desde la primera hasta la última fecha planificada
   const calendarDays = useMemo(() => {
     const validDates = posts
       .map((p) => (p.scheduledForIso ? new Date(p.scheduledForIso) : null))
@@ -168,15 +168,8 @@ export default function AprobarPlanPage() {
       ? new Date(Math.max(...validDates.map((d) => d.getTime())))
       : new Date(Date.now() + 13 * 86400000);
 
-    // Ajustar al lunes de la primera semana
     const start = new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
-    const startDay = (start.getDay() + 6) % 7; // 0 = Lunes, 6 = Domingo
-    start.setDate(start.getDate() - startDay);
-
-    // Ajustar al domingo de la última semana
     const end = new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
-    const endDay = (end.getDay() + 6) % 7;
-    end.setDate(end.getDate() + (6 - endDay));
 
     const days: Date[] = [];
     const cursor = new Date(start.getTime());
@@ -483,137 +476,134 @@ export default function AprobarPlanPage() {
           </div>
         </div>
 
-        {/* VISTA CALENDARIO CON DRAG & DROP */}
+        {/* VISTA CALENDARIO CON DRAG & DROP (4 POR FILA) */}
         {viewMode === "calendar" ? (
-          <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-sm overflow-x-auto">
-            <div className="min-w-[820px]">
-              {/* Encabezado de días de la semana */}
-              <div className="grid grid-cols-7 gap-2 mb-2">
-                {WEEKDAYS.map((day) => (
+          <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-6 shadow-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {calendarDays.map((dayDate) => {
+                const key = toDateKey(dayDate);
+                const dayPosts = postsByDateKey[key] || [];
+                const isDropTarget = dragOverDateKey === key;
+                const weekdayLabel = dayDate
+                  .toLocaleDateString("es-CL", { weekday: "short" })
+                  .replace(".", "");
+                const monthShort = dayDate
+                  .toLocaleDateString("es-CL", { month: "short" })
+                  .replace(".", "");
+
+                return (
                   <div
-                    key={day}
-                    className="text-center text-[11px] font-black uppercase tracking-wider text-slate-400 py-1.5"
+                    key={key}
+                    onDragOver={(e) => {
+                      if (isApproved) return;
+                      e.preventDefault();
+                      if (dragOverDateKey !== key) setDragOverDateKey(key);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverDateKey === key) setDragOverDateKey(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragOverDateKey(null);
+                      if (isApproved) return;
+                      const idxStr = e.dataTransfer.getData("text/plain");
+                      const parsedIdx = idxStr !== "" ? Number(idxStr) : draggedIdx;
+                      if (parsedIdx !== null && !Number.isNaN(parsedIdx)) {
+                        movePostToDate(parsedIdx, key);
+                      }
+                      setDraggedIdx(null);
+                    }}
+                    className={`min-h-[240px] rounded-2xl border p-3.5 flex flex-col gap-3 transition-all ${
+                      isDropTarget
+                        ? "bg-indigo-50/90 border-indigo-400 ring-2 ring-indigo-300/60"
+                        : dayPosts.length > 0
+                        ? "bg-slate-50/80 border-slate-200"
+                        : "bg-white border-slate-200/70 border-dashed"
+                    }`}
                   >
-                    {day}
-                  </div>
-                ))}
-              </div>
-
-              {/* Celdas del calendario */}
-              <div className="grid grid-cols-7 gap-2">
-                {calendarDays.map((dayDate) => {
-                  const key = toDateKey(dayDate);
-                  const dayPosts = postsByDateKey[key] || [];
-                  const isDropTarget = dragOverDateKey === key;
-                  const monthShort = dayDate
-                    .toLocaleDateString("es-CL", { month: "short" })
-                    .replace(".", "");
-
-                  return (
-                    <div
-                      key={key}
-                      onDragOver={(e) => {
-                        if (isApproved) return;
-                        e.preventDefault();
-                        if (dragOverDateKey !== key) setDragOverDateKey(key);
-                      }}
-                      onDragLeave={() => {
-                        if (dragOverDateKey === key) setDragOverDateKey(null);
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        setDragOverDateKey(null);
-                        if (isApproved) return;
-                        const idxStr = e.dataTransfer.getData("text/plain");
-                        const parsedIdx = idxStr !== "" ? Number(idxStr) : draggedIdx;
-                        if (parsedIdx !== null && !Number.isNaN(parsedIdx)) {
-                          movePostToDate(parsedIdx, key);
-                        }
-                        setDraggedIdx(null);
-                      }}
-                      className={`min-h-[155px] rounded-2xl border p-2.5 flex flex-col gap-2 transition-all ${
-                        isDropTarget
-                          ? "bg-indigo-50/90 border-indigo-400 ring-2 ring-indigo-300/60"
-                          : dayPosts.length > 0
-                          ? "bg-slate-50/70 border-slate-200"
-                          : "bg-white border-slate-100"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`text-xs font-black px-2 py-0.5 rounded-lg ${
-                            dayPosts.length > 0
-                              ? "bg-slate-900 text-white"
-                              : "text-slate-400"
-                          }`}
-                        >
-                          {dayDate.getDate()} {monthShort}
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-200/70">
+                      <span
+                        className={`text-xs font-black px-2.5 py-1 rounded-xl capitalize ${
+                          dayPosts.length > 0
+                            ? "bg-slate-900 text-white"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {weekdayLabel} {dayDate.getDate()} {monthShort}
+                      </span>
+                      {dayPosts.length > 0 ? (
+                        <span className="text-[11px] font-bold text-slate-500">
+                          {dayPosts.length} {dayPosts.length === 1 ? "post" : "posts"}
                         </span>
-                        {dayPosts.length > 0 && (
-                          <span className="text-[10px] font-bold text-slate-400">
-                            {dayPosts.length} {dayPosts.length === 1 ? "post" : "posts"}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="space-y-2 flex-1">
-                        {dayPosts.map(({ post, index }) => {
-                          const timeStr = getTimeFromIso(post.scheduledForIso);
-                          return (
-                            <div
-                              key={index}
-                              draggable={!isApproved}
-                              onDragStart={(e) => {
-                                if (isApproved) return;
-                                setDraggedIdx(index);
-                                e.dataTransfer.setData("text/plain", String(index));
-                                e.dataTransfer.effectAllowed = "move";
-                              }}
-                              onDragEnd={() => {
-                                setDraggedIdx(null);
-                                setDragOverDateKey(null);
-                              }}
-                              onClick={() => !isApproved && openEditModal(index)}
-                              className={`rounded-xl bg-white border border-slate-200 p-2.5 shadow-2xs space-y-1.5 transition-all ${
-                                !isApproved
-                                  ? "cursor-grab active:cursor-grabbing hover:border-indigo-400 hover:shadow-sm"
-                                  : ""
-                              } ${draggedIdx === index ? "opacity-50 scale-95" : ""}`}
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <span
-                                  className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md border ${getFormatBadgeClass(
-                                    post.format
-                                  )}`}
-                                >
-                                  {post.format || "Post"}
-                                </span>
-                                <span className="text-[10px] font-bold text-slate-400">
-                                  {timeStr}
-                                </span>
-                              </div>
-                              <p className="text-[11px] font-black text-slate-900 leading-snug line-clamp-2">
-                                {post.hook || `Publicación #${index + 1}`}
-                              </p>
-                              {post.content && (
-                                <p className="text-[10px] text-slate-500 leading-snug line-clamp-2">
-                                  {post.content}
-                                </p>
-                              )}
-                              {!isApproved && (
-                                <div className="pt-1 border-t border-slate-100 flex items-center justify-between text-[10px] font-bold text-indigo-600">
-                                  <span>✏️ Editar / Agentes</span>
-                                  <span className="text-slate-300">⋮⋮</span>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
+                      ) : (
+                        <span className="text-[10px] font-medium text-slate-400">
+                          Sin posts
+                        </span>
+                      )}
                     </div>
-                  );
-                })}
-              </div>
+
+                    <div className="space-y-3 flex-1">
+                      {dayPosts.map(({ post, index }) => {
+                        const timeStr = getTimeFromIso(post.scheduledForIso);
+                        return (
+                          <div
+                            key={index}
+                            draggable={!isApproved}
+                            onDragStart={(e) => {
+                              if (isApproved) return;
+                              setDraggedIdx(index);
+                              e.dataTransfer.setData("text/plain", String(index));
+                              e.dataTransfer.effectAllowed = "move";
+                            }}
+                            onDragEnd={() => {
+                              setDraggedIdx(null);
+                              setDragOverDateKey(null);
+                            }}
+                            onClick={() => !isApproved && openEditModal(index)}
+                            className={`rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xs space-y-2 transition-all ${
+                              !isApproved
+                                ? "cursor-grab active:cursor-grabbing hover:border-indigo-400 hover:shadow-md"
+                                : ""
+                            } ${draggedIdx === index ? "opacity-50 scale-95" : ""}`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${getFormatBadgeClass(
+                                  post.format
+                                )}`}
+                              >
+                                {post.format || "Post"}
+                              </span>
+                              <span className="text-[11px] font-bold text-slate-400">
+                                🕒 {timeStr}
+                              </span>
+                            </div>
+                            <p className="text-sm font-black text-slate-900 leading-snug line-clamp-3">
+                              {post.hook || `Publicación #${index + 1}`}
+                            </p>
+                            {post.content && (
+                              <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                                {post.content}
+                              </p>
+                            )}
+                            {post.cta && (
+                              <p className="text-[11px] font-bold text-indigo-700 line-clamp-2 pt-1 border-t border-slate-100">
+                                ✦ {post.cta}
+                              </p>
+                            )}
+                            {!isApproved && (
+                              <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-indigo-600">
+                                <span>✏️ Editar / Agentes</span>
+                                <span className="text-slate-300">⋮⋮</span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         ) : (
