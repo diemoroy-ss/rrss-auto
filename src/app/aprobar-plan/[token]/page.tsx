@@ -90,10 +90,18 @@ function formatScheduledDate(iso?: string): { dayLabel: string; timeLabel: strin
 
 function getFormatBadgeClass(format?: string): string {
   const f = (format || "").toLowerCase();
-  if (f.includes("reel") || f.includes("video")) return "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200";
-  if (f.includes("historia") || f.includes("story")) return "bg-amber-50 text-amber-700 border-amber-200";
-  if (f.includes("carrusel")) return "bg-sky-50 text-sky-700 border-sky-200";
-  return "bg-indigo-50 text-indigo-700 border-indigo-200";
+  if (f.includes("reel") || f.includes("video")) return "bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200";
+  if (f.includes("historia") || f.includes("story")) return "bg-amber-100 text-amber-800 border-amber-200";
+  if (f.includes("carrusel")) return "bg-sky-100 text-sky-800 border-sky-200";
+  return "bg-indigo-100 text-indigo-800 border-indigo-200";
+}
+
+function getFormatCardAccent(format?: string): string {
+  const f = (format || "").toLowerCase();
+  if (f.includes("reel") || f.includes("video")) return "border-t-4 border-t-fuchsia-500";
+  if (f.includes("historia") || f.includes("story")) return "border-t-4 border-t-amber-500";
+  if (f.includes("carrusel")) return "border-t-4 border-t-sky-500";
+  return "border-t-4 border-t-indigo-500";
 }
 
 export default function AprobarPlanPage() {
@@ -345,39 +353,41 @@ export default function AprobarPlanPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-b from-indigo-50/70 via-slate-50 to-orange-50/40 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        {/* Header Hero */}
+        <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 border border-indigo-500/30 shadow-xl relative overflow-hidden">
+          <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-indigo-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-orange-500/15 blur-3xl" />
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
               {strategy.brandLogo ? (
                 <img
                   src={strategy.brandLogo}
                   alt={strategy.brandName}
-                  className="w-14 h-14 rounded-2xl object-cover border border-slate-200 shrink-0 bg-white"
+                  className="w-16 h-16 rounded-2xl object-cover border-2 border-white/20 shrink-0 bg-white shadow-lg"
                 />
               ) : (
-                <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-2xl shrink-0">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 border border-white/20 flex items-center justify-center text-3xl shrink-0 shadow-lg">
                   🎯
                 </div>
               )}
               <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full">
-                  Calendario de Contenidos · {strategy.brandName}
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-amber-300 bg-amber-400/15 border border-amber-300/30 px-3 py-1 rounded-full">
+                  ✨ Calendario de Contenidos · {strategy.brandName}
                 </span>
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                   Revisión y Aprobación de Planificación
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                  Objetivo: <strong className="text-slate-800">{strategy.goalTitle}</strong> ·{" "}
-                  <strong className="text-slate-800">{posts.length} publicaciones</strong> preparadas por nuestros agentes.
+                <p className="text-xs sm:text-sm text-indigo-100/80 font-medium">
+                  Objetivo: <strong className="text-white">{strategy.goalTitle}</strong> ·{" "}
+                  <strong className="text-amber-300">{posts.length} publicaciones</strong> preparadas por nuestros agentes.
                 </p>
               </div>
             </div>
 
             {isApproved ? (
-              <div className="px-5 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-black flex items-center gap-2 shrink-0">
+              <div className="px-5 py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-sm font-black flex items-center gap-2 shrink-0">
                 <span>✅</span>
                 <span>Planificación Aprobada y Agendada</span>
               </div>
@@ -386,7 +396,7 @@ export default function AprobarPlanPage() {
                 type="button"
                 onClick={handleApprove}
                 disabled={approving}
-                className="px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white font-black text-sm shadow-lg transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
+                className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-50 text-white font-black text-sm shadow-lg shadow-emerald-500/25 transition-all cursor-pointer shrink-0 flex items-center justify-center gap-2"
               >
                 {approving ? (
                   <>
@@ -404,59 +414,59 @@ export default function AprobarPlanPage() {
           </div>
 
           {strategy.customMessage && (
-            <div className="mt-5 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700">
-              <strong className="text-slate-900">Mensaje adjunto:</strong> {strategy.customMessage}
+            <div className="relative z-10 mt-5 p-4 rounded-2xl bg-white/10 border border-white/15 text-xs sm:text-sm text-indigo-50">
+              <strong className="text-amber-300">Mensaje adjunto:</strong> {strategy.customMessage}
             </div>
           )}
 
           {isApproved && (
-            <div className="mt-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-900 space-y-1">
+            <div className="relative z-10 mt-5 p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 text-xs sm:text-sm text-emerald-100 space-y-1">
               <p className="font-bold">
                 🎉 ¡Gracias! Se agendaron {strategy.scheduledCount || posts.length} publicaciones automáticamente en el calendario de {strategy.brandName}.
               </p>
               {strategy.approvedByName && (
-                <p className="text-xs text-emerald-800">Aprobado por: <strong>{strategy.approvedByName}</strong></p>
+                <p className="text-xs text-emerald-200">Aprobado por: <strong>{strategy.approvedByName}</strong></p>
               )}
               {strategy.feedback && (
-                <p className="text-xs text-emerald-800">Observación: {strategy.feedback}</p>
+                <p className="text-xs text-emerald-200">Observación: {strategy.feedback}</p>
               )}
             </div>
           )}
 
           {approveError && (
-            <div className="mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+            <div className="relative z-10 mt-4 p-3.5 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-xs font-bold text-rose-100">
               ⚠️ {approveError}
             </div>
           )}
 
           {/* Barra de controles: Vista Calendario / Tarjetas + Tip Drag & Drop */}
-          <div className="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium">
+          <div className="relative z-10 mt-6 pt-5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
               {!isApproved && (
                 <>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold border border-indigo-100">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-indigo-100 font-bold border border-white/15">
                     ✋ Arrastra una card a otro día para cambiar su fecha
                   </span>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-bold">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-indigo-100 font-bold border border-white/15">
                     ✏️ Haz clic en cualquier card para editar o ajustar con nuestros agentes
                   </span>
                 </>
               )}
               {hasEdits && !isApproved && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40 font-bold">
                   ● Cambios pendientes por aprobar
                 </span>
               )}
             </div>
 
-            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 self-start sm:self-auto shrink-0">
+            <div className="inline-flex rounded-xl bg-white/10 p-1 border border-white/15 self-start sm:self-auto shrink-0">
               <button
                 type="button"
                 onClick={() => setViewMode("calendar")}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
                   viewMode === "calendar"
                     ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-500 hover:text-slate-800"
+                    : "text-indigo-100 hover:text-white"
                 }`}
               >
                 📅 Calendario
@@ -467,7 +477,7 @@ export default function AprobarPlanPage() {
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
                   viewMode === "cards"
                     ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-500 hover:text-slate-800"
+                    : "text-indigo-100 hover:text-white"
                 }`}
               >
                 🗂️ Tarjetas
@@ -515,18 +525,18 @@ export default function AprobarPlanPage() {
                     }}
                     className={`min-h-[240px] rounded-2xl border p-3.5 flex flex-col gap-3 transition-all ${
                       isDropTarget
-                        ? "bg-indigo-50/90 border-indigo-400 ring-2 ring-indigo-300/60"
+                        ? "bg-indigo-100/80 border-indigo-500 ring-2 ring-indigo-400/60"
                         : dayPosts.length > 0
-                        ? "bg-slate-50/80 border-slate-200"
-                        : "bg-white border-slate-200/70 border-dashed"
+                        ? "bg-gradient-to-b from-indigo-50/50 to-slate-50/80 border-indigo-200/70"
+                        : "bg-slate-50/50 border-slate-200/80 border-dashed"
                     }`}
                   >
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-200/70">
+                    <div className="flex items-center justify-between pb-2 border-b border-indigo-100">
                       <span
                         className={`text-xs font-black px-2.5 py-1 rounded-xl capitalize ${
                           dayPosts.length > 0
-                            ? "bg-slate-900 text-white"
-                            : "bg-slate-100 text-slate-500"
+                            ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs"
+                            : "bg-slate-200/70 text-slate-500"
                         }`}
                       >
                         {weekdayLabel} {dayDate.getDate()} {monthShort}
@@ -560,9 +570,11 @@ export default function AprobarPlanPage() {
                               setDragOverDateKey(null);
                             }}
                             onClick={() => !isApproved && openEditModal(index)}
-                            className={`rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xs space-y-2 transition-all ${
+                            className={`rounded-2xl bg-white border border-slate-200/90 ${getFormatCardAccent(
+                              post.format
+                            )} p-3.5 shadow-xs space-y-2 transition-all ${
                               !isApproved
-                                ? "cursor-grab active:cursor-grabbing hover:border-indigo-400 hover:shadow-md"
+                                ? "cursor-grab active:cursor-grabbing hover:border-indigo-400 hover:shadow-md hover:-translate-y-0.5"
                                 : ""
                             } ${draggedIdx === index ? "opacity-50 scale-95" : ""}`}
                           >
@@ -685,9 +697,9 @@ export default function AprobarPlanPage() {
 
         {/* Caja de confirmación al pie */}
         {!isApproved && (
-          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
-            <h2 className="text-lg font-black text-slate-900">Confirmar Aprobación</h2>
-            <p className="text-xs sm:text-sm text-slate-500">
+          <div className="bg-gradient-to-br from-indigo-50 via-white to-violet-50 border-2 border-indigo-200/80 rounded-3xl p-6 sm:p-8 shadow-md space-y-4">
+            <h2 className="text-lg font-black text-indigo-950">✅ Confirmar Aprobación</h2>
+            <p className="text-xs sm:text-sm text-slate-600">
               Cuando estés conforme con las fechas y textos del calendario, presiona el botón para aprobar y agendar automáticamente.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -700,7 +712,7 @@ export default function AprobarPlanPage() {
                   value={approverName}
                   onChange={(e) => setApproverName(e.target.value)}
                   placeholder="Ej: Juan Pérez"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-indigo-200 text-sm outline-none focus:border-indigo-500"
                 />
               </div>
               <div>
@@ -712,7 +724,7 @@ export default function AprobarPlanPage() {
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value)}
                   placeholder="Ej: ¡Se ve excelente, adelante!"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white border border-indigo-200 text-sm outline-none focus:border-indigo-500"
                 />
               </div>
             </div>
@@ -721,7 +733,7 @@ export default function AprobarPlanPage() {
                 type="button"
                 onClick={handleApprove}
                 disabled={approving}
-                className="px-7 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white font-black text-sm shadow-lg transition-all cursor-pointer flex items-center gap-2"
+                className="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-black text-sm shadow-lg shadow-emerald-600/20 transition-all cursor-pointer flex items-center gap-2"
               >
                 {approving ? (
                   <>
