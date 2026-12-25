@@ -1,4 +1,132 @@
 import { generateFreeText } from '../gemini-free';
+import { adminStorage } from '../firebase-admin';
+
+async function generateVideoWithGeminiOmni(params: {
+  prompt: string;
+  userId: string;
+  postId: string;
+  durationSeconds?: number;
+}): Promise<string> {
+  const apiKey = process.env.GOOGLE_GENAI_API_KEY || process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('GOOGLE_GENAI_API_KEY no está configurada.');
+  }
+
+  const cleanPrompt = params.prompt.replace(/--ar\s+\d+:\d+/gi, '').trim();
+  const durationSec = Math.max(3, Math.min(15, Math.round(params.durationSeconds || 8)));
+
+  console.log(`[AgentVideoPremium] 🎬 Iniciando generación directa con gemini-omni-1.2-flash (Interactions API, ${durationSec}s, 9:16)...`);
+
+  const createRes = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'gemini-omni-1.2-flash',
+        input: cleanPrompt,
+        generation_config: {
+          video_config: { task: 'text_to_video' },
+        },
+        response_format: {
+          aspect_ratio: '9:16',
+          duration: `${durationSec}s`,
+          resolution: '720p',
+        },
+      }),
+    }
+  );
+
+  const createRaw = await createRes.text();
+  let interaction: any = null;
+  try {
+    interaction = JSON.parse(createRaw);
+  } catch {
+    throw new Error(`Respuesta inválida de Gemini Interactions API (HTTP ${createRes.status}): ${createRaw.slice(0, 200)}`);
+  }
+
+  if (!createRes.ok) {
+    const errMsg = interaction?.error?.message || createRaw.slice(0, 300);
+    throw new Error(`Error HTTP ${createRes.status} en Gemini Omni Interactions API: ${errMsg}`);
+  }
+
+  const interactionId = interaction?.id;
+  let current = interaction;
+
+  // Polling si la interacción es asíncrona
+  const maxWaitMs = 180_000;
+  const pollIntervalMs = 5_000;
+  const startedAt = Date.now();
+
+  while (
+    interactionId &&
+    current?.status &&
+    !['completed', 'succeeded', 'done', 'failed', 'cancelled'].includes(String(current.status).toLowerCase()) &&
+    Date.now() - startedAt < maxWaitMs
+  ) {
+    await new Promise((r) => setTimeout(r, pollIntervalMs));
+    const pollRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/interactions/${encodeURIComponent(interactionId)}?key=${encodeURIComponent(apiKey)}`
+    );
+    if (pollRes.ok) {
+      current = await pollRes.json();
+    }
+  }
+
+  if (['failed', 'cancelled'].includes(String(current?.status || '').toLowerCase())) {
+    throw new Error(`Gemini Omni falló: ${current?.error?.message || JSON.stringify(current?.error || current)}`);
+  }
+
+  // Extraer el video (base64 inline o URI descargable)
+  const outputs: any[] = Array.isArray(current?.outputs) ? current.outputs : [];
+  let videoBuffer: Buffer | null = null;
+  let mimeType = 'video/mp4';
+
+  for (const out of outputs) {
+    const parts = Array.isArray(out?.parts) ? out.parts : [out];
+    for (const part of parts) {
+      const b64 = part?.data || part?.inlineData?.data || part?.inline_data?.data;
+      const partMime = part?.mime_type || part?.mimeType || part?.inlineData?.mimeType || part?.inline_data?.mime_type || '';
+      const uri = part?.uri || part?.fileData?.fileUri || part?.file_data?.file_uri || part?.video?.uri;
+
+      if (b64 && (partMime.includes('video') || part?.type === 'video')) {
+        videoBuffer = Buffer.from(b64, 'base64');
+        if (partMime) mimeType = partMime;
+        break;
+      }
+      if (uri) {
+        const dlUrl = uri.includes('key=') ? uri : `${uri}${uri.includes('?') ? '&' : '?'}key=${encodeURIComponent(apiKey)}`;
+        const dlRes = await fetch(dlUrl);
+        if (dlRes.ok) {
+          videoBuffer = Buffer.from(await dlRes.arrayBuffer());
+          mimeType = dlRes.headers.get('content-type') || 'video/mp4';
+          break;
+        }
+      }
+    }
+    if (videoBuffer) break;
+  }
+
+  if (!videoBuffer || videoBuffer.length < 1000) {
+    throw new Error(`Gemini Omni completó pero no devolvió archivo de video descargable.`);
+  }
+
+  if (!adminStorage) {
+    throw new Error('Firebase Admin Storage no disponible para guardar el video.');
+  }
+
+  const bucket = adminStorage.bucket();
+  const filePath = `videos/${params.userId}/${params.postId}_${Date.now()}.mp4`;
+  const file = bucket.file(filePath);
+  await file.save(videoBuffer, {
+    metadata: { contentType: mimeType },
+    public: true,
+  });
+
+  const publicUrl = `https://storage.googleapis.com/${bucket.name}/${filePath}`;
+  console.log(`[AgentVideoPremium] ✅ Video generado con gemini-omni-1.2-flash y guardado en Storage: ${publicUrl}`);
+  return publicUrl;
+}
 
 export interface PremiumVideoAgentParams {
   postId: string;
@@ -60,7 +188,22 @@ IMPORTANTE: Finaliza SIEMPRE tu prompt con el texto exacto --ar 9:16`;
 
   console.log(`[AgentVideoPremium] Prompt de video final:`, optimizedPrompt);
 
-  // 2. Determinar webhooks (en n8n el flujo activo y verificado es video-premium)
+  // 2A. Intentar generación directa con Gemini Omni 1.2 Flash (Interactions API) sin depender de n8n
+  try {
+    const omniVideoUrl = await generateVideoWithGeminiOmni({
+      prompt: optimizedPrompt,
+      userId,
+      postId,
+      durationSeconds: 8,
+    });
+    if (omniVideoUrl) {
+      return omniVideoUrl;
+    }
+  } catch (omniErr: any) {
+    console.warn(`[AgentVideoPremium] ⚠️ Gemini Omni 1.2 Flash falló (${omniErr?.message || omniErr}). Intentando fallback vía webhook n8n...`);
+  }
+
+  // 2B. Fallback: Determinar webhooks (en n8n el flujo activo y verificado es video-premium)
   const startWebhookUrl = process.env.NEXT_PUBLIC_N8N_VIDEO_PREMIUM_URL || 
     'https://n8n.santisoft.cl/webhook/video-premium';
 
