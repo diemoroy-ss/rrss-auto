@@ -660,7 +660,16 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                 videoUrl = post.videoUrl;
             }
         } else {
-            if (!imageUrl && !videoUrl) {
+            const hasStyleDirective = Boolean(post.visualStyle || post.imageDirection);
+            const isUnprocessedBaseOnly = Boolean(
+                imageUrl &&
+                post.baseImageUrl &&
+                imageUrl === post.baseImageUrl &&
+                hasStyleDirective &&
+                post.keepOriginalPhoto !== true
+            );
+
+            if ((!imageUrl || isUnprocessedBaseOnly) && !videoUrl) {
                 infoLog += `Iniciando Agente 1 (Generación de Imagen con Claude-Banana & n8n/Pollinations)... `;
                 try {
                     const { generateImageWithAgent } = await import('../../../lib/agents/agent-image');
@@ -675,6 +684,8 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                     let resolvedProductPrice: string | undefined = post.productOfferPrice || post.productPrice || undefined;
                     let resolvedKeepOriginalPhoto: boolean = post.keepOriginalPhoto !== undefined
                         ? Boolean(post.keepOriginalPhoto)
+                        : hasStyleDirective
+                        ? false
                         : (targetProfile?.photoTreatment !== 'agent');
                     let resolvedFontStyle: any = post.fontStyle || "script_handwritten";
                     let imageSource: "uploaded_base" | "catalog_product" | "catalog_product_generated" | "business_description" = "business_description";
