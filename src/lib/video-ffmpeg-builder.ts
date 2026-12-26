@@ -15,6 +15,9 @@ export interface FfmpegReelParams {
   businessName?: string;
   baseImageUrl?: string;
   logoUrl?: string;
+  website?: string;
+  whatsapp?: string;
+  includeBrandFooter?: boolean;
   voice?: string;
 }
 
@@ -390,6 +393,10 @@ export async function enhanceVideoBufferWithTextAndSubtitles(params: {
   hookTitle?: string;
   script: string;
   voice?: string;
+  logoUrl?: string;
+  website?: string;
+  whatsapp?: string;
+  includeBrandFooter?: boolean;
 }): Promise<Buffer> {
   const {
     videoBuffer,
@@ -397,6 +404,10 @@ export async function enhanceVideoBufferWithTextAndSubtitles(params: {
     hookTitle = '',
     script,
     voice = process.env.EDGE_TTS_VOICE || 'es-CL-LorenzoNeural',
+    logoUrl = '',
+    website = '',
+    whatsapp = '',
+    includeBrandFooter = false,
   } = params;
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `omni-enh-${postId}-`));
@@ -446,7 +457,7 @@ export async function enhanceVideoBufferWithTextAndSubtitles(params: {
       return lines.join('\\N');
     };
 
-    // Construir archivo .ass con subtítulos + titular superior (hook)
+    // Construir archivo .ass con subtítulos + titular superior (hook) + pie de marca opcional
     const baseAss = buildAssSubtitlesFromText(shortDisplay, Math.min(clipDuration, voiceDuration));
     const cleanHookRaw = cleanTextForDisplay(hookTitle || '').replace(/[{}\\]/g, '');
     const wrappedHook = cleanHookRaw ? wrapAssText(cleanHookRaw, 26, 2) : '';
@@ -455,23 +466,61 @@ export async function enhanceVideoBufferWithTextAndSubtitles(params: {
       ? `Dialogue: 1,0:00:00.00,${formatAssTime(clipDuration)},HookBanner,,0,0,0,,${wrappedHook}\n`
       : '';
 
-    const fullAss = baseAss
-      .replace('Style: ReelSub,', `${hookStyleLine}\nStyle: ReelSub,`)
-      + hookEventLine;
+    // Pie de marca (sitio web + WhatsApp) debajo de los subtítulos
+    const cleanWeb = (website || '').replace(/^https?:\/\//i, '').replace(/\/$/, '').replace(/[{}\\]/g, '').trim();
+    const cleanWa = (whatsapp || '').replace(/[{}\\]/g, '').trim();
+    const footerParts = [
+      cleanWeb ? `${cleanWeb}` : '',
+      cleanWa ? `WhatsApp: ${cleanWa}` : '',
+    ].filter(Boolean);
+    const footerText = includeBrandFooter && footerParts.length > 0 ? footerParts.join('  •  ') : '';
+    const footerStyleLine = `Style: BrandFooter,Arial,34,&H00FFFFFF,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,0,0,3,12,0,2,60,60,115,1`;
+    const footerEventLine = footerText
+      ? `Dialogue: 2,0:00:00.00,${formatAssTime(clipDuration)},BrandFooter,,0,0,0,,${footerText}\n`
+      : '';
+
+    let fullAss = baseAss
+      .replace('Style: ReelSub,', `${hookStyleLine}\n${footerStyleLine}\nStyle: ReelSub,`)
+      + hookEventLine
+      + footerEventLine;
+
+    // Si hay pie de marca o logo, subir un poco los subtítulos para que no se solapen
+    if (includeBrandFooter && (footerText || logoUrl)) {
+      fullAss = fullAss.replace(',80,80,340,1', ',80,80,430,1');
+    }
     fs.writeFileSync(subsPath, fullAss, 'utf8');
+
+    // Descargar logo si includeBrandFooter está activo
+    let localLogoPath: string | null = null;
+    if (includeBrandFooter && logoUrl && logoUrl.startsWith('http')) {
+      const candidateLogo = path.join(tmpDir, 'brand_logo.png');
+      const ok = await downloadToFile(logoUrl, candidateLogo);
+      if (ok) localLogoPath = candidateLogo;
+    }
 
     const escapedSubs = escapePathForFfmpegFilter(subsPath);
     const args: string[] = ['-y', '-i', inputPath];
+    let voiceInputIdx = -1;
+    let logoInputIdx = -1;
 
     if (hasVoice) {
+      voiceInputIdx = 1;
       args.push('-i', voicePath);
+    }
+    if (localLogoPath) {
+      logoInputIdx = hasVoice ? 2 : 1;
+      args.push('-i', localLogoPath);
+    }
+
+    if (logoInputIdx !== -1) {
+      const logoY = footerText ? 'H-300' : 'H-220';
       args.push(
-        '-vf',
-        `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,ass='${escapedSubs}'`,
+        '-filter_complex',
+        `[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,ass='${escapedSubs}'[vbase];[${logoInputIdx}:v]scale=120:-1[logo];[vbase][logo]overlay=(W-w)/2:${logoY}[vout]`,
         '-map',
-        '0:v:0',
+        '[vout]',
         '-map',
-        '1:a:0',
+        hasVoice ? `${voiceInputIdx}:a:0` : '0:a?',
         '-t',
         String(clipDuration)
       );
@@ -482,7 +531,7 @@ export async function enhanceVideoBufferWithTextAndSubtitles(params: {
         '-map',
         '0:v:0',
         '-map',
-        '0:a?',
+        hasVoice ? `${voiceInputIdx}:a:0` : '0:a?',
         '-t',
         String(clipDuration)
       );

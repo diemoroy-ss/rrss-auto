@@ -64,6 +64,7 @@ export default function PostDetailModal({
 }: PostDetailModalProps) {
   const [isGeneratingVideoPreview, setIsGeneratingVideoPreview] = useState(false);
   const [videoGenError, setVideoGenError] = useState("");
+  const [includeBrandFooter, setIncludeBrandFooter] = useState(true);
 
   if (!post) return null;
 
@@ -79,7 +80,7 @@ export default function PostDetailModal({
           "Content-Type": "application/json",
           ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
         },
-        body: JSON.stringify({ postId: post.id, videoEngine: engine }),
+        body: JSON.stringify({ postId: post.id, videoEngine: engine, includeBrandFooter }),
       });
       const data = await res.json();
       if (!res.ok || !data?.success) {
@@ -392,6 +393,17 @@ export default function PostDetailModal({
               {/* Botón generar video (para Reels) o imagen con estilo (para Posts/Carruseles/Historias) */}
               {post.type === "Reel" ? (
                 <div className="space-y-2.5">
+                  <label className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={includeBrandFooter}
+                      onChange={(e) => setIncludeBrandFooter(e.target.checked)}
+                      className="w-4 h-4 rounded accent-indigo-600 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-700">
+                      Incluir logo, sitio web y WhatsApp debajo de los subtítulos
+                    </span>
+                  </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <button
                       type="button"

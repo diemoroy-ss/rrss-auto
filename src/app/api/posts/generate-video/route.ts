@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { postId, videoEngine = 'auto' } = body;
+    const { postId, videoEngine = 'auto', includeBrandFooter = true } = body;
     if (!postId) {
       return NextResponse.json({ error: 'Falta postId' }, { status: 400 });
     }
@@ -69,7 +69,10 @@ export async function POST(req: NextRequest) {
         rubro: targetProfile?.rubro || targetProfile?.businessType || 'General',
         businessDescription: targetProfile?.businessDescription || '',
         userId: post.userId,
-        logoUrl: targetProfile?.logoUrl || post.logoUrl || '',
+        logoUrl: targetProfile?.logoUrl || targetProfile?.logo || post.logoUrl || '',
+        website: targetProfile?.website || '',
+        whatsapp: targetProfile?.whatsapp || targetProfile?.phone || '',
+        includeBrandFooter: Boolean(includeBrandFooter),
         businessName: targetProfile?.name || '',
         imageUrl: resolvedBaseImage,
         promptOverride: post.videoPrompt || undefined,

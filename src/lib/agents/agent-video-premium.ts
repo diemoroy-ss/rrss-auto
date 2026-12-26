@@ -9,6 +9,10 @@ async function generateVideoWithGeminiOmni(params: {
   durationSeconds?: number;
   hookTitle?: string;
   script?: string;
+  logoUrl?: string;
+  website?: string;
+  whatsapp?: string;
+  includeBrandFooter?: boolean;
 }): Promise<string> {
   const apiKey = process.env.GOOGLE_GENAI_API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -131,6 +135,10 @@ async function generateVideoWithGeminiOmni(params: {
         postId: params.postId,
         hookTitle: params.hookTitle,
         script: params.script || params.hookTitle || '',
+        logoUrl: params.logoUrl,
+        website: params.website,
+        whatsapp: params.whatsapp,
+        includeBrandFooter: params.includeBrandFooter,
       });
       mimeType = 'video/mp4';
       console.log(`[AgentVideoPremium] ✨ Video de Gemini Omni enriquecido con titular, subtítulos y voz en off.`);
@@ -173,6 +181,10 @@ export interface PremiumVideoAgentParams {
   motionStyle?: string;
   /** Guión / copy distinto al titular para la voz en off y subtítulos */
   voiceScript?: string;
+  /** Datos de pie de marca opcionales debajo de los subtítulos */
+  website?: string;
+  whatsapp?: string;
+  includeBrandFooter?: boolean;
   /** Motor de video: 'auto' (Omni si hay cuota, luego FFmpeg), 'omni' (Gemini Omni), 'ffmpeg' (FFmpeg + Edge TTS) */
   videoEngine?: 'auto' | 'omni' | 'ffmpeg';
   /** @deprecated Remotion descartado; se mantiene solo por compatibilidad de tipos */
@@ -192,6 +204,9 @@ export async function generatePremiumVideoWithAgent(params: PremiumVideoAgentPar
     promptOverride,
     motionStyle = 'cinematic_slow_push_in',
     voiceScript,
+    website = '',
+    whatsapp = '',
+    includeBrandFooter = false,
     videoEngine = 'auto',
   } = params;
 
@@ -275,6 +290,10 @@ IMPORTANTE: Finaliza SIEMPRE tu prompt con el texto exacto --ar 9:16`;
       durationSeconds: 8,
       hookTitle: idea,
       script: voiceScript || idea,
+      logoUrl,
+      website,
+      whatsapp,
+      includeBrandFooter,
     });
     if (omniVideoUrl) {
       return omniVideoUrl;
