@@ -7,6 +7,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useProfile } from "../../contexts/ProfileContext";
 import { useQuota } from "../../hooks/useQuota";
+import ReferenceReelsManager from "../video/ReferenceReelsManager";
 import { 
   FLOW_COMMANDS, 
   FlowCommandDef, 
@@ -655,6 +656,9 @@ export function VideoPromptsView() {
 
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8 animate-fadeIn">
+      {/* ── MIS REELS DE REFERENCIA (MÁX. 3 POR RUBRO) ── */}
+      <ReferenceReelsManager rubro={activeProfile?.rubro || (activeProfile as any)?.businessType || "general"} />
+
       {/* ── HEADER LIMPIO & BARRA DE ACCIONES ── */}
       <div className="bg-white rounded-3xl p-6 md:p-8 border border-slate-200/80 shadow-sm space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
