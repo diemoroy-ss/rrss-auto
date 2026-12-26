@@ -9,7 +9,15 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    serverComponentsExternalPackages: ['@google-cloud/tasks', '@remotion/bundler', '@remotion/renderer']
+    serverComponentsExternalPackages: [
+      '@google-cloud/tasks',
+      '@remotion/bundler',
+      '@remotion/renderer',
+      'msedge-tts',
+      'ws',
+      'bufferutil',
+      'utf-8-validate',
+    ]
   },
   outputFileTracing: false,
   async headers() {
