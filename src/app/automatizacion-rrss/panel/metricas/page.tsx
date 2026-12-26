@@ -209,23 +209,39 @@ export default function MetricasDashboard() {
   // 6. Generación de Datos para el Gráfico (Días vs Semanas)
   const chartData = useMemo(() => {
     if (chartTemporalMode === "days") {
-      // Orden cronológico, últimos 10 a 14 posts
-      return [...publishedPosts]
-        .sort((a, b) => {
-          const dateA = a.scheduledFor?.toMillis ? a.scheduledFor.toMillis() : 0;
-          const dateB = b.scheduledFor?.toMillis ? b.scheduledFor.toMillis() : 0;
-          return dateA - dateB;
-        })
-        .slice(-12)
-        .map((post) => {
-          const dateObj = post.scheduledFor?.toDate ? post.scheduledFor.toDate() : new Date();
-          return {
-            name: format(dateObj, "d MMM", { locale: es }),
-            Alcance: post.metrics?.reach || post.metrics?.impressions || 0,
-            Interacciones:
-              (post.metrics?.likes || 0) + (post.metrics?.comments || 0) + (post.metrics?.shares || 0),
-          };
-        });
+      // Agrupar por día único (yyyy-MM-dd) para evitar etiquetas duplicadas en el eje X y tooltips cruzados
+      const byDay = new Map<string, { sortKey: number; name: string; Alcance: number; Interacciones: number }>();
+
+      publishedPosts.forEach((post) => {
+        const dateObj = post.scheduledFor?.toDate
+          ? post.scheduledFor.toDate()
+          : post.publishedAt?.toDate
+          ? post.publishedAt.toDate()
+          : new Date();
+        const dayKey = format(dateObj, "yyyy-MM-dd");
+        const dayLabel = format(dateObj, "d MMM", { locale: es });
+        const reach = post.metrics?.reach || post.metrics?.impressions || 0;
+        const inter =
+          (post.metrics?.likes || 0) + (post.metrics?.comments || 0) + (post.metrics?.shares || 0);
+
+        const existing = byDay.get(dayKey);
+        if (existing) {
+          existing.Alcance += reach;
+          existing.Interacciones += inter;
+        } else {
+          byDay.set(dayKey, {
+            sortKey: new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()).getTime(),
+            name: dayLabel,
+            Alcance: reach,
+            Interacciones: inter,
+          });
+        }
+      });
+
+      return Array.from(byDay.values())
+        .sort((a, b) => a.sortKey - b.sortKey)
+        .slice(-14)
+        .map(({ name, Alcance, Interacciones }) => ({ name, Alcance, Interacciones }));
     }
 
     // Modo semanas: Agrupar en 4 semanas del mes
