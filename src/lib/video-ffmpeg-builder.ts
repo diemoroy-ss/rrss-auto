@@ -377,3 +377,120 @@ export async function generateReelWithFfmpeg(params: FfmpegReelParams): Promise<
     }
   }
 }
+
+/**
+ * Toma un Buffer MP4 generado por Gemini Omni y le superpone:
+ * - Titular superior (hook) en zona segura
+ * - Locución en off con Edge TTS (ajustada a la duración del clip)
+ * - Subtítulos dinámicos .ass sincronizados
+ */
+export async function enhanceVideoBufferWithTextAndSubtitles(params: {
+  videoBuffer: Buffer;
+  postId: string;
+  hookTitle?: string;
+  script: string;
+  voice?: string;
+}): Promise<Buffer> {
+  const {
+    videoBuffer,
+    postId,
+    hookTitle = '',
+    script,
+    voice = process.env.EDGE_TTS_VOICE || 'es-CL-LorenzoNeural',
+  } = params;
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `omni-enh-${postId}-`));
+  try {
+    const inputPath = path.join(tmpDir, 'omni_raw.mp4');
+    const voicePath = path.join(tmpDir, 'voice.mp3');
+    const subsPath = path.join(tmpDir, 'subs.ass');
+    const outPath = path.join(tmpDir, 'omni_enhanced.mp4');
+
+    fs.writeFileSync(inputPath, videoBuffer);
+    const clipDuration = await getMediaDurationSeconds(inputPath);
+
+    // Recortar guión si es muy largo para un clip corto (~2.6 palabras/seg)
+    const rawDisplay = cleanTextForDisplay(script || hookTitle || '');
+    const maxWords = Math.max(10, Math.round(clipDuration * 2.6));
+    const displayWords = rawDisplay.split(/\s+/).filter(Boolean).slice(0, maxWords);
+    const shortDisplay = displayWords.join(' ');
+    const shortSpeech = normalizeTextForSpanishSpeech(shortDisplay);
+
+    let hasVoice = false;
+    let voiceDuration = clipDuration;
+    if (shortSpeech.length > 3) {
+      try {
+        await synthesizeEdgeTts(shortSpeech, voice, voicePath);
+        voiceDuration = await getMediaDurationSeconds(voicePath);
+        hasVoice = true;
+      } catch (ttsErr) {
+        console.warn('[FfmpegReelBuilder] Edge TTS falló al enriquecer video Omni, continuando solo con subtítulos:', ttsErr);
+      }
+    }
+
+    // Construir archivo .ass con subtítulos + titular superior (hook)
+    const baseAss = buildAssSubtitlesFromText(shortDisplay, Math.min(clipDuration, voiceDuration));
+    const cleanHook = cleanTextForDisplay(hookTitle || '').slice(0, 72).replace(/[{}\\]/g, '');
+    const hookStyleLine = `Style: HookBanner,Arial,54,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB0000000,-1,0,0,0,100,100,0,0,3,16,0,8,70,70,220,1`;
+    const hookEventLine = cleanHook
+      ? `Dialogue: 1,0:00:00.00,${formatAssTime(clipDuration)},HookBanner,,0,0,0,,${cleanHook}\n`
+      : '';
+
+    const fullAss = baseAss
+      .replace('Style: ReelSub,', `${hookStyleLine}\nStyle: ReelSub,`)
+      + hookEventLine;
+    fs.writeFileSync(subsPath, fullAss, 'utf8');
+
+    const escapedSubs = escapePathForFfmpegFilter(subsPath);
+    const args: string[] = ['-y', '-i', inputPath];
+
+    if (hasVoice) {
+      args.push('-i', voicePath);
+      args.push(
+        '-vf',
+        `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,ass='${escapedSubs}'`,
+        '-map',
+        '0:v:0',
+        '-map',
+        '1:a:0',
+        '-shortest'
+      );
+    } else {
+      args.push(
+        '-vf',
+        `scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,ass='${escapedSubs}'`,
+        '-map',
+        '0:v:0',
+        '-map',
+        '0:a?'
+      );
+    }
+
+    args.push(
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-crf',
+      '22',
+      '-pix_fmt',
+      'yuv420p',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '128k',
+      '-movflags',
+      '+faststart',
+      outPath
+    );
+
+    await execFileAsync('ffmpeg', args);
+    return fs.readFileSync(outPath);
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      // Ignorar limpieza temporal
+    }
+  }
+}

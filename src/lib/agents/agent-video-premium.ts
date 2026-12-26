@@ -7,6 +7,8 @@ async function generateVideoWithGeminiOmni(params: {
   userId: string;
   postId: string;
   durationSeconds?: number;
+  hookTitle?: string;
+  script?: string;
 }): Promise<string> {
   const apiKey = process.env.GOOGLE_GENAI_API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -117,7 +119,24 @@ async function generateVideoWithGeminiOmni(params: {
   }
 
   if (!videoBuffer || videoBuffer.length < 1000) {
-    throw new Error(`Gemini Omni completÃ³ pero no devolviÃ³ archivo de video descargable.`);
+    throw new Error(`Gemini Omni completó pero no devolvió archivo de video descargable.`);
+  }
+
+  // Enriquecer el video de Gemini Omni con titular superior, subtítulos dinámicos y voz en off (FFmpeg + Edge TTS)
+  if (params.hookTitle || params.script) {
+    try {
+      const { enhanceVideoBufferWithTextAndSubtitles } = await import('../video-ffmpeg-builder');
+      videoBuffer = await enhanceVideoBufferWithTextAndSubtitles({
+        videoBuffer,
+        postId: params.postId,
+        hookTitle: params.hookTitle,
+        script: params.script || params.hookTitle || '',
+      });
+      mimeType = 'video/mp4';
+      console.log(`[AgentVideoPremium] ✨ Video de Gemini Omni enriquecido con titular, subtítulos y voz en off.`);
+    } catch (enhErr: any) {
+      console.warn(`[AgentVideoPremium] ⚠️ No se pudieron agregar subtítulos al video Omni, subiendo original:`, enhErr?.message || enhErr);
+    }
   }
 
   if (!adminStorage) {
@@ -251,6 +270,8 @@ IMPORTANTE: Finaliza SIEMPRE tu prompt con el texto exacto --ar 9:16`;
       userId,
       postId,
       durationSeconds: 8,
+      hookTitle: idea,
+      script: idea,
     });
     if (omniVideoUrl) {
       return omniVideoUrl;
