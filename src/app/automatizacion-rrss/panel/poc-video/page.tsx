@@ -129,6 +129,9 @@ function VideoPoCContent() {
   const [videoRenderMode, setVideoRenderMode] = useState<"omni" | "ffmpeg">("omni");
   const [ttsVoice, setTtsVoice] = useState<string>("es-CL-LorenzoNeural");
   const [targetDuration, setTargetDuration] = useState<number>(20);
+  const [referenceReels, setReferenceReels] = useState<{ name: string; url: string; sizeMb: number }[]>([]);
+  const [isUploadingRefReel, setIsUploadingRefReel] = useState(false);
+  const [refReelMsg, setRefReelMsg] = useState("");
   const [isGeneratingN8nVideo, setIsGeneratingN8nVideo] = useState<boolean>(false);
   const [n8nGeneratedVideoUrl, setN8nGeneratedVideoUrl] = useState<string>("");
   const [n8nGenerationError, setN8nGenerationError] = useState<string>("");
@@ -197,6 +200,61 @@ function VideoPoCContent() {
 
   const handleRemoveReelImage = (idxToRemove: number) => {
     setUploadedReelImages((prev) => prev.filter((_, i) => i !== idxToRemove));
+  };
+
+  const loadReferenceReels = async (targetRubro: string) => {
+    try {
+      const res = await fetch(`/api/poc/video/reference-reels?rubro=${encodeURIComponent(targetRubro || "general")}`);
+      const data = await res.json();
+      if (data?.success && Array.isArray(data.reels)) {
+        setReferenceReels(data.reels);
+      }
+    } catch {
+      // Silencioso
+    }
+  };
+
+  useEffect(() => {
+    loadReferenceReels(rubro || "general");
+  }, [rubro]);
+
+  const handleUploadReferenceReel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingRefReel(true);
+    setRefReelMsg("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("rubro", rubro || "general");
+      const res = await fetch("/api/poc/video/reference-reels", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || "No se pudo subir el Reel de referencia.");
+      }
+      setRefReelMsg("✅ Reel de referencia subido correctamente.");
+      await loadReferenceReels(rubro || "general");
+    } catch (err: any) {
+      setRefReelMsg(`⚠️ ${err?.message || "Error al subir el video."}`);
+    } finally {
+      setIsUploadingRefReel(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleDeleteReferenceReel = async (fileName: string) => {
+    try {
+      await fetch(
+        `/api/poc/video/reference-reels?rubro=${encodeURIComponent(rubro || "general")}&file=${encodeURIComponent(fileName)}`,
+        { method: "DELETE" }
+      );
+      await loadReferenceReels(rubro || "general");
+    } catch {
+      // Silencioso
+    }
   };
 
   const handleGenerateN8nVideo = async () => {
@@ -944,6 +1002,67 @@ function VideoPoCContent() {
                     </label>
                   )}
                 </div>
+              </div>
+
+              {/* REELS DE EJEMPLO / REFERENCIA POR RUBRO */}
+              <div className="space-y-2.5 p-4 bg-indigo-50/40 rounded-2xl border border-indigo-200/70">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <label className="text-xs font-black text-indigo-950 flex items-center gap-1.5">
+                      <span>🎞️ Reels de Ejemplo / Referencia</span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">
+                        {referenceReels.length} {referenceReels.length === 1 ? "video" : "videos"}
+                      </span>
+                    </label>
+                    <p className="text-[11px] text-slate-600 mt-0.5">
+                      Sube clips verticales 9:16 de cómo te gustaría que se vean tus Reels. Se usarán automáticamente como base visual para el rubro <strong>{rubro || "General"}</strong>.
+                    </p>
+                  </div>
+                  <label className={`px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer shrink-0 transition-all shadow-xs ${isUploadingRefReel ? "opacity-50 pointer-events-none" : ""}`}>
+                    <span>{isUploadingRefReel ? "Subiendo..." : "📤 Subir Reel (.mp4)"}</span>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/quicktime,video/webm"
+                      className="hidden"
+                      disabled={isUploadingRefReel}
+                      onChange={handleUploadReferenceReel}
+                    />
+                  </label>
+                </div>
+
+                {refReelMsg && (
+                  <p className="text-[11px] font-bold text-indigo-800">{refReelMsg}</p>
+                )}
+
+                {referenceReels.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {referenceReels.map((r) => (
+                      <div
+                        key={r.name}
+                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-indigo-200/80 text-[11px] font-bold text-slate-700 shadow-2xs"
+                      >
+                        <a
+                          href={r.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-indigo-700 hover:underline max-w-[160px] truncate"
+                          title={r.name}
+                        >
+                          🎬 {r.name}
+                        </a>
+                        <span className="text-[10px] text-slate-400">({r.sizeMb} MB)</span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteReferenceReel(r.name)}
+                          className="text-rose-500 hover:text-rose-700 font-black cursor-pointer"
+                          title="Eliminar clip"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* INFO MOTOR SIN LÍMITE DE 10S */}
