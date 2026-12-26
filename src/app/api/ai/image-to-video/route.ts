@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generatePremiumVideoWithAgent } from "../../../../lib/agents/agent-video-premium";
+import { generateReelWithFfmpeg } from "../../../../lib/video-ffmpeg-builder";
 import { adminAuth, adminDb } from "../../../../lib/firebase-admin";
 import { 
   getVideoQuotaUsageAdmin, 
@@ -81,20 +81,16 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    console.log(`[API /ai/image-to-video] Procesando generación de video para usuario ${finalUserId}. RenderMode: ${renderMode}, MotionStyle: ${motionStyle}`);
+    console.log(`[API /ai/image-to-video] Generando Reel con FFmpeg + Edge TTS para usuario ${finalUserId}.`);
 
-    const videoUrl = await generatePremiumVideoWithAgent({
+    const videoUrl = await generateReelWithFfmpeg({
       postId,
-      idea: prompt || `Video publicitario para ${businessName || rubro}`,
-      imageUrl,
-      promptOverride: prompt,
-      motionStyle,
-      renderMode: renderMode === "remotion" ? "remotion" : "raw",
+      userId: finalUserId,
+      script: prompt || `Descubre lo mejor de ${businessName || rubro}. Escríbenos hoy mismo.`,
       rubro,
       businessName,
+      baseImageUrl: imageUrl,
       logoUrl,
-      showWatermark,
-      userId: finalUserId,
     });
 
     // Registrar consumo en cuota

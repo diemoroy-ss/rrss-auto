@@ -1,0 +1,363 @@
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
+import { adminStorage } from './firebase-admin';
+
+const execFileAsync = promisify(execFile);
+
+export interface FfmpegReelParams {
+  postId: string;
+  userId?: string;
+  script: string;
+  rubro?: string;
+  businessName?: string;
+  baseImageUrl?: string;
+  logoUrl?: string;
+  voice?: string;
+}
+
+function slugifyRubro(rubro?: string): string {
+  return (rubro || 'general')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'general';
+}
+
+function listFilesByExt(dirPath: string, exts: string[]): string[] {
+  if (!fs.existsSync(dirPath)) return [];
+  return fs
+    .readdirSync(dirPath)
+    .filter((f) => exts.some((ext) => f.toLowerCase().endsWith(ext)))
+    .map((f) => path.join(dirPath, f));
+}
+
+function formatAssTime(seconds: number): string {
+  const s = Math.max(0, seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = Math.floor(s % 60);
+  const cs = Math.floor((s - Math.floor(s)) * 100);
+  return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+}
+
+function cleanTextForSpeech(raw: string): string {
+  return raw
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/#\S+/g, '')
+    .replace(/[*_`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildAssSubtitlesFromText(text: string, totalDurationSec: number): string {
+  const words = text.split(/\s+/).filter(Boolean);
+  const chunks: string[] = [];
+  const wordsPerChunk = 4;
+  for (let i = 0; i < words.length; i += wordsPerChunk) {
+    chunks.push(words.slice(i, i + wordsPerChunk).join(' '));
+  }
+  if (chunks.length === 0) chunks.push(' ');
+
+  const safeDuration = Math.max(3, totalDurationSec);
+  const sliceSec = safeDuration / chunks.length;
+
+  const header = `[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: ReelSub,Arial,68,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,5,2,2,80,80,340,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+`;
+
+  const events = chunks.map((chunk, idx) => {
+    const start = formatAssTime(idx * sliceSec);
+    const end = formatAssTime((idx + 1) * sliceSec);
+    const escaped = chunk.replace(/[{}\\]/g, '');
+    return `Dialogue: 0,${start},${end},ReelSub,,0,0,0,,${escaped}`;
+  });
+
+  return header + events.join('\n') + '\n';
+}
+
+async function getMediaDurationSeconds(filePath: string): Promise<number> {
+  try {
+    const { stdout } = await execFileAsync('ffprobe', [
+      '-v',
+      'error',
+      '-show_entries',
+      'format=duration',
+      '-of',
+      'default=noprint_wrappers=1:nokey=1',
+      filePath,
+    ]);
+    const parsed = parseFloat(stdout.trim());
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 10;
+  } catch {
+    return 10;
+  }
+}
+
+async function synthesizeEdgeTts(text: string, voice: string, outMp3Path: string): Promise<void> {
+  const { MsEdgeTTS, OUTPUT_FORMAT } = await import('msedge-tts');
+  const tts = new MsEdgeTTS();
+  await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+  const { audioStream } = tts.toStream(text);
+
+  await new Promise<void>((resolve, reject) => {
+    const writeStream = fs.createWriteStream(outMp3Path);
+    audioStream.pipe(writeStream);
+    audioStream.on('error', reject);
+    writeStream.on('error', reject);
+    writeStream.on('finish', () => resolve());
+  });
+}
+
+async function downloadToFile(url: string, destPath: string): Promise<boolean> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return false;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 100) return false;
+    fs.writeFileSync(destPath, buf);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function escapePathForFfmpegFilter(filePath: string): string {
+  return filePath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
+}
+
+/**
+ * Genera un Reel vertical 1080x1920 (9:16) 100% local con FFmpeg + Edge TTS + subtítulos .ass
+ * usando clips de referencia por rubro (public/video-refs/<rubro>/) o animando la imagen base.
+ * Sin límite de 10 segundos y costo $0.
+ */
+export async function generateReelWithFfmpeg(params: FfmpegReelParams): Promise<string> {
+  const {
+    postId,
+    userId = 'system',
+    script,
+    rubro = 'general',
+    baseImageUrl,
+    voice = process.env.EDGE_TTS_VOICE || 'es-CL-LorenzoNeural',
+  } = params;
+
+  const cleanScript = cleanTextForSpeech(script || 'Descubre cómo podemos ayudarte hoy.');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `reel-${postId}-`));
+
+  try {
+    const voicePath = path.join(tmpDir, 'voice.mp3');
+    const subsPath = path.join(tmpDir, 'subs.ass');
+    const rawVideoPath = path.join(tmpDir, 'base_video.mp4');
+    const finalVideoPath = path.join(tmpDir, 'final_reel.mp4');
+
+    // 1. Generar voz con Edge TTS
+    console.log(`[FfmpegReelBuilder] 🎙️ Generando voz Edge TTS (${voice}) para post ${postId}...`);
+    await synthesizeEdgeTts(cleanScript, voice, voicePath);
+    const voiceDuration = await getMediaDurationSeconds(voicePath);
+    const targetDuration = Math.max(5, Math.min(60, Math.ceil(voiceDuration + 0.8)));
+
+    // 2. Generar subtítulos dinámicos .ass sincronizados
+    const assContent = buildAssSubtitlesFromText(cleanScript, voiceDuration);
+    fs.writeFileSync(subsPath, assContent, 'utf8');
+
+    // 3. Buscar clips de referencia 9:16 por rubro (o carpeta general)
+    const refsRoot = path.join(process.cwd(), 'public', 'video-refs');
+    const rubroSlug = slugifyRubro(rubro);
+    let refClips = listFilesByExt(path.join(refsRoot, rubroSlug), ['.mp4', '.mov', '.webm']);
+    if (refClips.length === 0) {
+      refClips = listFilesByExt(path.join(refsRoot, 'general'), ['.mp4', '.mov', '.webm']);
+    }
+
+    if (refClips.length > 0) {
+      // Mezclar / encadenar clips de referencia hasta cubrir targetDuration
+      const shuffled = [...refClips].sort(() => Math.random() - 0.5);
+      const concatListPath = path.join(tmpDir, 'concat.txt');
+      const normalizedClips: string[] = [];
+      let accumulated = 0;
+      let clipIdx = 0;
+
+      while (accumulated < targetDuration && clipIdx < 12) {
+        const srcClip = shuffled[clipIdx % shuffled.length];
+        const normPath = path.join(tmpDir, `clip_${clipIdx}.mp4`);
+        const clipLen = Math.min(5, Math.max(2, targetDuration - accumulated));
+        await execFileAsync('ffmpeg', [
+          '-y',
+          '-i',
+          srcClip,
+          '-t',
+          String(clipLen),
+          '-vf',
+          'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,format=yuv420p',
+          '-an',
+          '-c:v',
+          'libx264',
+          '-preset',
+          'veryfast',
+          '-crf',
+          '23',
+          normPath,
+        ]);
+        normalizedClips.push(normPath);
+        accumulated += clipLen;
+        clipIdx++;
+      }
+
+      const concatTxt = normalizedClips
+        .map((p) => `file '${p.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`)
+        .join('\n');
+      fs.writeFileSync(concatListPath, concatTxt, 'utf8');
+
+      await execFileAsync('ffmpeg', [
+        '-y',
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        concatListPath,
+        '-t',
+        String(targetDuration),
+        '-c',
+        'copy',
+        rawVideoPath,
+      ]);
+    } else if (baseImageUrl && baseImageUrl.startsWith('http')) {
+      // Animar la imagen base con zoom suave (Ken Burns) 1080x1920
+      const baseImgPath = path.join(tmpDir, 'base_img.jpg');
+      const downloaded = await downloadToFile(baseImageUrl, baseImgPath);
+      if (downloaded) {
+        const totalFrames = targetDuration * 30;
+        await execFileAsync('ffmpeg', [
+          '-y',
+          '-loop',
+          '1',
+          '-i',
+          baseImgPath,
+          '-vf',
+          `scale=1280:2276:force_original_aspect_ratio=increase,crop=1280:2276,zoompan=z='min(zoom+0.0008,1.15)':d=${totalFrames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30,format=yuv420p`,
+          '-t',
+          String(targetDuration),
+          '-c:v',
+          'libx264',
+          '-preset',
+          'veryfast',
+          '-crf',
+          '23',
+          rawVideoPath,
+        ]);
+      }
+    }
+
+    // Si no hubo clips ni imagen descargable, crear fondo oscuro degradado
+    if (!fs.existsSync(rawVideoPath)) {
+      await execFileAsync('ffmpeg', [
+        '-y',
+        '-f',
+        'lavfi',
+        '-i',
+        `color=c=#0f172a:s=1080x1920:d=${targetDuration}:r=30`,
+        '-c:v',
+        'libx264',
+        '-preset',
+        'veryfast',
+        '-pix_fmt',
+        'yuv420p',
+        rawVideoPath,
+      ]);
+    }
+
+    // 4. Buscar música de fondo opcional en public/audio/bg-music/
+    const bgMusicFiles = listFilesByExt(
+      path.join(process.cwd(), 'public', 'audio', 'bg-music'),
+      ['.mp3', '.m4a', '.wav']
+    );
+    const bgMusicPath = bgMusicFiles.length > 0
+      ? bgMusicFiles[Math.floor(Math.random() * bgMusicFiles.length)]
+      : null;
+
+    // 5. Ensamblar video final: video + subtítulos .ass + voz + música opcional
+    const escapedSubs = escapePathForFfmpegFilter(subsPath);
+    const ffmpegArgs: string[] = ['-y', '-i', rawVideoPath, '-i', voicePath];
+
+    if (bgMusicPath) {
+      ffmpegArgs.push('-stream_loop', '-1', '-i', bgMusicPath);
+      ffmpegArgs.push(
+        '-filter_complex',
+        `[0:v]ass='${escapedSubs}'[vout];[1:a]volume=1.0[voice];[2:a]volume=0.14[bgm];[voice][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]`,
+        '-map',
+        '[vout]',
+        '-map',
+        '[aout]'
+      );
+    } else {
+      ffmpegArgs.push(
+        '-vf',
+        `ass='${escapedSubs}'`,
+        '-map',
+        '0:v:0',
+        '-map',
+        '1:a:0'
+      );
+    }
+
+    ffmpegArgs.push(
+      '-t',
+      String(targetDuration),
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-crf',
+      '22',
+      '-pix_fmt',
+      'yuv420p',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '128k',
+      '-movflags',
+      '+faststart',
+      finalVideoPath
+    );
+
+    console.log(`[FfmpegReelBuilder] 🎬 Renderizando Reel final (${targetDuration}s, 1080x1920)...`);
+    await execFileAsync('ffmpeg', ffmpegArgs);
+
+    // 6. Subir a Firebase Storage
+    if (!adminStorage) {
+      throw new Error('Firebase Admin Storage no disponible para guardar el Reel.');
+    }
+
+    const bucket = adminStorage.bucket();
+    const storagePath = `videos/${userId}/${postId}_ffmpeg_${Date.now()}.mp4`;
+    const videoBuffer = fs.readFileSync(finalVideoPath);
+    const file = bucket.file(storagePath);
+    await file.save(videoBuffer, {
+      metadata: { contentType: 'video/mp4' },
+      public: true,
+    });
+
+    const publicUrl = `https://storage.googleapis.com/${bucket.name}/${storagePath}`;
+    console.log(`[FfmpegReelBuilder] ✅ Reel local generado y subido: ${publicUrl}`);
+    return publicUrl;
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      // Ignorar limpieza temporal
+    }
+  }
+}

@@ -188,7 +188,21 @@ IMPORTANTE: Finaliza SIEMPRE tu prompt con el texto exacto --ar 9:16`;
 
   console.log(`[AgentVideoPremium] Prompt de video final:`, optimizedPrompt);
 
-  // 2A. Intentar generación directa con Gemini Omni 1.2 Flash (Interactions API) sin depender de n8n
+  // 2A. Si VIDEO_ENGINE=ffmpeg, usar el motor local FFmpeg + Edge TTS directamente (sin Gemini, sin límite de 10s)
+  if ((process.env.VIDEO_ENGINE || '').toLowerCase() === 'ffmpeg') {
+    const { generateReelWithFfmpeg } = await import('../video-ffmpeg-builder');
+    return await generateReelWithFfmpeg({
+      postId,
+      userId,
+      script: idea || businessName || rubro,
+      rubro,
+      businessName,
+      baseImageUrl: imageUrl,
+      logoUrl,
+    });
+  }
+
+  // 2B. Intentar generación directa con Gemini Omni 1.2 Flash (Interactions API) sin depender de n8n
   try {
     const omniVideoUrl = await generateVideoWithGeminiOmni({
       prompt: optimizedPrompt,
@@ -200,10 +214,29 @@ IMPORTANTE: Finaliza SIEMPRE tu prompt con el texto exacto --ar 9:16`;
       return omniVideoUrl;
     }
   } catch (omniErr: any) {
-    console.warn(`[AgentVideoPremium] ⚠️ Gemini Omni 1.2 Flash falló (${omniErr?.message || omniErr}). Intentando fallback vía webhook n8n...`);
+    console.warn(`[AgentVideoPremium] ⚠️ Gemini Omni 1.2 Flash falló (${omniErr?.message || omniErr}). Intentando fallback local FFmpeg + Edge TTS...`);
   }
 
-  // 2B. Fallback: Determinar webhooks (en n8n el flujo activo y verificado es video-premium)
+  // 2C. Fallback local gratuito con FFmpeg + Edge TTS + clips de referencia / imagen animada
+  try {
+    const { generateReelWithFfmpeg } = await import('../video-ffmpeg-builder');
+    const localVideoUrl = await generateReelWithFfmpeg({
+      postId,
+      userId,
+      script: idea || businessName || rubro,
+      rubro,
+      businessName,
+      baseImageUrl: imageUrl,
+      logoUrl,
+    });
+    if (localVideoUrl) {
+      return localVideoUrl;
+    }
+  } catch (ffmpegErr: any) {
+    console.warn(`[AgentVideoPremium] ⚠️ Fallback FFmpeg + Edge TTS falló (${ffmpegErr?.message || ffmpegErr}). Intentando webhook n8n...`);
+  }
+
+  // 2D. Último respaldo: Determinar webhooks (en n8n el flujo activo y verificado es video-premium)
   const startWebhookUrl = process.env.NEXT_PUBLIC_N8N_VIDEO_PREMIUM_URL || 
     'https://n8n.santisoft.cl/webhook/video-premium';
 
