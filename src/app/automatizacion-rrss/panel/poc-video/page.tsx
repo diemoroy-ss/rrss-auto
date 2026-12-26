@@ -126,7 +126,7 @@ function VideoPoCContent() {
   // Configuración del Video (Image-to-Video)
   const [imageSourceType, setImageSourceType] = useState<"logo" | "product">("logo");
   const [baseVideoImageUrl, setBaseVideoImageUrl] = useState<string>(prof?.logoUrl || prof?.logo || "");
-  const [videoRenderMode, setVideoRenderMode] = useState<"raw" | "remotion">("raw");
+  const [videoRenderMode, setVideoRenderMode] = useState<"omni" | "ffmpeg">("omni");
   const [isGeneratingN8nVideo, setIsGeneratingN8nVideo] = useState<boolean>(false);
   const [n8nGeneratedVideoUrl, setN8nGeneratedVideoUrl] = useState<string>("");
   const [n8nGenerationError, setN8nGenerationError] = useState<string>("");
@@ -223,7 +223,7 @@ function VideoPoCContent() {
           motionStyle: selectedFlowCommand?.command || "/360 product orbit",
           businessName: promptBusiness,
           rubro: promptRubro,
-          renderMode: videoRenderMode,
+          videoEngine: videoRenderMode,
           logoUrl: activeProfile?.logoUrl || activeProfile?.logo || "",
           postId: `poc_${Date.now()}`
         })
@@ -694,7 +694,7 @@ function VideoPoCContent() {
         throw new Error(errData.error || "Fallo en la publicación de video.");
       }
 
-      setScheduleSuccess("⚡ ¡Reel renderizado con Remotion y publicado con éxito!");
+      setScheduleSuccess("⚡ ¡Reel renderizado y publicado con éxito!");
       setShowScheduleModal(false);
     } catch (err: any) {
       console.error("Error al publicar Reel ahora:", err);
@@ -741,7 +741,7 @@ function VideoPoCContent() {
               }`}
             >
               <span>🎬</span>
-              <span>Reels con Remotion &amp; Locución</span>
+              <span>Reels Dinámicos &amp; Locución</span>
             </button>
             <button
               type="button"
@@ -1796,46 +1796,46 @@ function VideoPoCContent() {
                   )}
                 </div>
 
-                {/* 2. SWITCH DE RENDERIZADO (Sin mencionar n8n ni remotion) */}
+                {/* 2. SELECTOR DE MOTOR DE VIDEO (Omni Premium vs Reel Dinámico FFmpeg) */}
                 <div className="space-y-2 pt-2 border-t border-indigo-900/60">
                   <label className="block text-xs font-bold text-slate-200">
-                    2. Modalidad de Renderizado:
+                    2. Modalidad de Generación de Video:
                   </label>
                   
                   <div className="grid grid-cols-2 gap-2 bg-slate-950/80 p-1.5 rounded-2xl border border-indigo-900/50">
                     <button
                       type="button"
-                      onClick={() => setVideoRenderMode("raw")}
-                      className={`p-2.5 rounded-xl text-left transition-all ${
-                        videoRenderMode === "raw"
+                      onClick={() => setVideoRenderMode("omni")}
+                      className={`p-2.5 rounded-xl text-left transition-all cursor-pointer ${
+                        videoRenderMode === "omni"
                           ? "bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-md font-black"
                           : "text-slate-300 hover:bg-slate-900"
                       }`}
                     >
                       <div className="text-xs font-extrabold flex items-center gap-1.5">
-                        <span>⚡</span>
-                        <span>Video Cinemático Directo</span>
+                        <span>✨</span>
+                        <span>Video Premium (Omni)</span>
                       </div>
-                      <p className={`text-[10px] mt-0.5 leading-tight ${videoRenderMode === "raw" ? "text-slate-900 font-semibold" : "text-slate-400"}`}>
-                        Clip con movimiento y físicas cinematográficas puras.
+                      <p className={`text-[10px] mt-0.5 leading-tight ${videoRenderMode === "omni" ? "text-slate-900 font-semibold" : "text-slate-400"}`}>
+                        Video cinematográfico generativo (usa cuota premium del plan).
                       </p>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => setVideoRenderMode("remotion")}
-                      className={`p-2.5 rounded-xl text-left transition-all ${
-                        videoRenderMode === "remotion"
+                      onClick={() => setVideoRenderMode("ffmpeg")}
+                      className={`p-2.5 rounded-xl text-left transition-all cursor-pointer ${
+                        videoRenderMode === "ffmpeg"
                           ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md font-black"
                           : "text-slate-300 hover:bg-slate-900"
                       }`}
                     >
                       <div className="text-xs font-extrabold flex items-center gap-1.5">
-                        <span>✨</span>
-                        <span>Con Marca &amp; Subtítulos</span>
+                        <span>🎬</span>
+                        <span>Reel Dinámico (Voz + Subs)</span>
                       </div>
-                      <p className={`text-[10px] mt-0.5 leading-tight ${videoRenderMode === "remotion" ? "text-indigo-100 font-semibold" : "text-slate-400"}`}>
-                        Subtítulos dinámicos, locución y logo de tu marca.
+                      <p className={`text-[10px] mt-0.5 leading-tight ${videoRenderMode === "ffmpeg" ? "text-indigo-100 font-semibold" : "text-slate-400"}`}>
+                        Locución natural, subtítulos dinámicos y clips/imagen animada.
                       </p>
                     </button>
                   </div>
@@ -1875,7 +1875,7 @@ function VideoPoCContent() {
                     <div className="flex items-center justify-between text-xs font-bold text-emerald-400">
                       <span>✅ ¡Video Animado Listo!</span>
                       <span className="text-[10px] font-mono uppercase bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-800">
-                        {videoRenderMode === "remotion" ? "Con Marca & Subtítulos" : "Video Cinemático Directo"}
+                        {videoRenderMode === "ffmpeg" ? "Reel Dinámico (Voz + Subs)" : "Video Premium (Omni)"}
                       </span>
                     </div>
 

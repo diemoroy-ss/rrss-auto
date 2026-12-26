@@ -532,35 +532,9 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                         const rawExistingVideo = post.videoUrl || (post.imageUrl && (post.imageUrl.includes('.mp4') || post.imageUrl.includes('.mov') || post.imageUrl.includes('.webm') || post.imageUrl.includes('video')) ? post.imageUrl : null);
                         
                         if (rawExistingVideo) {
-                            const shouldOverlayRemotion = Boolean(post.includeSubtitles || post.includeVoiceover || post.enhanceWithVoiceAndSubtitles);
-
-                            if (!shouldOverlayRemotion) {
-                                console.log(`[publishInBackground] Post ${postId}: Video existente detectado. Conservando audio y subtítulos originales sin alterar.`);
-                                infoLog += `Publicando video original directo (sin alterar audio ni subtítulos). `;
-                                finalReelUrl = rawExistingVideo;
-                            } else {
-                                infoLog += `Componiendo subtítulos Alex Hormozi y locución en Remotion... `;
-                                const { generateVideoPoCComposition } = await import('../../../lib/video-poc-service');
-                                const comp = await generateVideoPoCComposition({
-                                    topic: post.idea || post.text || post.copy || 'Reel Destacado',
-                                    rubro: targetProfile?.rubro || targetProfile?.businessType || 'General',
-                                    style: 'vibrante',
-                                    skipImages: true
-                                });
-                                const { renderAndUploadReel } = await import('../../../lib/video-renderer');
-                                finalReelUrl = await renderAndUploadReel({
-                                    id: postId,
-                                    bgVideoUrl: rawExistingVideo,
-                                    scenes: comp.scenes,
-                                    audioScript: post.includeVoiceover !== false ? comp.audioScript : '',
-                                    showWatermark: post.showWatermark ?? false,
-                                    logoUrl: targetProfile?.logoUrl || post.logoUrl || '',
-                                    businessName: targetProfile?.name || '',
-                                    includeSubtitles: post.includeSubtitles ?? true,
-                                    includeVoiceover: post.includeVoiceover ?? true
-                                }, creds.uid, postId);
-                                processedWithRemotion = true;
-                            }
+                            console.log(`[publishInBackground] Post ${postId}: Video existente detectado. Publicando video directo.`);
+                            infoLog += `Publicando video existente directo. `;
+                            finalReelUrl = rawExistingVideo;
                         } else {
                             // Generar con agente de Video Premium con plantilla y resolución de imagen previa
                             let resolvedReelBaseImage: string | undefined = undefined;
@@ -623,7 +597,8 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                                 showWatermark: post.showWatermark ?? false,
                                 imageUrl: resolvedReelBaseImage || undefined,
                                 promptOverride: post.videoPrompt || undefined,
-                                motionStyle: post.videoCommand || post.videoMotionStyle || 'cinematic_slow_push_in'
+                                motionStyle: post.videoCommand || post.videoMotionStyle || 'cinematic_slow_push_in',
+                                videoEngine: post.videoEngine || 'auto',
                             });
                         }
                     }

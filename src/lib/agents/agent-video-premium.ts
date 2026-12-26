@@ -1,5 +1,6 @@
-import { generateFreeText } from '../gemini-free';
-import { adminStorage } from '../firebase-admin';
+﻿import { generateFreeText } from '../gemini-free';
+import { adminDb, adminStorage } from '../firebase-admin';
+import { getAiPlanLimitAdmin, getVideoQuotaUsageAdmin, isAdminAdmin } from '../quota-admin';
 
 async function generateVideoWithGeminiOmni(params: {
   prompt: string;
@@ -9,13 +10,13 @@ async function generateVideoWithGeminiOmni(params: {
 }): Promise<string> {
   const apiKey = process.env.GOOGLE_GENAI_API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    throw new Error('GOOGLE_GENAI_API_KEY no está configurada.');
+    throw new Error('GOOGLE_GENAI_API_KEY no estÃ¡ configurada.');
   }
 
   const cleanPrompt = params.prompt.replace(/--ar\s+\d+:\d+/gi, '').trim();
   const durationSec = Math.max(3, Math.min(15, Math.round(params.durationSeconds || 8)));
 
-  console.log(`[AgentVideoPremium] 🎬 Iniciando generación directa con gemini-omni-1.2-flash (Interactions API, ${durationSec}s, 9:16)...`);
+  console.log(`[AgentVideoPremium] ðŸŽ¬ Iniciando generaciÃ³n directa con gemini-omni-1.2-flash (Interactions API, ${durationSec}s, 9:16)...`);
 
   const createRes = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(apiKey)}`,
@@ -42,7 +43,7 @@ async function generateVideoWithGeminiOmni(params: {
   try {
     interaction = JSON.parse(createRaw);
   } catch {
-    throw new Error(`Respuesta inválida de Gemini Interactions API (HTTP ${createRes.status}): ${createRaw.slice(0, 200)}`);
+    throw new Error(`Respuesta invÃ¡lida de Gemini Interactions API (HTTP ${createRes.status}): ${createRaw.slice(0, 200)}`);
   }
 
   if (!createRes.ok) {
@@ -53,7 +54,7 @@ async function generateVideoWithGeminiOmni(params: {
   const interactionId = interaction?.id;
   let current = interaction;
 
-  // Polling si la interacción es asíncrona
+  // Polling si la interacciÃ³n es asÃ­ncrona
   const maxWaitMs = 180_000;
   const pollIntervalMs = 5_000;
   const startedAt = Date.now();
@@ -74,7 +75,7 @@ async function generateVideoWithGeminiOmni(params: {
   }
 
   if (['failed', 'cancelled'].includes(String(current?.status || '').toLowerCase())) {
-    throw new Error(`Gemini Omni falló: ${current?.error?.message || JSON.stringify(current?.error || current)}`);
+    throw new Error(`Gemini Omni fallÃ³: ${current?.error?.message || JSON.stringify(current?.error || current)}`);
   }
 
   // Extraer el video (base64 inline o URI descargable)
@@ -108,7 +109,7 @@ async function generateVideoWithGeminiOmni(params: {
   }
 
   if (!videoBuffer || videoBuffer.length < 1000) {
-    throw new Error(`Gemini Omni completó pero no devolvió archivo de video descargable.`);
+    throw new Error(`Gemini Omni completÃ³ pero no devolviÃ³ archivo de video descargable.`);
   }
 
   if (!adminStorage) {
@@ -124,7 +125,7 @@ async function generateVideoWithGeminiOmni(params: {
   });
 
   const publicUrl = `https://storage.googleapis.com/${bucket.name}/${filePath}`;
-  console.log(`[AgentVideoPremium] ✅ Video generado con gemini-omni-1.2-flash y guardado en Storage: ${publicUrl}`);
+  console.log(`[AgentVideoPremium] âœ… Video generado con gemini-omni-1.2-flash y guardado en Storage: ${publicUrl}`);
   return publicUrl;
 }
 
@@ -137,13 +138,15 @@ export interface PremiumVideoAgentParams {
   logoUrl?: string;
   businessName?: string;
   showWatermark?: boolean;
-  /** URL de imagen base para animación Image-to-Video */
+  /** URL de imagen base para animaciÃ³n Image-to-Video */
   imageUrl?: string;
-  /** Prompt cinematográfico directo (desde la biblioteca de prompts) */
+  /** Prompt cinematogrÃ¡fico directo (desde la biblioteca de prompts) */
   promptOverride?: string;
   /** Nombre o ID del estilo de movimiento (ej: cinematic_slow_push_in) */
   motionStyle?: string;
-  /** 'raw': devuelve video puro de n8n; 'remotion': compone subtítulos y logo por encima */
+  /** Motor de video: 'auto' (Omni si hay cuota, luego FFmpeg), 'omni' (Gemini Omni), 'ffmpeg' (FFmpeg + Edge TTS) */
+  videoEngine?: 'auto' | 'omni' | 'ffmpeg';
+  /** @deprecated Remotion descartado; se mantiene solo por compatibilidad de tipos */
   renderMode?: 'raw' | 'remotion';
 }
 
@@ -156,25 +159,24 @@ export async function generatePremiumVideoWithAgent(params: PremiumVideoAgentPar
     userId = 'system', 
     logoUrl = '', 
     businessName = '', 
-    showWatermark = false,
     imageUrl,
     promptOverride,
     motionStyle = 'cinematic_slow_push_in',
-    renderMode = 'raw'
+    videoEngine = 'auto',
   } = params;
 
-  console.log(`[AgentVideoPremium] Iniciando generación para post: ${postId} (Modo: ${renderMode}, Image2Video: ${!!imageUrl})`);
+  console.log(`[AgentVideoPremium] Iniciando generaciÃ³n para post: ${postId} (Motor: ${videoEngine}, Image2Video: ${!!imageUrl})`);
 
-  // 1. Resolver el prompt cinematográfico
+  // 1. Resolver el prompt cinematogrÃ¡fico
   let optimizedPrompt = promptOverride?.trim() || '';
 
   if (!optimizedPrompt) {
-    const sysInstruction = `Eres un experto director de cinematografía publicitaria.
-Tu trabajo es tomar la idea base del usuario y convertirla en un prompt descriptivo, visual y detallado en INGLÉS para generar un video corto promocional de alta calidad de MÁXIMO 10 SEGUNDOS de duración en formato vertical 9:16 (vertical mobile format / TikTok/Reels ratio).
-Debes detallar la iluminación, el movimiento de cámara, la acción principal y la atmósfera pensando en un encuadre vertical dinámico de corta duración (máximo 10s).
-El video no tendrá texto, debe ser puro impacto visual para el rubro: ${rubro}.
-Descripción del negocio: ${businessDescription}.
-No devuelvas NADA MÁS que el prompt en inglés. Ni saludos ni comillas.
+    const sysInstruction = `Eres un experto director de cinematografÃ­a publicitaria.
+Tu trabajo es tomar la idea base del usuario y convertirla en un prompt descriptivo, visual y detallado en INGLÃ‰S para generar un video corto promocional de alta calidad de MÃXIMO 10 SEGUNDOS de duraciÃ³n en formato vertical 9:16 (vertical mobile format / TikTok/Reels ratio).
+Debes detallar la iluminaciÃ³n, el movimiento de cÃ¡mara, la acciÃ³n principal y la atmÃ³sfera pensando en un encuadre vertical dinÃ¡mico de corta duraciÃ³n (mÃ¡ximo 10s).
+El video no tendrÃ¡ texto, debe ser puro impacto visual para el rubro: ${rubro}.
+DescripciÃ³n del negocio: ${businessDescription}.
+No devuelvas NADA MÃS que el prompt en inglÃ©s. Ni saludos ni comillas.
 IMPORTANTE: Finaliza SIEMPRE tu prompt con el texto exacto --ar 9:16`;
 
     try {
@@ -188,8 +190,7 @@ IMPORTANTE: Finaliza SIEMPRE tu prompt con el texto exacto --ar 9:16`;
 
   console.log(`[AgentVideoPremium] Prompt de video final:`, optimizedPrompt);
 
-  // 2A. Si VIDEO_ENGINE=ffmpeg, usar el motor local FFmpeg + Edge TTS directamente (sin Gemini, sin límite de 10s)
-  if ((process.env.VIDEO_ENGINE || '').toLowerCase() === 'ffmpeg') {
+  const runFfmpeg = async () => {
     const { generateReelWithFfmpeg } = await import('../video-ffmpeg-builder');
     return await generateReelWithFfmpeg({
       postId,
@@ -200,9 +201,42 @@ IMPORTANTE: Finaliza SIEMPRE tu prompt con el texto exacto --ar 9:16`;
       baseImageUrl: imageUrl,
       logoUrl,
     });
+  };
+
+  // 2A. Si el usuario eligiÃ³ explÃ­citamente 'ffmpeg' o VIDEO_ENGINE=ffmpeg, ir directo a FFmpeg + Edge TTS
+  if (videoEngine === 'ffmpeg' || (process.env.VIDEO_ENGINE || '').toLowerCase() === 'ffmpeg') {
+    return await runFfmpeg();
   }
 
-  // 2B. Intentar generación directa con Gemini Omni 1.2 Flash (Interactions API) sin depender de n8n
+  // 2B. En modo 'auto' (planificaciÃ³n por defecto): verificar cuota de video premium del plan.
+  //     Si aÃºn tiene cuota -> intentar Gemini Omni primero. Si agotÃ³ la cuota -> ir directo a FFmpeg + Edge TTS.
+  let hasPremiumQuota = true;
+  if (videoEngine === 'auto' && userId && userId !== 'system' && adminDb) {
+    try {
+      const userSnap = await adminDb.collection('users').doc(userId).get();
+      const userData = userSnap.exists ? userSnap.data() : null;
+      const userPlan = userData?.plan || 'free';
+      const userEmail = userData?.email || '';
+      if (!isAdminAdmin(userEmail)) {
+        const [limit, used] = await Promise.all([
+          getAiPlanLimitAdmin(userPlan, 'video', userEmail),
+          getVideoQuotaUsageAdmin(userId),
+        ]);
+        if (used >= limit) {
+          hasPremiumQuota = false;
+          console.log(`[AgentVideoPremium] Cuota de video premium alcanzada (${used}/${limit}) para ${userId}. Generando con motor FFmpeg + Edge TTS.`);
+        }
+      }
+    } catch (quotaErr) {
+      console.warn('[AgentVideoPremium] No se pudo verificar cuota premium, continuando con Omni:', quotaErr);
+    }
+  }
+
+  if (!hasPremiumQuota) {
+    return await runFfmpeg();
+  }
+
+  // 2C. Intentar generaciÃ³n Premium con Gemini Omni 1.2 Flash (Interactions API)
   try {
     const omniVideoUrl = await generateVideoWithGeminiOmni({
       prompt: optimizedPrompt,
@@ -214,193 +248,9 @@ IMPORTANTE: Finaliza SIEMPRE tu prompt con el texto exacto --ar 9:16`;
       return omniVideoUrl;
     }
   } catch (omniErr: any) {
-    console.warn(`[AgentVideoPremium] ⚠️ Gemini Omni 1.2 Flash falló (${omniErr?.message || omniErr}). Intentando fallback local FFmpeg + Edge TTS...`);
+    console.warn(`[AgentVideoPremium] âš ï¸ Gemini Omni 1.2 Flash fallÃ³ (${omniErr?.message || omniErr}). Pasando a motor FFmpeg + Edge TTS...`);
   }
 
-  // 2C. Fallback local gratuito con FFmpeg + Edge TTS + clips de referencia / imagen animada
-  try {
-    const { generateReelWithFfmpeg } = await import('../video-ffmpeg-builder');
-    const localVideoUrl = await generateReelWithFfmpeg({
-      postId,
-      userId,
-      script: idea || businessName || rubro,
-      rubro,
-      businessName,
-      baseImageUrl: imageUrl,
-      logoUrl,
-    });
-    if (localVideoUrl) {
-      return localVideoUrl;
-    }
-  } catch (ffmpegErr: any) {
-    console.warn(`[AgentVideoPremium] ⚠️ Fallback FFmpeg + Edge TTS falló (${ffmpegErr?.message || ffmpegErr}). Intentando webhook n8n...`);
-  }
-
-  // 2D. Último respaldo: Determinar webhooks (en n8n el flujo activo y verificado es video-premium)
-  const startWebhookUrl = process.env.NEXT_PUBLIC_N8N_VIDEO_PREMIUM_URL || 
-    'https://n8n.santisoft.cl/webhook/video-premium';
-
-  const statusWebhookUrl = process.env.NEXT_PUBLIC_N8N_VIDEO_PREMIUM_STATUS_URL || 
-    'https://n8n.santisoft.cl/webhook/video-premium-status';
-
-  let jobId = '';
-
-  try {
-    const payload: Record<string, any> = {
-      postId,
-      prompt: optimizedPrompt,
-      rubro,
-      businessName,
-      aspectRatio: '9:16',
-      ratio: '9:16',
-      orientation: 'portrait',
-      dimension: '1080x1920',
-      motionStyle,
-      renderMode,
-      duration: 10,
-      durationSeconds: 10,
-      maxDuration: 10,
-      seconds: 10
-    };
-
-    if (imageUrl) {
-      payload.imageUrl = imageUrl;
-      payload.baseImageUrl = imageUrl;
-    }
-
-    const startRes = await fetch(startWebhookUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    });
-
-    if (!startRes.ok) {
-      throw new Error(`Error HTTP iniciando video en n8n: ${startRes.status}`);
-    }
-
-    const startData = await startRes.json();
-
-    // Si n8n generó y entregó el video de inmediato (ej: Cloudinary)
-    if (startData.videoUrl || startData.url) {
-      const directVideoUrl = startData.videoUrl || startData.url;
-      console.log(`[AgentVideoPremium] ✅ Video recibido directamente de n8n: ${directVideoUrl}`);
-
-      if (renderMode === 'remotion') {
-        try {
-          const { generateVideoPoCComposition } = await import('../video-poc-service');
-          const composition = await generateVideoPoCComposition({
-            topic: idea || businessName || rubro,
-            rubro,
-            style: 'vibrante',
-            skipImages: true
-          });
-
-          const { renderAndUploadReel } = await import('../video-renderer');
-          const finalCompositedUrl = await renderAndUploadReel({
-            id: postId,
-            bgVideoUrl: directVideoUrl,
-            scenes: composition.scenes,
-            audioScript: composition.audioScript,
-            showWatermark: showWatermark,
-            logoUrl: logoUrl,
-            businessName: businessName
-          }, userId, postId);
-
-          return finalCompositedUrl;
-        } catch (remotionErr: any) {
-          console.warn('[AgentVideoPremium] Fallo al componer con Remotion, usando video directo:', remotionErr.message);
-          return directVideoUrl;
-        }
-      }
-
-      return directVideoUrl;
-    }
-
-    jobId = startData.jobId;
-
-    if (!jobId) {
-       console.warn('[AgentVideoPremium] n8n no devolvió un jobId explícito, usando postId como fallback.');
-       jobId = postId;
-    }
-  } catch (err: any) {
-    throw new Error(`Fallo al iniciar el webhook de video en n8n (${startWebhookUrl}): ${err.message}`);
-  }
-
-  console.log(`[AgentVideoPremium] Trabajo iniciado en n8n con jobId: ${jobId}. Iniciando polling en ${statusWebhookUrl}...`);
-
-  // 3. Polling: Revisar el estado cada 10 segundos
-  const MAX_POLLING_TIME_MS = 150000; // 2.5 minutos máximo
-  const POLLING_INTERVAL_MS = 10000;  // 10 segundos
-  const startTime = Date.now();
-
-  while (Date.now() - startTime < MAX_POLLING_TIME_MS) {
-    try {
-      const statusRes = await fetch(`${statusWebhookUrl}?jobId=${encodeURIComponent(jobId)}`);
-      if (statusRes.ok) {
-        const statusData = await statusRes.json();
-        
-        if (statusData.status === 'done' && (statusData.videoUrl || statusData.url)) {
-          const rawVideoUrl = statusData.videoUrl || statusData.url;
-          console.log(`[AgentVideoPremium] ✅ Video recibido de n8n: ${rawVideoUrl}`);
-
-          // Si el switch está en 'raw', persistimos el video en Firebase Storage de forma permanente
-          if (renderMode === 'raw') {
-            console.log(`[AgentVideoPremium] ⚡ Modo 'raw' activo: persistiendo video de n8n en Firebase Storage...`);
-            try {
-              const { persistRemoteVideoToStorage } = await import('../video-renderer');
-              const permanentStorageUrl = await persistRemoteVideoToStorage(rawVideoUrl, userId, postId);
-              return permanentStorageUrl;
-            } catch (persistErr: any) {
-              console.warn('[AgentVideoPremium] Fallo al persistir en Storage, usando URL cruda:', persistErr.message);
-              return rawVideoUrl;
-            }
-          }
-
-          // Si el switch está en 'remotion', componemos subtítulos dinámicos y logo
-          console.log(`[AgentVideoPremium] ✨ Modo 'remotion' activo: componiendo subtítulos Hormozi y logo...`);
-          
-          try {
-            const { generateVideoPoCComposition } = await import('../video-poc-service');
-            const composition = await generateVideoPoCComposition({
-              topic: idea || businessName || rubro,
-              rubro,
-              style: 'vibrante',
-              skipImages: true
-            });
-
-            const { renderAndUploadReel } = await import('../video-renderer');
-            const finalCompositedUrl = await renderAndUploadReel({
-              id: postId,
-              bgVideoUrl: rawVideoUrl,
-              scenes: composition.scenes,
-              audioScript: composition.audioScript,
-              showWatermark: showWatermark,
-              logoUrl: logoUrl,
-              businessName: businessName
-            }, userId, postId);
-
-            console.log(`[AgentVideoPremium] 🚀 Video compuesto con Remotion finalizado: ${finalCompositedUrl}`);
-            return finalCompositedUrl;
-          } catch (remotionErr: any) {
-            console.warn('[AgentVideoPremium] Fallo al componer con Remotion, usando video n8n directo:', remotionErr.message);
-            return rawVideoUrl;
-          }
-        } else if (statusData.status === 'error') {
-          throw new Error(statusData.message || 'n8n reportó un error durante la generación del video.');
-        } else {
-          console.log(`[AgentVideoPremium] Video en progreso (jobId: ${jobId}, progreso: ${statusData.progress || 'calculando'}%)...`);
-        }
-      }
-    } catch (pollErr: any) {
-      console.warn(`[AgentVideoPremium] Error consultando estado (jobId: ${jobId}):`, pollErr.message);
-    }
-
-    // Esperar antes del siguiente intento
-    await new Promise(resolve => setTimeout(resolve, POLLING_INTERVAL_MS));
-  }
-
-  // Si salimos del bucle es porque se superó el timeout
-  throw new Error(`Tiempo de espera agotado (${MAX_POLLING_TIME_MS/1000}s) esperando que n8n entregue el video.`);
+  // 2D. Fallback automÃ¡tico a FFmpeg + Edge TTS (nunca Remotion)
+  return await runFfmpeg();
 }

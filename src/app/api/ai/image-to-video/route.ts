@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { generatePremiumVideoWithAgent } from "../../../../lib/agents/agent-video-premium";
 import { generateReelWithFfmpeg } from "../../../../lib/video-ffmpeg-builder";
 import { adminAuth, adminDb } from "../../../../lib/firebase-admin";
 import { 
@@ -43,9 +44,8 @@ export async function POST(req: NextRequest) {
       motionStyle = "cinematic_slow_push_in",
       businessName = "",
       rubro = "General",
-      renderMode = "raw",
+      videoEngine = "auto",
       postId = `vid_${Date.now()}`,
-      showWatermark = false,
       logoUrl = "",
       profileId = "default",
       userId: reqUserId
@@ -60,54 +60,62 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Verificación de cuota de video
+    // Verificar cuota de video premium: si el usuario eligió 'ffmpeg' va directo sin gastar cuota;
+    // si eligió 'omni' o 'auto' y ya agotó su cuota, cambia automáticamente a FFmpeg + Edge TTS.
+    let resolvedEngine: "omni" | "ffmpeg" = videoEngine === "ffmpeg" ? "ffmpeg" : "omni";
     const isAdmin = isAdminAdmin(userEmail);
-    if (!isAdmin && effectiveUserId !== "system") {
+    if (resolvedEngine === "omni" && !isAdmin && effectiveUserId !== "system") {
       const [limit, used] = await Promise.all([
         getAiPlanLimitAdmin(userPlan, "video", userEmail),
         getVideoQuotaUsageAdmin(effectiveUserId)
       ]);
 
       if (used >= limit) {
-        return NextResponse.json(
-          { 
-            error: "Has alcanzado el límite mensual de videos generado con nuestros agentes para tu plan.",
-            quotaExceeded: true,
-            used,
-            limit
-          },
-          { status: 403 }
-        );
+        resolvedEngine = "ffmpeg";
+        console.log(`[API /ai/image-to-video] Cuota premium agotada (${used}/${limit}) para ${effectiveUserId}. Usando FFmpeg + Edge TTS.`);
       }
     }
 
-    console.log(`[API /ai/image-to-video] Generando Reel con FFmpeg + Edge TTS para usuario ${finalUserId}.`);
+    console.log(`[API /ai/image-to-video] Generando video (${resolvedEngine}) para usuario ${finalUserId}.`);
 
-    const videoUrl = await generateReelWithFfmpeg({
-      postId,
-      userId: finalUserId,
-      script: prompt || `Descubre lo mejor de ${businessName || rubro}. Escríbenos hoy mismo.`,
-      rubro,
-      businessName,
-      baseImageUrl: imageUrl,
-      logoUrl,
-    });
+    const videoUrl = resolvedEngine === "ffmpeg"
+      ? await generateReelWithFfmpeg({
+          postId,
+          userId: finalUserId,
+          script: prompt || `Descubre lo mejor de ${businessName || rubro}. Escríbenos hoy mismo.`,
+          rubro,
+          businessName,
+          baseImageUrl: imageUrl,
+          logoUrl,
+        })
+      : await generatePremiumVideoWithAgent({
+          postId,
+          idea: prompt || `Video publicitario para ${businessName || rubro}`,
+          imageUrl,
+          promptOverride: prompt,
+          motionStyle,
+          videoEngine: "omni",
+          rubro,
+          businessName,
+          logoUrl,
+          userId: finalUserId,
+        });
 
-    // Registrar consumo en cuota
-    if (finalUserId && finalUserId !== "system") {
+    // Registrar consumo en cuota solo si se usó motor premium Omni
+    if (resolvedEngine === "omni" && finalUserId && finalUserId !== "system") {
       await logAiGenerationAdmin(finalUserId, profileId, "video", {
         prompt,
         motionStyle,
         imageUrl,
         videoUrl,
-        renderMode
+        videoEngine: resolvedEngine,
       }).catch(err => console.warn("Error logging video generation quota:", err));
     }
 
     return NextResponse.json({
       success: true,
       videoUrl,
-      renderMode: renderMode === "remotion" ? "remotion" : "raw",
+      videoEngine: resolvedEngine,
       motionStyle,
       postId,
     });
