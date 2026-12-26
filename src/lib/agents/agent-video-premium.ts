@@ -171,6 +171,8 @@ export interface PremiumVideoAgentParams {
   promptOverride?: string;
   /** Nombre o ID del estilo de movimiento (ej: cinematic_slow_push_in) */
   motionStyle?: string;
+  /** Guión / copy distinto al titular para la voz en off y subtítulos */
+  voiceScript?: string;
   /** Motor de video: 'auto' (Omni si hay cuota, luego FFmpeg), 'omni' (Gemini Omni), 'ffmpeg' (FFmpeg + Edge TTS) */
   videoEngine?: 'auto' | 'omni' | 'ffmpeg';
   /** @deprecated Remotion descartado; se mantiene solo por compatibilidad de tipos */
@@ -189,6 +191,7 @@ export async function generatePremiumVideoWithAgent(params: PremiumVideoAgentPar
     imageUrl,
     promptOverride,
     motionStyle = 'cinematic_slow_push_in',
+    voiceScript,
     videoEngine = 'auto',
   } = params;
 
@@ -271,7 +274,7 @@ IMPORTANTE: Finaliza SIEMPRE tu prompt con el texto exacto --ar 9:16`;
       postId,
       durationSeconds: 8,
       hookTitle: idea,
-      script: idea,
+      script: voiceScript || idea,
     });
     if (omniVideoUrl) {
       return omniVideoUrl;

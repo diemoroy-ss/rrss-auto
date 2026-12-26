@@ -589,6 +589,7 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                             finalReelUrl = await generatePremiumVideoWithAgent({
                                 postId,
                                 idea: post.idea || post.text || post.copy || '',
+                                voiceScript: post.text || post.copy || post.idea || '',
                                 rubro: targetProfile?.rubro || targetProfile?.businessType || 'General',
                                 businessDescription: targetProfile?.businessDescription || '',
                                 userId: creds.uid,

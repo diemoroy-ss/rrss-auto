@@ -409,9 +409,9 @@ export async function enhanceVideoBufferWithTextAndSubtitles(params: {
     fs.writeFileSync(inputPath, videoBuffer);
     const clipDuration = await getMediaDurationSeconds(inputPath);
 
-    // Recortar guión si es muy largo para un clip corto (~2.6 palabras/seg)
+    // Recortar guión si es muy largo para un clip corto (~2.5 palabras/seg)
     const rawDisplay = cleanTextForDisplay(script || hookTitle || '');
-    const maxWords = Math.max(10, Math.round(clipDuration * 2.6));
+    const maxWords = Math.max(12, Math.round(clipDuration * 2.5));
     const displayWords = rawDisplay.split(/\s+/).filter(Boolean).slice(0, maxWords);
     const shortDisplay = displayWords.join(' ');
     const shortSpeech = normalizeTextForSpanishSpeech(shortDisplay);
@@ -428,12 +428,31 @@ export async function enhanceVideoBufferWithTextAndSubtitles(params: {
       }
     }
 
+    // Wrap automático del titular superior (máx 26 caracteres por línea, máx 2 líneas) para que nunca se corte
+    const wrapAssText = (text: string, maxCharsPerLine = 26, maxLines = 2): string => {
+      const words = text.split(/\s+/).filter(Boolean);
+      const lines: string[] = [];
+      let current = '';
+      for (const w of words) {
+        if ((current + ' ' + w).trim().length <= maxCharsPerLine) {
+          current = (current + ' ' + w).trim();
+        } else {
+          if (current) lines.push(current);
+          current = w;
+          if (lines.length >= maxLines) break;
+        }
+      }
+      if (current && lines.length < maxLines) lines.push(current);
+      return lines.join('\\N');
+    };
+
     // Construir archivo .ass con subtítulos + titular superior (hook)
     const baseAss = buildAssSubtitlesFromText(shortDisplay, Math.min(clipDuration, voiceDuration));
-    const cleanHook = cleanTextForDisplay(hookTitle || '').slice(0, 72).replace(/[{}\\]/g, '');
-    const hookStyleLine = `Style: HookBanner,Arial,54,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB0000000,-1,0,0,0,100,100,0,0,3,16,0,8,70,70,220,1`;
-    const hookEventLine = cleanHook
-      ? `Dialogue: 1,0:00:00.00,${formatAssTime(clipDuration)},HookBanner,,0,0,0,,${cleanHook}\n`
+    const cleanHookRaw = cleanTextForDisplay(hookTitle || '').replace(/[{}\\]/g, '');
+    const wrappedHook = cleanHookRaw ? wrapAssText(cleanHookRaw, 26, 2) : '';
+    const hookStyleLine = `Style: HookBanner,Arial,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB0000000,-1,0,0,0,100,100,0,0,3,14,0,8,90,90,200,1`;
+    const hookEventLine = wrappedHook
+      ? `Dialogue: 1,0:00:00.00,${formatAssTime(clipDuration)},HookBanner,,0,0,0,,${wrappedHook}\n`
       : '';
 
     const fullAss = baseAss
@@ -453,7 +472,8 @@ export async function enhanceVideoBufferWithTextAndSubtitles(params: {
         '0:v:0',
         '-map',
         '1:a:0',
-        '-shortest'
+        '-t',
+        String(clipDuration)
       );
     } else {
       args.push(
@@ -462,7 +482,9 @@ export async function enhanceVideoBufferWithTextAndSubtitles(params: {
         '-map',
         '0:v:0',
         '-map',
-        '0:a?'
+        '0:a?',
+        '-t',
+        String(clipDuration)
       );
     }
 

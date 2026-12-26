@@ -65,6 +65,7 @@ export async function POST(req: NextRequest) {
       const videoUrl = await generatePremiumVideoWithAgent({
         postId,
         idea: post.idea || post.text || post.copy || '',
+        voiceScript: post.text || post.copy || post.idea || '',
         rubro: targetProfile?.rubro || targetProfile?.businessType || 'General',
         businessDescription: targetProfile?.businessDescription || '',
         userId: post.userId,
