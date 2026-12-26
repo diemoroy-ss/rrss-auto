@@ -429,6 +429,8 @@ function VideoPoCContent() {
           rubro: rubro.trim() || "General",
           style,
           motionEffect,
+          targetDuration,
+          visualDirection: visualDirection.trim() || undefined,
           uploadedImages: uploadedReelImages.length > 0 ? uploadedReelImages : undefined,
           catalogoItem: selectedData ? {
             name: selectedData.name,

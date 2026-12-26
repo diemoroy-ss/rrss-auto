@@ -44,11 +44,26 @@ function formatAssTime(seconds: number): string {
   return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
 }
 
-function cleanTextForSpeech(raw: string): string {
+function cleanTextForDisplay(raw: string): string {
   return raw
     .replace(/https?:\/\/\S+/gi, '')
     .replace(/#\S+/g, '')
     .replace(/[*_`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeTextForSpanishSpeech(raw: string): string {
+  return cleanTextForDisplay(raw)
+    .replace(/\b24\s*\/\s*7\b/g, 'veinticuatro siete')
+    .replace(/\b365\s*\/\s*24\b/g, 'todos los días del año')
+    .replace(/\b100\s*%/g, 'cien por ciento')
+    .replace(/(\d+)\s*%/g, '$1 por ciento')
+    .replace(/\bm2\b|\bm²\b/gi, 'metros cuadrados')
+    .replace(/\bhrs\.?\b|\bhs\.?\b/gi, 'horas')
+    .replace(/\bkm\b/gi, 'kilómetros')
+    .replace(/\bCLP\b/g, 'pesos')
+    .replace(/\bN[°º]\s*/g, 'número ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -154,7 +169,8 @@ export async function generateReelWithFfmpeg(params: FfmpegReelParams): Promise<
     voice = process.env.EDGE_TTS_VOICE || 'es-CL-LorenzoNeural',
   } = params;
 
-  const cleanScript = cleanTextForSpeech(script || 'Descubre cómo podemos ayudarte hoy.');
+  const displayScript = cleanTextForDisplay(script || 'Descubre cómo podemos ayudarte hoy.');
+  const speechScript = normalizeTextForSpanishSpeech(script || 'Descubre cómo podemos ayudarte hoy.');
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `reel-${postId}-`));
 
   try {
@@ -165,12 +181,12 @@ export async function generateReelWithFfmpeg(params: FfmpegReelParams): Promise<
 
     // 1. Generar voz con Edge TTS
     console.log(`[FfmpegReelBuilder] 🎙️ Generando voz Edge TTS (${voice}) para post ${postId}...`);
-    await synthesizeEdgeTts(cleanScript, voice, voicePath);
+    await synthesizeEdgeTts(speechScript, voice, voicePath);
     const voiceDuration = await getMediaDurationSeconds(voicePath);
     const targetDuration = Math.max(5, Math.min(60, Math.ceil(voiceDuration + 0.8)));
 
-    // 2. Generar subtítulos dinámicos .ass sincronizados
-    const assContent = buildAssSubtitlesFromText(cleanScript, voiceDuration);
+    // 2. Generar subtítulos dinámicos .ass sincronizados (con texto limpio visual, ej. "24/7")
+    const assContent = buildAssSubtitlesFromText(displayScript, voiceDuration);
     fs.writeFileSync(subsPath, assContent, 'utf8');
 
     // 3. Buscar clips de referencia 9:16 por rubro (o carpeta general)
