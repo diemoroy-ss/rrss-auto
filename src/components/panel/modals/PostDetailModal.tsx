@@ -564,7 +564,13 @@ export default function PostDetailModal({
               <>
                 <button
                   onClick={() => onPublishNow(post.id)}
-                  disabled={publishingPostId === post.id || (!post.imageUrl && !post.videoUrl) || post.status === "publishing"}
+                  disabled={
+                    publishingPostId === post.id ||
+                    (!post.imageUrl && !post.videoUrl) ||
+                    (post.type === "Reel" && !isVideo) ||
+                    post.status === "publishing"
+                  }
+                  title={post.type === "Reel" && !isVideo ? "Primero genera el video para revisarlo antes de publicar" : undefined}
                   className="flex-1 bg-gradient-to-br from-slate-800 to-black text-white px-8 py-4 md:py-5 rounded-2xl md:rounded-[28px] font-black text-[13px] uppercase tracking-[0.1em] hover:-translate-y-1 active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-40 disabled:grayscale disabled:cursor-not-allowed group/publish shadow-2xl shadow-slate-900/30 overflow-hidden relative"
                 >
                   <div className="absolute inset-0 bg-gradient-to-tr from-orange-500/10 to-transparent opacity-0 group-hover/publish:opacity-100 transition-opacity" />
@@ -573,7 +579,13 @@ export default function PostDetailModal({
                   ) : (
                     <span className="text-2xl group-hover/publish:scale-125 transition-transform duration-300 drop-shadow-[0_0_8px_rgba(249,115,22,0.6)]">🔥</span>
                   )}
-                  <span className="relative z-10">{post.status === "publishing" ? "Publicando..." : "Publicar Ahora"}</span>
+                  <span className="relative z-10">
+                    {post.status === "publishing"
+                      ? "Publicando..."
+                      : post.type === "Reel" && !isVideo
+                      ? "Genera el Video Primero"
+                      : "Publicar Ahora"}
+                  </span>
                 </button>
 
                 <button
