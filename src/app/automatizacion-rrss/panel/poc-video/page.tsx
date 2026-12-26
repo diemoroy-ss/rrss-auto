@@ -129,6 +129,7 @@ function VideoPoCContent() {
   const [videoRenderMode, setVideoRenderMode] = useState<"omni" | "ffmpeg">("omni");
   const [ttsVoice, setTtsVoice] = useState<string>("es-CL-LorenzoNeural");
   const [targetDuration, setTargetDuration] = useState<number>(20);
+  const [includeBrandFooter, setIncludeBrandFooter] = useState<boolean>(true);
   const [referenceReels, setReferenceReels] = useState<{ name: string; url: string; sizeMb: number }[]>([]);
   const [isUploadingRefReel, setIsUploadingRefReel] = useState(false);
   const [refReelMsg, setRefReelMsg] = useState("");
@@ -597,7 +598,15 @@ function VideoPoCContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          composition: { ...composition, voice: ttsVoice, rubro },
+          composition: {
+            ...composition,
+            voice: ttsVoice,
+            rubro,
+            logoUrl: activeProfile?.logoUrl || activeProfile?.logo || "",
+            website: activeProfile?.website || "",
+            whatsapp: activeProfile?.whatsapp || activeProfile?.phone || "",
+            includeBrandFooter,
+          },
           userId: user.uid,
           showWatermark: false
         })
@@ -681,7 +690,15 @@ function VideoPoCContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          composition: { ...composition, voice: ttsVoice, rubro },
+          composition: {
+            ...composition,
+            voice: ttsVoice,
+            rubro,
+            logoUrl: activeProfile?.logoUrl || activeProfile?.logo || "",
+            website: activeProfile?.website || "",
+            whatsapp: activeProfile?.whatsapp || activeProfile?.phone || "",
+            includeBrandFooter,
+          },
           userId: user.uid,
           showWatermark: false
         })
@@ -1064,6 +1081,19 @@ function VideoPoCContent() {
                   </div>
                 )}
               </div>
+
+              {/* OPCIÓN PIE DE MARCA (LOGO + WEB + WHATSAPP) */}
+              <label className="flex items-center gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={includeBrandFooter}
+                  onChange={(e) => setIncludeBrandFooter(e.target.checked)}
+                  className="w-4 h-4 rounded accent-indigo-600 cursor-pointer"
+                />
+                <span className="text-xs font-bold text-slate-700">
+                  Incluir logo, sitio web y WhatsApp debajo de los subtítulos
+                </span>
+              </label>
 
               {/* INFO MOTOR SIN LÍMITE DE 10S */}
               <div className="p-3 bg-indigo-50/70 border border-indigo-100 rounded-xl flex items-center justify-between text-xs font-bold text-indigo-900">

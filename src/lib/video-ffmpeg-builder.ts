@@ -169,6 +169,10 @@ export async function generateReelWithFfmpeg(params: FfmpegReelParams): Promise<
     script,
     rubro = 'general',
     baseImageUrl,
+    logoUrl = '',
+    website = '',
+    whatsapp = '',
+    includeBrandFooter = false,
     voice = process.env.EDGE_TTS_VOICE || 'es-CL-LorenzoNeural',
   } = params;
 
@@ -188,8 +192,26 @@ export async function generateReelWithFfmpeg(params: FfmpegReelParams): Promise<
     const voiceDuration = await getMediaDurationSeconds(voicePath);
     const targetDuration = Math.max(5, Math.min(60, Math.ceil(voiceDuration + 0.8)));
 
-    // 2. Generar subtítulos dinámicos .ass sincronizados (con texto limpio visual, ej. "24/7")
-    const assContent = buildAssSubtitlesFromText(displayScript, voiceDuration);
+    // 2. Generar subtítulos dinámicos .ass sincronizados + pie de marca opcional
+    let assContent = buildAssSubtitlesFromText(displayScript, voiceDuration);
+    const cleanWeb = (website || '').replace(/^https?:\/\//i, '').replace(/\/$/, '').replace(/[{}\\]/g, '').trim();
+    const cleanWa = (whatsapp || '').replace(/[{}\\]/g, '').trim();
+    const footerParts = [
+      cleanWeb ? `${cleanWeb}` : '',
+      cleanWa ? `WhatsApp: ${cleanWa}` : '',
+    ].filter(Boolean);
+    const footerText = includeBrandFooter && footerParts.length > 0 ? footerParts.join('  •  ') : '';
+
+    if (includeBrandFooter && (footerText || logoUrl)) {
+      const footerStyleLine = `Style: BrandFooter,Arial,34,&H00FFFFFF,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,0,0,3,12,0,2,60,60,115,1`;
+      const footerEventLine = footerText
+        ? `Dialogue: 2,0:00:00.00,${formatAssTime(targetDuration)},BrandFooter,,0,0,0,,${footerText}\n`
+        : '';
+      assContent = assContent
+        .replace('Style: ReelSub,', `${footerStyleLine}\nStyle: ReelSub,`)
+        .replace(',80,80,340,1', ',80,80,430,1')
+        + footerEventLine;
+    }
     fs.writeFileSync(subsPath, assContent, 'utf8');
 
     // 3. Buscar clips de referencia 9:16 por rubro (o carpeta general)
@@ -307,19 +329,51 @@ export async function generateReelWithFfmpeg(params: FfmpegReelParams): Promise<
       ? bgMusicFiles[Math.floor(Math.random() * bgMusicFiles.length)]
       : null;
 
-    // 5. Ensamblar video final: video + subtítulos .ass + voz + música opcional
+    // 4B. Descargar logo si includeBrandFooter está activo
+    let localLogoPath: string | null = null;
+    if (includeBrandFooter && logoUrl && logoUrl.startsWith('http')) {
+      const candidateLogo = path.join(tmpDir, 'brand_logo.png');
+      const ok = await downloadToFile(logoUrl, candidateLogo);
+      if (ok) localLogoPath = candidateLogo;
+    }
+
+    // 5. Ensamblar video final: video + subtítulos .ass + logo opcional + voz + música opcional
     const escapedSubs = escapePathForFfmpegFilter(subsPath);
     const ffmpegArgs: string[] = ['-y', '-i', rawVideoPath, '-i', voicePath];
+    let bgMusicIdx = -1;
+    let logoIdx = -1;
 
     if (bgMusicPath) {
+      bgMusicIdx = 2;
       ffmpegArgs.push('-stream_loop', '-1', '-i', bgMusicPath);
+    }
+    if (localLogoPath) {
+      logoIdx = bgMusicIdx !== -1 ? 3 : 2;
+      ffmpegArgs.push('-i', localLogoPath);
+    }
+
+    const logoY = footerText ? 'H-300' : 'H-220';
+    const videoChain = logoIdx !== -1
+      ? `[0:v]ass='${escapedSubs}'[vbase];[${logoIdx}:v]scale=120:-1[logo];[vbase][logo]overlay=(W-w)/2:${logoY}[vout]`
+      : `[0:v]ass='${escapedSubs}'[vout]`;
+
+    if (bgMusicIdx !== -1) {
       ffmpegArgs.push(
         '-filter_complex',
-        `[0:v]ass='${escapedSubs}'[vout];[1:a]volume=1.0[voice];[2:a]volume=0.14[bgm];[voice][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]`,
+        `${videoChain};[1:a]volume=1.0[voice];[${bgMusicIdx}:a]volume=0.14[bgm];[voice][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]`,
         '-map',
         '[vout]',
         '-map',
         '[aout]'
+      );
+    } else if (logoIdx !== -1) {
+      ffmpegArgs.push(
+        '-filter_complex',
+        videoChain,
+        '-map',
+        '[vout]',
+        '-map',
+        '1:a:0'
       );
     } else {
       ffmpegArgs.push(

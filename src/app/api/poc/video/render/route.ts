@@ -37,6 +37,9 @@ export async function POST(req: Request) {
       businessName: composition.businessName || '',
       baseImageUrl,
       logoUrl: composition.logoUrl || '',
+      website: composition.website || '',
+      whatsapp: composition.whatsapp || '',
+      includeBrandFooter: Boolean(composition.includeBrandFooter),
       voice: composition.voice || undefined,
     });
 
