@@ -58,7 +58,13 @@ export default function NetworkSwitcher() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const emojis = ['🏢', '💇‍♀️', '🍽️', '🏋️‍♂️', '🐾', '📸', '☕', '👗', '🏠', '🚗'];
+  const emojis = [
+    '🏢', '🚀', '⚡', '🎯', '💼', '🛍️',
+    '🍽️', '☕', '🍕', '🍰', '🍔', '🍷',
+    '💇‍♀️', '💄', '🏋️‍♂️', '🩺', '🦷', '🐾',
+    '🔧', '💧', '🏠', '🏗️', '🚗', '✈️',
+    '📸', '🎬', '🎵', '💻', '📚', '🌿',
+  ];
 
   if (loading || !effectiveActiveProfile) return null;
 
@@ -194,12 +200,13 @@ export default function NetworkSwitcher() {
 
                         <div>
                            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest text-left mb-3">Elige un ícono</label>
-                           <div className="grid grid-cols-5 gap-3">
+                           <div className="grid grid-cols-6 gap-2.5 max-h-56 overflow-y-auto pr-1">
                               {emojis.map(e => (
                                  <button 
                                     key={e}
+                                    type="button"
                                     onClick={() => setNewIcon(e)}
-                                    className={`text-2xl p-3 rounded-xl transition-all ${newIcon === e ? 'bg-indigo-600 scale-110 shadow-lg shadow-indigo-600/30' : 'bg-slate-900 hover:bg-slate-700'}`}
+                                    className={`text-2xl p-2.5 rounded-xl transition-all cursor-pointer ${newIcon === e ? 'bg-indigo-600 scale-105 shadow-lg shadow-indigo-600/30' : 'bg-slate-900 hover:bg-slate-700'}`}
                                  >
                                     {e}
                                  </button>
