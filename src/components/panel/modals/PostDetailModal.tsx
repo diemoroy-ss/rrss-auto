@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import Link from "next/link";
+import { auth } from "../../../lib/firebase";
 import NetworkIcon from "../NetworkIcon";
 import DashboardCarouselViewer from "../DashboardCarouselViewer";
 import { SocialPost } from "../../../types/dashboard";
@@ -60,7 +62,35 @@ export default function PostDetailModal({
   onUpdateStatus,
   onDeletePost,
 }: PostDetailModalProps) {
+  const [isGeneratingVideoPreview, setIsGeneratingVideoPreview] = useState(false);
+  const [videoGenError, setVideoGenError] = useState("");
+
   if (!post) return null;
+
+  const handleGenerateVideoPreview = async (engine: "omni" | "ffmpeg") => {
+    if (isGeneratingVideoPreview) return;
+    setIsGeneratingVideoPreview(true);
+    setVideoGenError("");
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      const res = await fetch("/api/posts/generate-video", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+        },
+        body: JSON.stringify({ postId: post.id, videoEngine: engine }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || "No se pudo generar el video.");
+      }
+    } catch (err: any) {
+      setVideoGenError(err?.message || "Error al generar el video.");
+    } finally {
+      setIsGeneratingVideoPreview(false);
+    }
+  };
 
   const dateObj = post.scheduledFor?.toDate ? post.scheduledFor.toDate() : new Date();
 
@@ -359,18 +389,57 @@ export default function PostDetailModal({
                 )}
               </div>
 
-              {/* Botón generar con estilo */}
-              <button
-                onClick={() => onGenerateStyledImage(post.id)}
-                disabled={isGeneratingStyledImage || isUploadingBaseImage}
-                className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
-              >
-                {isGeneratingStyledImage ? (
-                  <><div className="w-4 h-4 border-2 border-white/30 border-t-white animate-spin rounded-full" /><span>Creando imagen con estilo visual...</span></>
-                ) : (
-                  <span>🎨 Generar Imagen con Estilo Visual</span>
-                )}
-              </button>
+              {/* Botón generar video (para Reels) o imagen con estilo (para Posts/Carruseles/Historias) */}
+              {post.type === "Reel" ? (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleGenerateVideoPreview("omni")}
+                      disabled={isGeneratingVideoPreview || isUploadingBaseImage}
+                      className="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      {isGeneratingVideoPreview ? (
+                        <><div className="w-4 h-4 border-2 border-white/30 border-t-white animate-spin rounded-full" /><span>Generando video...</span></>
+                      ) : (
+                        <span>✨ {isVideo ? "Regenerar Video (Omni)" : "Generar Video (Omni)"}</span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleGenerateVideoPreview("ffmpeg")}
+                      disabled={isGeneratingVideoPreview || isUploadingBaseImage}
+                      className="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      {isGeneratingVideoPreview ? (
+                        <><div className="w-4 h-4 border-2 border-white/30 border-t-white animate-spin rounded-full" /><span>Generando...</span></>
+                      ) : (
+                        <span>🎙️ Reel Dinámico (Voz + Subs)</span>
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-500 text-center font-medium">
+                    Genera el video primero para revisarlo aquí abajo antes de presionar <strong>Publicar Ahora</strong>.
+                  </p>
+                  {videoGenError && (
+                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+                      ⚠️ {videoGenError}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button
+                  onClick={() => onGenerateStyledImage(post.id)}
+                  disabled={isGeneratingStyledImage || isUploadingBaseImage}
+                  className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {isGeneratingStyledImage ? (
+                    <><div className="w-4 h-4 border-2 border-white/30 border-t-white animate-spin rounded-full" /><span>Creando imagen con estilo visual...</span></>
+                  ) : (
+                    <span>🎨 Generar Imagen con Estilo Visual</span>
+                  )}
+                </button>
+              )}
             </div>
 
             {/* Preview de media */}
