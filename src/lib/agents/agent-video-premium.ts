@@ -30,6 +30,7 @@ async function generateVideoWithGeminiOmni(params: {
           video_config: { task: 'text_to_video' },
         },
         response_format: {
+          type: 'video',
           aspect_ratio: '9:16',
           duration: `${durationSec}s`,
           resolution: '720p',
@@ -78,13 +79,20 @@ async function generateVideoWithGeminiOmni(params: {
     throw new Error(`Gemini Omni fallÃ³: ${current?.error?.message || JSON.stringify(current?.error || current)}`);
   }
 
-  // Extraer el video (base64 inline o URI descargable)
-  const outputs: any[] = Array.isArray(current?.outputs) ? current.outputs : [];
+  // Extraer el video (desde steps[].content[] o outputs[], base64 inline o URI descargable)
+  const candidateContainers: any[] = [
+    ...(Array.isArray(current?.steps) ? current.steps : []),
+    ...(Array.isArray(current?.outputs) ? current.outputs : []),
+  ];
   let videoBuffer: Buffer | null = null;
   let mimeType = 'video/mp4';
 
-  for (const out of outputs) {
-    const parts = Array.isArray(out?.parts) ? out.parts : [out];
+  for (const out of candidateContainers) {
+    const parts = Array.isArray(out?.content)
+      ? out.content
+      : Array.isArray(out?.parts)
+      ? out.parts
+      : [out];
     for (const part of parts) {
       const b64 = part?.data || part?.inlineData?.data || part?.inline_data?.data;
       const partMime = part?.mime_type || part?.mimeType || part?.inlineData?.mimeType || part?.inline_data?.mime_type || '';
