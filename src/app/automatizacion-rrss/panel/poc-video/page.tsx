@@ -1028,20 +1028,26 @@ function VideoPoCContent() {
                     <label className="text-xs font-black text-indigo-950 flex items-center gap-1.5">
                       <span>🎞️ Reels de Ejemplo / Referencia</span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">
-                        {referenceReels.length} {referenceReels.length === 1 ? "video" : "videos"}
+                        {referenceReels.length}/3 videos
                       </span>
                     </label>
                     <p className="text-[11px] text-slate-600 mt-0.5">
-                      Sube clips verticales 9:16 de cómo te gustaría que se vean tus Reels. Se usarán automáticamente como base visual para el rubro <strong>{rubro || "General"}</strong>.
+                      Sube hasta 3 clips verticales 9:16 de cómo te gustaría que se vean tus Reels. Se usarán automáticamente como base visual para el rubro <strong>{rubro || "General"}</strong>.
                     </p>
                   </div>
-                  <label className={`px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer shrink-0 transition-all shadow-xs ${isUploadingRefReel ? "opacity-50 pointer-events-none" : ""}`}>
-                    <span>{isUploadingRefReel ? "Subiendo..." : "📤 Subir Reel (.mp4)"}</span>
+                  <label className={`px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer shrink-0 transition-all shadow-xs ${isUploadingRefReel || referenceReels.length >= 3 ? "opacity-50 pointer-events-none" : ""}`}>
+                    <span>
+                      {isUploadingRefReel
+                        ? "Subiendo..."
+                        : referenceReels.length >= 3
+                        ? "Máximo 3/3"
+                        : "📤 Subir Reel (.mp4)"}
+                    </span>
                     <input
                       type="file"
                       accept="video/mp4,video/quicktime,video/webm"
                       className="hidden"
-                      disabled={isUploadingRefReel}
+                      disabled={isUploadingRefReel || referenceReels.length >= 3}
                       onChange={handleUploadReferenceReel}
                     />
                   </label>

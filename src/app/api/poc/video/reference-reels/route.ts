@@ -69,6 +69,16 @@ export async function POST(req: NextRequest) {
     const dirPath = path.join(process.cwd(), 'public', 'video-refs', slug);
     fs.mkdirSync(dirPath, { recursive: true });
 
+    const existingCount = fs
+      .readdirSync(dirPath)
+      .filter((f) => ALLOWED_EXTS.some((ext) => f.toLowerCase().endsWith(ext))).length;
+    if (existingCount >= 3) {
+      return NextResponse.json(
+        { error: 'Ya alcanzaste el máximo de 3 Reels de referencia para este rubro. Elimina uno para subir otro.' },
+        { status: 400 }
+      );
+    }
+
     const safeBase = path
       .basename(file.name, ext)
       .toLowerCase()
