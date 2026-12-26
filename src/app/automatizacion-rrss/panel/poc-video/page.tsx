@@ -127,6 +127,8 @@ function VideoPoCContent() {
   const [imageSourceType, setImageSourceType] = useState<"logo" | "product">("logo");
   const [baseVideoImageUrl, setBaseVideoImageUrl] = useState<string>(prof?.logoUrl || prof?.logo || "");
   const [videoRenderMode, setVideoRenderMode] = useState<"omni" | "ffmpeg">("omni");
+  const [ttsVoice, setTtsVoice] = useState<string>("es-CL-LorenzoNeural");
+  const [targetDuration, setTargetDuration] = useState<number>(20);
   const [isGeneratingN8nVideo, setIsGeneratingN8nVideo] = useState<boolean>(false);
   const [n8nGeneratedVideoUrl, setN8nGeneratedVideoUrl] = useState<string>("");
   const [n8nGenerationError, setN8nGenerationError] = useState<string>("");
@@ -529,13 +531,13 @@ function VideoPoCContent() {
       if (!user || !activeProfile?.id) throw new Error("Debes iniciar sesión para agendar.");
       const scheduledDateTime = new Date(`${scheduledDate}T${scheduledTime}:00`);
 
-      // 1. Renderizar el video con Remotion y subirlo a Firebase Storage
-      console.log("[PoC Video] Renderizando Reel con Remotion antes de agendar...");
+      // 1. Renderizar el Reel con FFmpeg + Edge TTS y subirlo a Firebase Storage
+      console.log("[PoC Video] Renderizando Reel con FFmpeg + Edge TTS antes de agendar...");
       const renderRes = await fetch("/api/poc/video/render", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          composition,
+          composition: { ...composition, voice: ttsVoice, rubro },
           userId: user.uid,
           showWatermark: false
         })
@@ -543,7 +545,7 @@ function VideoPoCContent() {
 
       const renderData = await renderRes.json();
       if (!renderRes.ok || !renderData.videoUrl) {
-        throw new Error(renderData.error || "No se pudo renderizar el video con Remotion.");
+        throw new Error(renderData.error || "No se pudo renderizar el video.");
       }
 
       const finalVideoUrl = renderData.videoUrl;
@@ -613,13 +615,13 @@ function VideoPoCContent() {
       const user = auth.currentUser;
       if (!user || !activeProfile?.id) throw new Error("Debes iniciar sesión para publicar.");
 
-      // 1. Renderizar el video con Remotion y subirlo a Firebase Storage
-      console.log("[PoC Video] Renderizando Reel con Remotion antes de publicar...");
+      // 1. Renderizar el Reel con FFmpeg + Edge TTS y subirlo a Firebase Storage
+      console.log("[PoC Video] Renderizando Reel con FFmpeg + Edge TTS antes de publicar...");
       const renderRes = await fetch("/api/poc/video/render", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          composition,
+          composition: { ...composition, voice: ttsVoice, rubro },
           userId: user.uid,
           showWatermark: false
         })
@@ -627,7 +629,7 @@ function VideoPoCContent() {
 
       const renderData = await renderRes.json();
       if (!renderRes.ok || !renderData.videoUrl) {
-        throw new Error(renderData.error || "No se pudo renderizar el video con Remotion.");
+        throw new Error(renderData.error || "No se pudo renderizar el video.");
       }
 
       const finalVideoUrl = renderData.videoUrl;
@@ -723,10 +725,10 @@ function VideoPoCContent() {
           </div>
 
           <h1 className="text-2xl md:text-4xl font-black tracking-tight text-white">
-            Generador de Reels & Video Clips
+            Generador de Reels &amp; Video Clips
           </h1>
           <p className="text-slate-300 text-sm md:text-base max-w-3xl leading-relaxed">
-            Estructura y previsualiza Reels verticales a 60fps con subtítulos dinámicos estilo Hormozi, o utiliza nuestra biblioteca de prompts de video para animar imágenes en Kling, Runway y Luma con movimientos de cámara cinemáticos.
+            Crea Reels verticales 9:16 con voz en off natural y subtítulos dinámicos sin límite de 10 segundos, o genera clips cinematográficos con nuestro motor Video Premium (Omni).
           </p>
 
           {/* TABS DE SELECCIÓN DE MODO */}
@@ -734,26 +736,26 @@ function VideoPoCContent() {
             <button
               type="button"
               onClick={() => setActiveMainTab("remotion")}
-              className={`px-4 py-2.5 rounded-xl font-bold text-xs md:text-sm flex items-center gap-2 transition-all ${
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs md:text-sm flex items-center gap-2 transition-all cursor-pointer ${
                 activeMainTab === "remotion"
                   ? "bg-white text-indigo-950 shadow-lg font-black"
                   : "bg-white/10 hover:bg-white/20 text-white"
               }`}
             >
               <span>🎬</span>
-              <span>Reels Dinámicos &amp; Locución</span>
+              <span>Reel Dinámico (Voz + Subtítulos)</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveMainTab("prompts")}
-              className={`px-4 py-2.5 rounded-xl font-bold text-xs md:text-sm flex items-center gap-2 transition-all ${
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs md:text-sm flex items-center gap-2 transition-all cursor-pointer ${
                 activeMainTab === "prompts"
                   ? "bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-lg font-black"
                   : "bg-white/10 hover:bg-white/20 text-white"
               }`}
             >
               <span>✨</span>
-              <span>Biblioteca de Prompts de Video (Kling / Runway / Luma)</span>
+              <span>Video Premium (Cinematográfico)</span>
             </button>
           </div>
         </div>
@@ -784,13 +786,13 @@ function VideoPoCContent() {
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Tema o Idea Principal del Video <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value)}
-                  placeholder="Ej: 3 Estrategias para aumentar ventas en e-commerce"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
-                />
+                  <input
+                    type="text"
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                    placeholder="Ej: 3 señales de alerta que tus clientes deben conocer"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                  />
               </div>
 
               {catalogoItems.length > 0 && (
@@ -853,35 +855,32 @@ function VideoPoCContent() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Estilo Visual
+                    Voz del Locutor
                   </label>
                   <select
-                    value={style}
-                    onChange={(e) => setStyle(e.target.value as any)}
+                    value={ttsVoice}
+                    onChange={(e) => setTtsVoice(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all bg-white"
                   >
-                    <option value="vibrante">Vibrante (Púrpura / Naranja)</option>
-                    <option value="minimalista">Minimalista (Oscuro / Verde)</option>
-                    <option value="cyberpunk">Cyberpunk (Neón / Azul)</option>
-                    <option value="corporativo">Corporativo (Azul / Gris)</option>
+                    <option value="es-CL-LorenzoNeural">🎙️ Voz Masculina (Chile)</option>
+                    <option value="es-CL-CatalinaNeural">🎙️ Voz Femenina (Chile)</option>
+                    <option value="es-MX-JorgeNeural">🎙️ Voz Masculina (LATAM)</option>
+                    <option value="es-MX-DaliaNeural">🎙️ Voz Femenina (LATAM)</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Efecto de Movimiento
+                    Duración Objetivo
                   </label>
                   <select
-                    value={motionEffect}
-                    onChange={(e) => setMotionEffect(e.target.value)}
+                    value={targetDuration}
+                    onChange={(e) => setTargetDuration(Number(e.target.value))}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all bg-white"
                   >
-                    <option value="fade">✨ Fade In / Out (Desvanecimiento)</option>
-                    <option value="zoom_in">🔍 Zoom In (Ken Burns)</option>
-                    <option value="slide_left">↔️ Desplazamiento Lateral (Slide)</option>
-                    <option value="bounce">🏀 Rebote Suave (Bounce)</option>
-                    <option value="flip_3d">🔄 Giro 3D (Flip)</option>
-                    <option value="glitch_pulse">⚡ Pulso & Glitch (Dinámico)</option>
+                    <option value={15}>⚡ 15 segundos (Rápido)</option>
+                    <option value={20}>🎯 20 segundos (Recomendado)</option>
+                    <option value={30}>🎬 30 segundos (Explicativo)</option>
                   </select>
                 </div>
               </div>
@@ -945,13 +944,13 @@ function VideoPoCContent() {
                 </div>
               </div>
 
-              {/* RECORDATORIO DE DURACIÓN MÁX 10S */}
+              {/* INFO MOTOR SIN LÍMITE DE 10S */}
               <div className="p-3 bg-indigo-50/70 border border-indigo-100 rounded-xl flex items-center justify-between text-xs font-bold text-indigo-900">
                 <span className="flex items-center gap-1.5">
-                  <span>⏱️</span> Duración calibrada para máxima retención:
+                  <span>🎙️</span> Motor de Reels con voz natural, subtítulos y clips de referencia
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold">
-                  Máximo 10 Segundos
+                  Hasta 60s · 9:16
                 </span>
               </div>
 
@@ -964,7 +963,7 @@ function VideoPoCContent() {
               <button
                 onClick={handleGenerateVideo}
                 disabled={loading}
-                className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl transition-all shadow-md shadow-indigo-600/30 flex items-center justify-center gap-2 disabled:opacity-50"
+                className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl transition-all shadow-md shadow-indigo-600/30 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -973,7 +972,7 @@ function VideoPoCContent() {
                   </>
                 ) : (
                   <>
-                    <span>✨ Generar Reel con nuestros agentes (Máx. 10s)</span>
+                    <span>✨ Generar Reel con nuestros agentes</span>
                   </>
                 )}
               </button>

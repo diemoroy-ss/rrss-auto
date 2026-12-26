@@ -37,6 +37,7 @@ export async function POST(req: Request) {
       businessName: composition.businessName || '',
       baseImageUrl,
       logoUrl: composition.logoUrl || '',
+      voice: composition.voice || undefined,
     });
 
     // Si ya existe en Firestore, actualizarlo también
