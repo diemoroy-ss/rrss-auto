@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { useEffect } from "react";
 import { format } from "date-fns";
+import { CalendarDays, LayoutGrid } from "lucide-react";
 import { auth } from "../../../lib/firebase";
 import { useProfile } from "../../../contexts/ProfileContext";
 
@@ -19,6 +19,7 @@ import QrHomeWidget from "../../../components/panel/QrHomeWidget";
 import FidelizaHomeWidget from "../../../components/panel/FidelizaHomeWidget";
 import OnboardingChecklist from "../../../components/panel/OnboardingChecklist";
 import UpcomingTimeline from "../../../components/panel/UpcomingTimeline";
+import CalendarView from "../../../components/panel/CalendarView";
 import PostGrid from "../../../components/panel/PostGrid";
 import BulkActionBar from "../../../components/panel/BulkActionBar";
 
@@ -83,6 +84,7 @@ export default function RrssDashboard() {
   const [message, setMessage] = useState<{ type: "success" | "error" | "info"; text: string } | null>(null);
   const [selectedPostIds, setSelectedPostIds] = useState<string[]>([]);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"calendar" | "grid">("calendar");
 
   // Modales
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
@@ -249,44 +251,93 @@ export default function RrssDashboard() {
             getDotsForDate={dashboard.getDotsForDate}
           />
 
-          {/* Grid único de posts */}
+          {/* Selector de vista: Calendario (Drag & Drop) vs Tarjetas */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5 px-1">
+            <div className="inline-flex items-center bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setViewMode("calendar")}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black tracking-tight transition-all ${
+                  viewMode === "calendar"
+                    ? "bg-white text-indigo-700 shadow-sm border border-slate-200/70"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                <CalendarDays className="w-4 h-4" />
+                Calendario
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black tracking-tight transition-all ${
+                  viewMode === "grid"
+                    ? "bg-white text-indigo-700 shadow-sm border border-slate-200/70"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+                Tarjetas
+              </button>
+            </div>
+            <span className="text-[11px] font-bold text-slate-400">
+              {viewMode === "calendar"
+                ? "Arrastra tus posts entre fechas o edita la hora directamente"
+                : `${dashboard.filteredPosts.length} ${dashboard.filteredPosts.length === 1 ? "publicación" : "publicaciones"}`}
+            </span>
+          </div>
+
+          {/* Vista Calendario o Grid único de posts */}
           <div id="post-grid-container">
-            <PostGrid
-              filteredPosts={dashboard.filteredPosts}
-              paginatedPosts={dashboard.paginatedPosts}
-              totalPages={dashboard.totalPages}
-              currentPage={dashboard.currentPage}
-              selectedPostIds={selectedPostIds}
-              activeTab={dashboard.activeTab}
-              statusFilter={dashboard.statusFilter}
-              networkFilter={dashboard.networkFilter}
-              selectedDateFilter={dashboard.selectedDateFilter}
-              nextUpPostId={dashboard.nextUpPostId}
-              errorCount={dashboard.statusCounts.error}
-              userPlan={quota.userPlan}
-              onSelectPost={actions.toggleSelectPost}
-              onToggleSelectAll={actions.toggleSelectAll}
-              onClickPost={dashboard.setSelectedPost}
-              onUnconfirm={actions.handleUnconfirm}
-              onReschedule={(post) => {
-                const dateObj = post.scheduledFor?.toDate ? post.scheduledFor.toDate() : new Date();
-                setRescheduleData({ id: post.id, date: format(dateObj, "yyyy-MM-dd'T'HH:mm") });
-              }}
-              onDelete={actions.handleDelete}
-              onGenerateMedia={actions.handleGenerateMedia}
-              onResetGenerating={actions.handleResetGeneratingState}
-              onClearDateFilter={() => dashboard.setSelectedDateFilter(null)}
-              onClearAllFilters={() => {
-                dashboard.setSelectedDateFilter(null);
-                dashboard.setNetworkFilter("all");
-              }}
-              onSwitchToError={() => {
-                dashboard.setStatusFilter("error");
-                dashboard.setSelectedDateFilter(null);
-                setSelectedPostIds([]);
-              }}
-              onPageChange={dashboard.setCurrentPage}
-            />
+            {viewMode === "calendar" ? (
+              <CalendarView
+                posts={dashboard.statusAndNetworkPosts}
+                onClickPost={dashboard.setSelectedPost}
+                onRescheduleDirect={async (postId, newDateStr) => {
+                  await actions.handleSaveReschedule({ id: postId, date: newDateStr });
+                }}
+                onOpenRescheduleModal={(post) => {
+                  const dateObj = post.scheduledFor?.toDate ? post.scheduledFor.toDate() : new Date();
+                  setRescheduleData({ id: post.id, date: format(dateObj, "yyyy-MM-dd'T'HH:mm") });
+                }}
+              />
+            ) : (
+              <PostGrid
+                filteredPosts={dashboard.filteredPosts}
+                paginatedPosts={dashboard.paginatedPosts}
+                totalPages={dashboard.totalPages}
+                currentPage={dashboard.currentPage}
+                selectedPostIds={selectedPostIds}
+                activeTab={dashboard.activeTab}
+                statusFilter={dashboard.statusFilter}
+                networkFilter={dashboard.networkFilter}
+                selectedDateFilter={dashboard.selectedDateFilter}
+                nextUpPostId={dashboard.nextUpPostId}
+                errorCount={dashboard.statusCounts.error}
+                userPlan={quota.userPlan}
+                onSelectPost={actions.toggleSelectPost}
+                onToggleSelectAll={actions.toggleSelectAll}
+                onClickPost={dashboard.setSelectedPost}
+                onUnconfirm={actions.handleUnconfirm}
+                onReschedule={(post) => {
+                  const dateObj = post.scheduledFor?.toDate ? post.scheduledFor.toDate() : new Date();
+                  setRescheduleData({ id: post.id, date: format(dateObj, "yyyy-MM-dd'T'HH:mm") });
+                }}
+                onDelete={actions.handleDelete}
+                onGenerateMedia={actions.handleGenerateMedia}
+                onResetGenerating={actions.handleResetGeneratingState}
+                onClearDateFilter={() => dashboard.setSelectedDateFilter(null)}
+                onClearAllFilters={() => {
+                  dashboard.setSelectedDateFilter(null);
+                  dashboard.setNetworkFilter("all");
+                }}
+                onSwitchToError={() => {
+                  dashboard.setStatusFilter("error");
+                  dashboard.setSelectedDateFilter(null);
+                  setSelectedPostIds([]);
+                }}
+                onPageChange={dashboard.setCurrentPage}
+              />
+            )}
           </div>
 
           {/* Bulk action bar */}
