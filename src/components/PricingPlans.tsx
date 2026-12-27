@@ -423,42 +423,6 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
           </div>
         </div>
 
-        {/* VIP Done-With-You */}
-        <div className="max-w-5xl mx-auto p-6 sm:p-8 rounded-2xl bg-[#1E1B18] border border-[#E59866]/30 text-[#F4ECE2] flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 text-center md:text-left">
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F2DC4E]">
-                Servicio Ejecutivo Done-With-You — Piloto Automático VIP
-              </span>
-              <span className="inline-flex items-center rounded bg-[#F2DC4E]/15 border border-[#F2DC4E]/35 px-2 py-0.5 font-mono text-[10px] font-bold text-[#F2DC4E]">
-                Cupo limitado: máx. 5 locales/mes
-              </span>
-            </div>
-            <h4 className="text-lg sm:text-xl font-bold text-white">
-              ¿Prefieres que nuestro equipo opere las campañas junto a ti?
-            </h4>
-            <p className="text-xs sm:text-sm text-stone-300 max-w-xl leading-relaxed">
-              Incluye el ecosistema completo (Marketing + Carta QR + Fideliza) más <strong>2 sesiones ejecutivas al mes por Zoom</strong>, ajuste mensual de pauta y atención directa por WhatsApp.
-            </p>
-          </div>
-          <div className="shrink-0 text-center md:text-right space-y-2">
-            <div>
-              <span className="font-mono text-xs line-through text-stone-400 block">$349.990/mes</span>
-              <span className="font-mono text-3xl font-bold text-white">$249.990</span>
-              <span className="text-xs text-stone-400"> CLP/mes</span>
-              <span className="block text-[11px] font-mono text-[#6EBF8B] mt-0.5">
-                Ahorras $100.000/mes sobre tarifa lista
-              </span>
-            </div>
-            <Link
-              href={`/confirmar-plan?plan=piloto_automatico&billing=${billingCycle}`}
-              className="inline-block px-5 py-2.5 rounded-lg bg-[#E59866] hover:bg-[#d88956] text-[#15110E] text-xs font-bold transition-colors"
-            >
-              Solicitar Piloto Automático
-            </Link>
-          </div>
-        </div>
-
         {/* Zero Risk Guarantee */}
         <div className="max-w-4xl mx-auto border-t border-[#DFDAD0] pt-8 flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
           <div className="space-y-1 flex-1">
@@ -669,37 +633,6 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
               </div>
             );
           })}
-        </div>
-      </div>
-
-      {/* Servicio VIP Done-With-You aparte */}
-      <div
-        className="max-w-4xl mx-auto p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-indigo-950 via-slate-950 to-slate-900 border border-indigo-500/40 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl"
-        data-reveal
-      >
-        <div className="space-y-2 text-center md:text-left">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-400">
-            <FaCrown /> Servicio Ejecutivo Done-With-You · Piloto Automático VIP
-          </span>
-          <h4 className="text-lg sm:text-xl font-black">
-            ¿Prefieres que nuestro equipo opere las campañas junto a ti?
-          </h4>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
-            Incluye el ecosistema completo (Marketing + Carta QR + Fideliza) más <strong>2 sesiones ejecutivas al mes por Zoom</strong>, optimización de perfil y soporte VIP 1-a-1 por WhatsApp.
-          </p>
-        </div>
-        <div className="shrink-0 text-center md:text-right space-y-2">
-          <div>
-            <span className="text-xs line-through text-slate-400 block">$349.990/mes</span>
-            <span className="text-3xl font-black text-white">$249.990</span>
-            <span className="text-xs text-slate-400"> CLP/mes</span>
-          </div>
-          <Link
-            href={`/confirmar-plan?plan=piloto_automatico&billing=${billingCycle}`}
-            className="inline-block px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition-all"
-          >
-            Solicitar Piloto Automático →
-          </Link>
         </div>
       </div>
 

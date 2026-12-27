@@ -215,6 +215,21 @@ export default function AprobarPlanPage() {
     setHasEdits(true);
   };
 
+  const openCreateModal = (dateKey?: string) => {
+    if (isApproved) return;
+    setEditingIdx(-1);
+    setEditForm({
+      hook: "",
+      content: "",
+      cta: "",
+      format: "Post Fijo",
+      dateKey: dateKey || toDateKey(new Date()),
+      time: "12:00",
+    });
+    setAgentInstruction("");
+    setRegenError("");
+  };
+
   const openEditModal = (idx: number) => {
     const p = posts[idx];
     if (!p) return;
@@ -233,6 +248,19 @@ export default function AprobarPlanPage() {
 
   const handleSaveEdit = () => {
     if (editingIdx === null) return;
+    if (editingIdx === -1) {
+      const newPost: SharedPost = {
+        hook: editForm.hook.trim() || "Nueva publicación",
+        content: editForm.content.trim(),
+        cta: editForm.cta.trim(),
+        format: editForm.format,
+        scheduledForIso: combineDateAndTimeToIso(editForm.dateKey, editForm.time),
+      };
+      setPosts((prev) => [...prev, newPost]);
+      setHasEdits(true);
+      setEditingIdx(null);
+      return;
+    }
     setPosts((prev) => {
       const next = [...prev];
       const current = next[editingIdx];
@@ -262,7 +290,7 @@ export default function AprobarPlanPage() {
         body: JSON.stringify({
           token: strategy.token,
           currentPost: {
-            ...posts[editingIdx],
+            ...(editingIdx >= 0 ? posts[editingIdx] : {}),
             hook: editForm.hook,
             content: editForm.content,
             cta: editForm.cta,
@@ -459,29 +487,40 @@ export default function AprobarPlanPage() {
               )}
             </div>
 
-            <div className="inline-flex rounded-xl bg-white/10 p-1 border border-white/15 self-start sm:self-auto shrink-0">
-              <button
-                type="button"
-                onClick={() => setViewMode("calendar")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                  viewMode === "calendar"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-indigo-100 hover:text-white"
-                }`}
-              >
-                📅 Calendario
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("cards")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                  viewMode === "cards"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-indigo-100 hover:text-white"
-                }`}
-              >
-                🗂️ Tarjetas
-              </button>
+            <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+              {!isApproved && (
+                <button
+                  type="button"
+                  onClick={() => openCreateModal()}
+                  className="px-3.5 py-2 rounded-xl bg-[#E07A5F] hover:bg-[#cf694e] text-white text-xs font-black shadow-xs transition-all cursor-pointer"
+                >
+                  + Nuevo Post
+                </button>
+              )}
+              <div className="inline-flex rounded-xl bg-white/10 p-1 border border-white/15">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("calendar")}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
+                    viewMode === "calendar"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-indigo-100 hover:text-white"
+                  }`}
+                >
+                  📅 Calendario
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("cards")}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
+                    viewMode === "cards"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-indigo-100 hover:text-white"
+                  }`}
+                >
+                  🗂️ Tarjetas
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -541,15 +580,27 @@ export default function AprobarPlanPage() {
                       >
                         {weekdayLabel} {dayDate.getDate()} {monthShort}
                       </span>
-                      {dayPosts.length > 0 ? (
-                        <span className="text-[11px] font-bold text-slate-500">
-                          {dayPosts.length} {dayPosts.length === 1 ? "post" : "posts"}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-medium text-slate-400">
-                          Sin posts
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1.5">
+                        {dayPosts.length > 0 ? (
+                          <span className="text-[11px] font-bold text-slate-500">
+                            {dayPosts.length} {dayPosts.length === 1 ? "post" : "posts"}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-medium text-slate-400">
+                            Sin posts
+                          </span>
+                        )}
+                        {!isApproved && (
+                          <button
+                            type="button"
+                            onClick={() => openCreateModal(key)}
+                            title="Agregar un post en este día"
+                            className="w-6 h-6 rounded-lg bg-[#E07A5F]/15 hover:bg-[#E07A5F] text-[#B84A2F] hover:text-white font-black text-xs flex items-center justify-center transition-colors cursor-pointer"
+                          >
+                            +
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="space-y-3 flex-1">
@@ -765,7 +816,7 @@ export default function AprobarPlanPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-black text-slate-900">
-                  ✏️ Editar Publicación #{editingIdx + 1}
+                  {editingIdx === -1 ? "➕ Agregar Nueva Publicación" : `✏️ Editar Publicación #${editingIdx + 1}`}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Modifica los textos directamente o pídele a nuestros agentes que propongan una nueva versión.
