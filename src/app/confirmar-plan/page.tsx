@@ -44,7 +44,7 @@ const PLAN_DETAILS: Record<string, PlanDetail> = {
     summary: "Administra platos, fotografías, precios, disponibilidad en vivo y atributos gastronómicos editables desde un panel limpio sin contratar otros módulos.",
     categories: [
       {
-        title: "SocialPilot Carta QR",
+        title: "TENVIKA Carta QR",
         icon: "🍽️",
         items: [
           "Carta digital pública ilimitada en visitas y escaneos",
@@ -63,7 +63,7 @@ const PLAN_DETAILS: Record<string, PlanDetail> = {
   },
   fideliza: {
     id: "fideliza",
-    name: "Plan SocialPilot Fideliza",
+    name: "Plan TENVIKA Fideliza",
     badge: "MÓDULO INDEPENDIENTE · CLUB VIP",
     tagline: "Convierte visitas ocasionales en clientes frecuentes sin apps",
     priceMonthly: 19990,
@@ -72,7 +72,7 @@ const PLAN_DETAILS: Record<string, PlanDetail> = {
     summary: "Programa digital de sellos y puntos conectado a tu catálogo con Terminal de Caja protegida por PIN antifraude.",
     categories: [
       {
-        title: "SocialPilot Fideliza",
+        title: "TENVIKA Fideliza",
         icon: "🎁",
         items: [
           "Clientes y tarjetas digitales de sellos/puntos ilimitados",
@@ -97,14 +97,14 @@ const PLAN_DETAILS: Record<string, PlanDetail> = {
     priceMonthly: 29990,
     priceAnnual: 323890,
     color: "#EA580C",
-    summary: "Combina SocialPilot Carta QR y SocialPilot Fideliza compartiendo el mismo catálogo de productos y promociones.",
+    summary: "Combina TENVIKA Carta QR y TENVIKA Fideliza compartiendo el mismo catálogo de productos y promociones.",
     categories: [
       {
         title: "Carta QR + Fideliza Conectados",
         icon: "🏪",
         items: [
           "Todo lo incluido en Plan Carta Digital QR ($14.990)",
-          "Todo lo incluido en Plan SocialPilot Fideliza ($19.990)",
+          "Todo lo incluido en Plan TENVIKA Fideliza ($19.990)",
           "Un solo Catálogo Central: tus platos sirven como carta y como premios",
           "Invitación directa a tu Club VIP integrada dentro de la Carta QR",
         ],
@@ -127,7 +127,7 @@ const PLAN_DETAILS: Record<string, PlanDetail> = {
     summary: "Ideal para negocios locales y profesionales que necesitan mantener 2 redes activas con 12 publicaciones mensuales completas diseñadas por nuestros agentes.",
     categories: [
       {
-        title: "SocialPilot Marketing Esencial",
+        title: "TENVIKA Marketing Esencial",
         icon: "📱",
         items: [
           "Hasta 2 redes sociales a elección (Instagram, Facebook, TikTok o LinkedIn)",
@@ -165,7 +165,7 @@ const PLAN_DETAILS: Record<string, PlanDetail> = {
           "30 Reels / videos cortos al mes con nuestros agentes",
           "Hasta 2 marcas o sucursales administradas en la misma cuenta",
           "Blog SEO + Radar de Nicho + Meta & Google Ads",
-          "SocialPilot Carta QR + SocialPilot Fideliza incluidos gratis",
+          "TENVIKA Carta QR + TENVIKA Fideliza incluidos gratis",
         ],
       },
     ],
@@ -225,7 +225,7 @@ const PLAN_DETAILS: Record<string, PlanDetail> = {
     summary: "Para PyMEs establecidas que buscan captar clientes todos los días, superar a su competencia y ahorrar los $450.000+ que cobra una agencia.",
     categories: [
       {
-        title: "SocialPilot Marketing Crecimiento",
+        title: "TENVIKA Marketing Crecimiento",
         icon: "🚀",
         items: [
           "Hasta 4 redes conectadas: Instagram, Facebook, TikTok y LinkedIn",
@@ -239,8 +239,8 @@ const PLAN_DETAILS: Record<string, PlanDetail> = {
         title: "Ecosistema Local Incluido Gratis",
         icon: "🎁",
         items: [
-          "SocialPilot Carta QR completo sincronizado con tu catálogo",
-          "SocialPilot Fideliza completo (sellos, recompensas y Terminal de Caja)",
+          "TENVIKA Carta QR completo sincronizado con tu catálogo",
+          "TENVIKA Fideliza completo (sellos, recompensas y Terminal de Caja)",
           "Atención prioritaria por WhatsApp",
         ],
       },

@@ -69,7 +69,7 @@ const MARKETING_TIERS: MarketingTierCard[] = [
       "Para PyMEs que buscan vender todos los días en redes y ahorrar los $450.000+ que cobra una agencia tradicional.",
     isFeatured: true,
     bonusText:
-      "ECOSISTEMA INCLUIDO SIN COSTO EXTRA: Incluye SocialPilot Carta QR + SocialPilot Fideliza sincronizados con tu catálogo.",
+      "ECOSISTEMA INCLUIDO SIN COSTO EXTRA: Incluye TENVIKA Carta QR + TENVIKA Fideliza sincronizados con tu catálogo.",
     cleanBonusText:
       "AHORRO TOTAL DE $44.980/MES: -$10.000 de lanzamiento + Carta QR ($14.990) y Fideliza ($19.990) incluidos sin costo extra mientras sigas activo.",
     ctaText: "Activar Crecimiento ($89.990)",
@@ -82,7 +82,7 @@ const MARKETING_TIERS: MarketingTierCard[] = [
       "15 guiones y videos cortos (Reels / TikTok) al mes",
       "Estrategia Mensual + Radar de Nicho + Espía de Competencia",
       "Pack Publicidad Lista (Meta & Google Ads)",
-      "SocialPilot Carta QR + SocialPilot Fideliza incluidos gratis",
+      "TENVIKA Carta QR + TENVIKA Fideliza incluidos gratis",
       "Atención prioritaria por WhatsApp",
     ],
   },
@@ -101,9 +101,9 @@ const MARKETING_TIERS: MarketingTierCard[] = [
       "Para marcas establecidas, comercios de alto ritmo o negocios con sucursales que operan en todos los canales.",
     isFeatured: false,
     bonusText:
-      "INCLUYE HASTA 2 MARCAS / SUCURSALES + Blog SEO + SocialPilot Carta QR y Fideliza completos.",
+      "INCLUYE HASTA 2 MARCAS / SUCURSALES + Blog SEO + TENVIKA Carta QR y Fideliza completos.",
     cleanBonusText:
-      "Incluye hasta 2 marcas o sucursales, módulo Blog SEO y SocialPilot Carta QR + Fideliza completos.",
+      "Incluye hasta 2 marcas o sucursales, módulo Blog SEO y TENVIKA Carta QR + Fideliza completos.",
     ctaText: "Activar Escala ($149.990)",
     ctaHref: "/confirmar-plan?plan=escala",
     waHref: `https://wa.me/${WA_NUMBER}?text=%C2%A1Hola!%20Me%20interesa%20Marketing%20Escala%20con%20Precio%20Lanzamiento%20(%24149.990%20CLP%2Fmes).`,
@@ -113,7 +113,7 @@ const MARKETING_TIERS: MarketingTierCard[] = [
       "Hasta 100 diseños comerciales y 30 Reels / videos cortos al mes",
       "Hasta 2 marcas o sucursales administradas desde la misma cuenta",
       "Módulo Blog SEO + Radar de Nicho + Meta & Google Ads",
-      "SocialPilot Carta QR + SocialPilot Fideliza incluidos sin costo extra",
+      "TENVIKA Carta QR + TENVIKA Fideliza incluidos sin costo extra",
       "Soporte VIP prioritario por WhatsApp",
     ],
   },
@@ -470,7 +470,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
             </p>
           </div>
           <a
-            href={`https://wa.me/${WA_NUMBER}?text=%C2%A1Hola!%20Quiero%20hacer%20una%20consulta%20antes%20de%20contratar%20un%20plan%20de%20SocialPilot.`}
+            href={`https://wa.me/${WA_NUMBER}?text=%C2%A1Hola!%20Quiero%20hacer%20una%20consulta%20antes%20de%20contratar%20un%20plan%20de%20TENVIKA.`}
             target="_blank"
             rel="noopener noreferrer"
             className="px-4 py-2.5 rounded-lg bg-[#1EA866] hover:bg-[#178a53] text-white text-xs font-semibold shrink-0 transition-colors"
@@ -513,7 +513,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
         </div>
       </div>
 
-      {/* Grid de 3 Planes de SocialPilot Marketing */}
+      {/* Grid de 3 Planes de TENVIKA Marketing */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch max-w-6xl mx-auto" data-reveal>
         {resolvedMarketingTiers.map((plan) => {
           const currentPrice = billingCycle === "anual" ? plan.priceAnnual : plan.priceMonthly;
@@ -721,7 +721,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
           </p>
         </div>
         <a
-          href={`https://wa.me/${WA_NUMBER}?text=%C2%A1Hola!%20Quiero%20hacer%20una%20consulta%20antes%20de%20contratar%20un%20plan%20de%20SocialPilot.`}
+          href={`https://wa.me/${WA_NUMBER}?text=%C2%A1Hola!%20Quiero%20hacer%20una%20consulta%20antes%20de%20contratar%20un%20plan%20de%20TENVIKA.`}
           target="_blank"
           rel="noopener noreferrer"
           className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0 transition-all shadow"

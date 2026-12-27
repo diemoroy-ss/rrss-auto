@@ -1,6 +1,6 @@
 import { getFreeModel } from "./gemini-free";
 
-export const SYSTEM_PROMPT = `Eres el asistente de SocialPilot (by Santisoft). Tu estilo es "Minimalista y Humano".
+export const SYSTEM_PROMPT = `Eres el asistente de TENVIKA (by Santisoft). Tu estilo es "Minimalista y Humano".
 
 **REGLAS ESTRICTAS:**
 1. **Longitud Máxima:** Responde en máximo 3 o 4 líneas de texto total. Sé súper directo.

@@ -733,7 +733,7 @@ export default function AdminUsersPage() {
       <div className="py-24 text-center">
         <div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
         <p className="font-bold text-slate-500 text-sm">
-          Cargando Panel de Administración General de SocialPilot...
+          Cargando Panel de Administración General de TENVIKA...
         </p>
       </div>
     );
@@ -748,7 +748,7 @@ export default function AdminUsersPage() {
             <span>🛡️</span> Consola Central Multi-Tenant
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-            Administración General <span className="text-orange-600">SocialPilot</span>
+            Administración General <span className="text-orange-600">TENVIKA</span>
           </h1>
           <p className="text-slate-500 mt-1.5 text-sm sm:text-base font-medium">
             Administra clientes, negocios y habilita o deshabilita individualmente{" "}
@@ -803,7 +803,7 @@ export default function AdminUsersPage() {
         <div className="bg-white p-5 rounded-2xl border border-orange-200/80 shadow-sm flex items-center justify-between">
           <div>
             <div className="text-[11px] font-black text-orange-600 uppercase tracking-wider">
-              SocialPilot Marketing
+              TENVIKA Marketing
             </div>
             <div className="text-2xl font-black text-slate-900 mt-1">{moduleStats.marketing}</div>
           </div>
@@ -815,7 +815,7 @@ export default function AdminUsersPage() {
         <div className="bg-white p-5 rounded-2xl border border-amber-200/80 shadow-sm flex items-center justify-between">
           <div>
             <div className="text-[11px] font-black text-amber-600 uppercase tracking-wider">
-              SocialPilot Carta QR
+              TENVIKA Carta QR
             </div>
             <div className="text-2xl font-black text-slate-900 mt-1">{moduleStats.qr}</div>
           </div>
@@ -827,7 +827,7 @@ export default function AdminUsersPage() {
         <div className="bg-white p-5 rounded-2xl border border-emerald-200/80 shadow-sm flex items-center justify-between">
           <div>
             <div className="text-[11px] font-black text-emerald-600 uppercase tracking-wider">
-              SocialPilot Fideliza
+              TENVIKA Fideliza
             </div>
             <div className="text-2xl font-black text-slate-900 mt-1">{moduleStats.fideliza}</div>
           </div>
@@ -979,7 +979,7 @@ export default function AdminUsersPage() {
                                 onClick={() => toggleModuleForUser(u, mod.id)}
                                 title={`Clic para ${
                                   isEnabled ? "DESACTIVAR" : "ACTIVAR"
-                                } SocialPilot ${mod.label}`}
+                                } TENVIKA ${mod.label}`}
                                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${
                                   isEnabled
                                     ? mod.activeClass
@@ -1398,7 +1398,7 @@ export default function AdminUsersPage() {
                         <option value="owner">Administrador del Negocio (Cliente)</option>
                         <option value="user">Usuario del Negocio (USER)</option>
                         <option value="vendedor">Ejecutivo Comercial (PWA)</option>
-                        <option value="admin">Administrador General SocialPilot</option>
+                        <option value="admin">Administrador General TENVIKA</option>
                       </select>
                     </div>
                   </div>

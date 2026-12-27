@@ -285,7 +285,7 @@ export async function POST(req: Request) {
             `Para comenzar la prueba gratis de inmediato, indícanos el nombre de tu negocio o regístrate en https://socialpilot.cl/registro en menos de 1 minuto.`;
         } else {
           specificPlanResponse =
-            `🚀 *Planes SocialPilot by Santisoft:*\n\n` +
+            `🚀 *Planes TENVIKA by Santisoft:*\n\n` +
             `🎁 *1. Prueba Gratuita ($0)*\n` +
             `• 5 publicaciones automáticas por 10 días\n` +
             `• Sin tarjeta ni compromisos\n\n` +
@@ -318,12 +318,12 @@ export async function POST(req: Request) {
 
       const notFoundMessage =
         `¡Hola ${pushName}! 👋\n\n` +
-        `No encontramos una cuenta de SocialPilot asociada a este número de teléfono (*${phone}*).\n\n` +
+        `No encontramos una cuenta de TENVIKA asociada a este número de teléfono (*${phone}*).\n\n` +
         `Para vincular tu cuenta:\n` +
         `1. Ingresa a tu panel en https://socialpilot.cl\n` +
         `2. Ve a *Configuración > Datos & Contacto*\n` +
         `3. Añade este número en tu teléfono de contacto y guarda los cambios.\n\n` +
-        `🛡️ _Recuerda guardar este número (+56 9 6590 9543) en tu agenda como *SocialPilot Agentes* para que WhatsApp reconozca la cuenta como segura._\n\n` +
+        `🛡️ _Recuerda guardar este número (+56 9 6590 9543) en tu agenda como *TENVIKA Agentes* para que WhatsApp reconozca la cuenta como segura._\n\n` +
         `Una vez guardado, vuelve a escribirme para activar tu asistente. 🚀`;
 
       return NextResponse.json({
@@ -471,14 +471,14 @@ export async function POST(req: Request) {
             const menuUrl = `https://menu.socialpilot.cl/${pickedAcc.userId}___${pickedAcc.profileId}`;
             directReply =
               `✅ Cuenta seleccionada: *${pickedAcc.businessName}*\n\n` +
-              `🍽️ *SocialPilot Carta Digital QR*\n` +
+              `🍽️ *TENVIKA Carta Digital QR*\n` +
               `🔗 Enlace público:\n${menuUrl}\n` +
               `${switchOpt}`;
           } else if (onlySvc === 'fideliza') {
             const shortCode = pickedAcc.profileDoc?.fidelizacionConfig?.merchantCode || computeShortMerchantCode(pickedAcc.userId, pickedAcc.profileId);
             directReply =
               `✅ Cuenta seleccionada: *${pickedAcc.businessName}*\n\n` +
-              `🎁 *SocialPilot Fideliza*\n` +
+              `🎁 *TENVIKA Fideliza*\n` +
               `🏷️ Código: *${shortCode}*\n` +
               `🔗 Club:\nhttps://fideliza.socialpilot.cl/${shortCode}\n` +
               `🖥️ Caja:\nhttps://fideliza.socialpilot.cl/caja\n` +
@@ -513,7 +513,7 @@ export async function POST(req: Request) {
         );
         const numberEmojis = ['1️⃣', '2️⃣', '3️⃣'];
         const serviceLabels: Record<'marketing' | 'qr' | 'fideliza', string> = {
-          marketing: '*SocialPilot* (Redes Sociales y Contenido)',
+          marketing: '*TENVIKA* (Redes Sociales y Contenido)',
           qr: '*Carta Digital QR* (Menú interactivo)',
           fideliza: '*Club Fideliza* (Puntos, sellos y caja)',
         };
@@ -1549,7 +1549,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
         const menuUrl = `https://menu.socialpilot.cl/${userId}___${profileId}`;
         const menuEnabled = Boolean(profileDoc?.menuDigitalEnabled);
         replyText =
-          `🍽️ *SocialPilot Carta Digital QR — ${businessName}*\n\n` +
+          `🍽️ *TENVIKA Carta Digital QR — ${businessName}*\n\n` +
           `Estado: ${menuEnabled ? '✅ *Activa y en línea*' : '⏸️ *Pausada*'}\n` +
           `🔗 Enlace público de tu carta:\n${menuUrl}\n\n` +
           `Puedes compartir este enlace por WhatsApp, ponerlo en tu bio de Instagram o imprimir tu código QR desde el panel en *Carta Digital QR*.\n\n` +
@@ -1567,7 +1567,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
         const clubUrl = `https://fideliza.socialpilot.cl/${shortCode}`;
         const cajaUrl = `https://fideliza.socialpilot.cl/caja`;
         replyText =
-          `🎁 *SocialPilot Fideliza — ${businessName}*\n\n` +
+          `🎁 *TENVIKA Fideliza — ${businessName}*\n\n` +
           `Estado: ${fidelizaEnabled ? '✅ *Club activo*' : '⏸️ *Club pausado*'}\n` +
           `🏷️ Código de comercio: *${shortCode}*\n` +
           `🔗 Enlace para tus clientes:\n${clubUrl}\n` +
@@ -1578,14 +1578,14 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
       }
 
       // ----------------------------------------------------
-      // MENÚ INTERNO DE SOCIALPILOT MARKETING
+      // MENÚ INTERNO DE TENVIKA MARKETING
       // ----------------------------------------------------
       case 'menu_marketing': {
         await chatDocRef.set({ menuStage: 'marketing' }, { merge: true });
         const switchOptionText = hasMultipleAccounts ? `8️⃣ *Cambiar de cuenta / negocio*\n` : '';
         const backServicesText = enabledServices.length > 1 ? `0️⃣ *Volver a mis servicios*\n` : '';
         replyText =
-          `🚀 *SocialPilot Marketing — ${businessName}*\n\n` +
+          `🚀 *TENVIKA Marketing — ${businessName}*\n\n` +
           `¿Qué necesitas gestionar en tus redes hoy? Responde con un número:\n\n` +
           `1️⃣ *Próximos posts agendados*\n` +
           `2️⃣ *Posts ya publicados (historial)*\n` +
@@ -1613,11 +1613,11 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
             .map((acc, idx) => `${numEmojis[idx] || `${idx + 1}.`} *${acc.businessName}* (${acc.rubro})`)
             .join('\n');
           replyText =
-            `👋 *¡Hola ${pushName}! Te damos la bienvenida a SocialPilot by Santisoft.*\n\n` +
+            `👋 *¡Hola ${pushName}! Te damos la bienvenida a TENVIKA by Santisoft.*\n\n` +
             `Tienes *${matchedAccounts.length} negocios* vinculados a este número. ¿Con cuál quieres trabajar hoy?\n\n` +
             `${accountsLines}\n\n` +
             `_Responde con el número del negocio para ver sus servicios._\n\n` +
-            `🛡️ _Tip de seguridad: Guarda este número (+56 9 6590 9543) como *SocialPilot Agentes* en tus contactos._`;
+            `🛡️ _Tip de seguridad: Guarda este número (+56 9 6590 9543) como *TENVIKA Agentes* en tus contactos._`;
           break;
         }
 
@@ -1628,7 +1628,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
             const menuUrl = `https://menu.socialpilot.cl/${userId}___${profileId}`;
             const menuEnabled = Boolean(profileDoc?.menuDigitalEnabled);
             replyText =
-              `🍽️ *SocialPilot Carta Digital QR — ${businessName}*\n\n` +
+              `🍽️ *TENVIKA Carta Digital QR — ${businessName}*\n\n` +
               `Estado: ${menuEnabled ? '✅ *Activa y en línea*' : '⏸️ *Pausada*'}\n` +
               `🔗 Enlace público de tu carta:\n${menuUrl}\n\n` +
               `Puedes compartir este enlace por WhatsApp o imprimir tu código QR desde el panel.` +
@@ -1639,7 +1639,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
             const shortCode = profileDoc?.fidelizacionConfig?.merchantCode || computeShortMerchantCode(userId, profileId);
             const fidelizaEnabled = Boolean(profileDoc?.fidelizacionEnabled || profileDoc?.fidelizacionConfig?.enabled);
             replyText =
-              `🎁 *SocialPilot Fideliza — ${businessName}*\n\n` +
+              `🎁 *TENVIKA Fideliza — ${businessName}*\n\n` +
               `Estado: ${fidelizaEnabled ? '✅ *Club activo*' : '⏸️ *Club pausado*'}\n` +
               `🏷️ Código de comercio: *${shortCode}*\n` +
               `🔗 Enlace para tus clientes:\nhttps://fideliza.socialpilot.cl/${shortCode}\n` +
@@ -1652,7 +1652,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
           await chatDocRef.set({ menuStage: 'marketing' }, { merge: true });
           const switchOptionText = hasMultipleAccounts ? `8️⃣ *Cambiar de cuenta / negocio*\n` : '';
           replyText =
-            `👋 *¡Hola ${pushName}! Te damos la bienvenida a SocialPilot by Santisoft.*\n` +
+            `👋 *¡Hola ${pushName}! Te damos la bienvenida a TENVIKA by Santisoft.*\n` +
             `Gestionando: *${businessName}* (${rubro})\n\n` +
             `¿Qué necesitas gestionar hoy? Responde con un número:\n\n` +
             `1️⃣ *Próximos posts agendados*\n` +
@@ -1664,7 +1664,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
             `7️⃣ *Ver cuota y estadísticas*\n` +
             switchOptionText +
             `\n_Escribe el número de la opción que prefieras._\n\n` +
-            `🛡️ _Tip de seguridad: Guarda este número (+56 9 6590 9543) como *SocialPilot Agentes* en tus contactos para asegurar tus alertas y evitar bloqueos._` +
+            `🛡️ _Tip de seguridad: Guarda este número (+56 9 6590 9543) como *TENVIKA Agentes* en tus contactos para asegurar tus alertas y evitar bloqueos._` +
             multiAccountFooter;
           break;
         }
@@ -1676,7 +1676,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
         );
         const numberEmojis = ['1️⃣', '2️⃣', '3️⃣'];
         const serviceLabels: Record<'marketing' | 'qr' | 'fideliza', string> = {
-          marketing: '*SocialPilot* (Redes Sociales y Contenido)',
+          marketing: '*TENVIKA* (Redes Sociales y Contenido)',
           qr: '*Carta Digital QR* (Menú interactivo)',
           fideliza: '*Club Fideliza* (Puntos, sellos y caja)',
         };
@@ -1686,12 +1686,12 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
         const switchOptionText = hasMultipleAccounts ? `\n8️⃣ *Cambiar de cuenta / negocio*` : '';
 
         replyText =
-          `👋 *¡Hola ${pushName}! Te damos la bienvenida a SocialPilot by Santisoft.*\n` +
+          `👋 *¡Hola ${pushName}! Te damos la bienvenida a TENVIKA by Santisoft.*\n` +
           `Gestionando: *${businessName}* (${rubro})\n\n` +
           `¿Qué servicio quieres gestionar hoy? Responde con un número:\n\n` +
           `${servicesLines}${switchOptionText}\n\n` +
           `_Escribe el número del servicio que deseas abrir._\n\n` +
-          `🛡️ _Tip de seguridad: Guarda este número (+56 9 6590 9543) como *SocialPilot Agentes* en tus contactos._` +
+          `🛡️ _Tip de seguridad: Guarda este número (+56 9 6590 9543) como *TENVIKA Agentes* en tus contactos._` +
           multiAccountFooter;
         break;
       }

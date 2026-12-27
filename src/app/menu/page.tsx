@@ -61,7 +61,7 @@ const FAQS_QR = [
   },
   {
     q: "¿Qué pasa si más adelante quiero usar mis platos en redes o en Fideliza?",
-    a: "Tus platos se guardan en el Catálogo Central de SocialPilot. Si algún día activas Marketing o Fideliza, ya están cargados con sus fotos y precios sin tener que digitarlos de nuevo.",
+    a: "Tus platos se guardan en el Catálogo Central de TENVIKA. Si algún día activas Marketing o Fideliza, ya están cargados con sus fotos y precios sin tener que digitarlos de nuevo.",
   },
   {
     q: "¿Mis comensales necesitan bajar alguna aplicación?",
@@ -634,7 +634,7 @@ export default function CartaQrLandingPage() {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[var(--accent)]">
-                      SocialPilot Carta QR
+                      TENVIKA Carta QR
                     </span>
                     <span className="rounded bg-[var(--accent)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#15110E]">
                       Módulo independiente
@@ -707,9 +707,9 @@ export default function CartaQrLandingPage() {
                   </p>
                   <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-[#15110E] font-medium">
                     {[
-                      "SocialPilot Carta QR completo incluido",
+                      "TENVIKA Carta QR completo incluido",
                       "30 publicaciones al mes en hasta 4 redes sociales",
-                      "SocialPilot Fideliza con tarjetas de sellos digitales",
+                      "TENVIKA Fideliza con tarjetas de sellos digitales",
                       "Un solo Catálogo Central sin cargar platos dos veces",
                       "Acompañamiento en la puesta en marcha inicial",
                     ].map((feat) => (

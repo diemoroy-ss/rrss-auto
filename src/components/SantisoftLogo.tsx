@@ -20,7 +20,7 @@ export default function SantisoftLogo({
   markColor = "#FF6B00",
   textColor,
   showSubText = false,
-  subText = "SOCIALPILOT",
+  subText = "TENVIKA",
   href,
   className = "",
   target,

@@ -64,7 +64,7 @@ export default function Plan14DayBuilder({
   initialRubro = COMMON_NICHES[0].label,
   initialPhone = "",
   initialProducts = [],
-  sellerName = "Asesor SocialPilot",
+  sellerName = "Asesor TENVIKA",
   sellerPhone,
   sellerEmail,
   storageFolder = "feed_audits",

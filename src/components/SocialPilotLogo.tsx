@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useTheme } from "../contexts/ThemeContext";
 
-export interface SocialPilotLogoProps {
+export interface TENVIKALogoProps {
   height?: number;
   width?: number;
   variant?: "dark" | "light";
@@ -16,7 +16,7 @@ export interface SocialPilotLogoProps {
   priority?: boolean;
 }
 
-export default function SocialPilotLogo({
+export default function TENVIKALogo({
   height = 44,
   width = 210,
   variant,
@@ -25,7 +25,7 @@ export default function SocialPilotLogo({
   target,
   rel,
   priority = false,
-}: SocialPilotLogoProps) {
+}: TENVIKALogoProps) {
   const { theme } = useTheme();
   const resolvedVariant = variant ?? theme;
   const src =
@@ -37,7 +37,7 @@ export default function SocialPilotLogo({
     <div className={`inline-flex items-center shrink-0 ${className}`.trim()}>
       <Image
         src={src}
-        alt="SocialPilot by Santisoft"
+        alt="TENVIKA by Santisoft"
         width={width}
         height={height}
         priority={priority}

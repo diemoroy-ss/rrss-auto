@@ -398,7 +398,7 @@ const STUDIO_PRESETS: Record<BusinessPresetKey, BusinessPreset> = {
 
 const FAQS = [
   {
-    q: "¿Necesito contratar Carta QR o Fideliza para usar SocialPilot Marketing?",
+    q: "¿Necesito contratar Carta QR o Fideliza para usar TENVIKA Marketing?",
     a: "No. Puedes contratar solo Marketing, cargar tus productos y publicar en tus redes con total independencia. Si después decides activar Carta QR o Fideliza, comparten el mismo catálogo sin volver a subir nada.",
   },
   {
@@ -741,7 +741,7 @@ export default function MarketingProductLandingPage() {
                   A mano o agencia tradicional
                 </div>
                 <div className="md:col-span-5 px-6 py-3.5 text-[var(--accent)] border-t md:border-t-0 md:border-l border-[var(--border)]">
-                  Con SocialPilot Marketing
+                  Con TENVIKA Marketing
                 </div>
               </div>
 
@@ -828,7 +828,7 @@ export default function MarketingProductLandingPage() {
                   num: "03",
                   tag: "En automático",
                   title: "Apruebas la semana y se publica solo",
-                  desc: "Revisas todo tu calendario en una sola vista y SocialPilot publica en los horarios elegidos en tus redes conectadas.",
+                  desc: "Revisas todo tu calendario en una sola vista y TENVIKA publica en los horarios elegidos en tus redes conectadas.",
                   deliverable: "Publicación directa en Meta y redes",
                 },
               ].map((step) => (
@@ -1116,7 +1116,7 @@ export default function MarketingProductLandingPage() {
                   Deja tu semana programada hoy y vuelve a atender tu negocio.
                 </h2>
                 <p className="text-sm text-[var(--muted)] leading-relaxed">
-                  Creas tu cuenta en 2 minutos, subes tus primeros productos y pruebas SocialPilot Marketing gratis por 7 días sin tarjeta.
+                  Creas tu cuenta en 2 minutos, subes tus primeros productos y pruebas TENVIKA Marketing gratis por 7 días sin tarjeta.
                 </p>
                 <div className="pt-2 flex flex-wrap items-center gap-3">
                   <Link

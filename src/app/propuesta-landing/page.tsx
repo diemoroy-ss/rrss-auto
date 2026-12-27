@@ -11,7 +11,7 @@ import WhatsAppBotSection from "../../components/WhatsAppBotSection";
 import ContactForm from "../../components/ContactForm";
 
 const HERO_VIDEOS = [
-  { src: "/rrss1.mp4", label: "Intro · SocialPilot" },
+  { src: "/rrss1.mp4", label: "Intro · TENVIKA" },
   { src: "/rrss2.mp4", label: "Generación de Contenido" },
   { src: "/rrss3.mp4", label: "Estrategia de 14 días" },
   { src: "/rrss4.mp4", label: "Publicación Automática" },
@@ -234,7 +234,7 @@ export default function PropuestaLandingPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [modalVideoIndex]);
 
-  // IntersectionObserver para el efecto data-reveal de SocialPilot
+  // IntersectionObserver para el efecto data-reveal de TENVIKA
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -270,13 +270,13 @@ export default function PropuestaLandingPage() {
   return (
     <div className="landing-page-root relative overflow-x-hidden">
 
-      {/* 1. Promo Banner Oficial de SocialPilot */}
+      {/* 1. Promo Banner Oficial de TENVIKA */}
       <div className="promo">
         <span className="on-air"></span>
         PRUEBA GRATIS — <strong>7 DÍAS Y 5 PUBLICACIONES GRATIS</strong> · SIN TARJETA DE CRÉDITO
       </div>
 
-      {/* 2. Navbar Oficial de SocialPilot */}
+      {/* 2. Navbar Oficial de TENVIKA */}
       <BrandHeader />
 
       {/* ===================================================================== */}
@@ -320,7 +320,7 @@ export default function PropuestaLandingPage() {
               </a>
 
               <a
-                href="https://wa.me/56934428848?text=%C2%A1Hola%20SocialPilot!%20Quiero%20recibir%20los%203%20posts%20de%20prueba%20gratis%20para%20mi%20negocio%20por%20WhatsApp.%20Mi%20rubro%20es%3A%20"
+                href="https://wa.me/56934428848?text=%C2%A1Hola%20TENVIKA!%20Quiero%20recibir%20los%203%20posts%20de%20prueba%20gratis%20para%20mi%20negocio%20por%20WhatsApp.%20Mi%20rubro%20es%3A%20"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-outline w-full sm:w-auto justify-center text-center !px-6 !py-4 !font-bold text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:border-slate-500 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-transparent rounded-2xl transition-all flex items-center gap-2 cursor-pointer shadow-sm"
@@ -432,7 +432,7 @@ export default function PropuestaLandingPage() {
                 </div>
                 <div className="text-left text-xs leading-tight">
                   <div className="flex items-center justify-between gap-2 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
-                    <span>WhatsApp · SocialPilot</span>
+                    <span>WhatsApp · TENVIKA</span>
                     <span className="text-slate-400 font-normal">Ahora</span>
                   </div>
                   <p className="text-slate-800 dark:text-slate-200 font-medium text-[11px] mt-0.5">
@@ -1406,7 +1406,7 @@ export default function PropuestaLandingPage() {
               </div>
             </div>
 
-            {/* Columna 3: SocialPilot by Santisoft (DESTACADA) */}
+            {/* Columna 3: TENVIKA by Santisoft (DESTACADA) */}
             <div className="relative p-7 rounded-3xl bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-2 border-orange-500 shadow-2xl shadow-orange-500/20 flex flex-col justify-between space-y-6">
               <div className="absolute -top-3.5 right-6 bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 text-[11px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full shadow-lg">
                 🔥 Recomendado para PyMEs
@@ -1421,7 +1421,7 @@ export default function PropuestaLandingPage() {
                   </span>
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-white">SocialPilot by Santisoft</h3>
+                  <h3 className="text-xl font-bold text-white">TENVIKA by Santisoft</h3>
                   <div className="mt-2 text-3xl font-black text-white">
                     Desde $59.990{" "}
                     <span className="text-sm font-normal text-slate-400">CLP / mes</span>
@@ -1550,7 +1550,7 @@ export default function PropuestaLandingPage() {
         </div>
       </div>
 
-      {/* 15. Footer Oficial de SocialPilot */}
+      {/* 15. Footer Oficial de TENVIKA */}
       <BrandFooter />
 
       <WebChatWidget />

@@ -1318,7 +1318,7 @@ export default function VendedoresPwaPage() {
           feedScreenshotUrl: screenshotUrl || undefined,
           feedAudit: feedAuditData || undefined,
           products: editableProducts.length > 0 ? editableProducts : undefined,
-          sellerName: currentUser?.displayName || currentUser?.email?.split("@")[0] || "Asesor SocialPilot",
+          sellerName: currentUser?.displayName || currentUser?.email?.split("@")[0] || "Asesor TENVIKA",
           sellerPhone: undefined,
           sellerEmail: currentUser?.email || undefined,
         }),

@@ -115,7 +115,7 @@ const SCENARIOS: Scenario[] = [
         </p>
         <div className="bg-[#182229] p-2 rounded-lg text-xs space-y-1 font-mono border border-white/10">
           <div className="text-emerald-400 font-bold">
-            ▸ C1: SocialPilot Demo (Activa actualmente)
+            ▸ C1: TENVIKA Demo (Activa actualmente)
           </div>
           <div className="text-slate-300">
             ▸ C2: Tienda Orgánica Sur
@@ -187,7 +187,7 @@ export default function WhatsAppBotSection({ theme = "legacy" }: WhatsAppBotSect
                       </div>
                       <div>
                         <h4 className="text-sm font-bold text-white leading-tight flex items-center gap-1.5">
-                          SocialPilot Agentes
+                          TENVIKA Agentes
                           <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono font-normal">
                             BOT
                           </span>
@@ -201,7 +201,7 @@ export default function WhatsAppBotSection({ theme = "legacy" }: WhatsAppBotSect
                   <div className="flex-1 p-4 flex flex-col justify-end gap-3 bg-[radial-gradient(#1f2c34_1px,transparent_1px)] [background-size:16px_16px]">
                     <div className="text-center my-1">
                       <span className="inline-block bg-[#182229] text-amber-300/90 text-[10px] px-2.5 py-1 rounded-md border border-amber-500/15">
-                        Vinculado seguro a tu cuenta SocialPilot
+                        Vinculado seguro a tu cuenta TENVIKA
                       </span>
                     </div>
 
@@ -352,7 +352,7 @@ export default function WhatsAppBotSection({ theme = "legacy" }: WhatsAppBotSect
                     </div>
                     <div>
                       <h4 className="text-sm font-bold text-white leading-tight flex items-center gap-1.5">
-                        SocialPilot Agentes
+                        TENVIKA Agentes
                         <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 rounded font-mono font-normal">BOT</span>
                       </h4>
                       <p className="text-[11px] text-emerald-400 font-medium">en línea</p>
@@ -368,7 +368,7 @@ export default function WhatsAppBotSection({ theme = "legacy" }: WhatsAppBotSect
                 <div className="flex-1 p-4 flex flex-col justify-end gap-3 bg-[radial-gradient(#1f2c34_1px,transparent_1px)] [background-size:16px_16px]">
                   <div className="text-center my-1">
                     <span className="inline-block bg-[#182229] text-amber-300/80 text-[10px] px-2.5 py-1 rounded-md shadow-sm border border-amber-500/10">
-                      🔒 Vinculado seguro a tu cuenta de SocialPilot
+                      🔒 Vinculado seguro a tu cuenta de TENVIKA
                     </span>
                   </div>
 

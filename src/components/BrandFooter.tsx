@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import SocialPilotLogo from "./SocialPilotLogo";
+import TENVIKALogo from "./TENVIKALogo";
 
 export default function BrandFooter() {
   return (
@@ -11,7 +11,7 @@ export default function BrandFooter() {
         <div className="footer-brand-col">
           <div className="footer-logo-lockup mb-4">
             <Link href="/" className="inline-block hover:opacity-90 transition-opacity">
-              <SocialPilotLogo height={34} width={150} />
+              <TENVIKALogo height={34} width={150} />
             </Link>
           </div>
 
@@ -70,21 +70,21 @@ export default function BrandFooter() {
         {/* Links Grid */}
         <div className="footer-links-grid">
           <div className="footer-col">
-            <h4 className="footer-col-title">ECOSISTEMA SOCIALPILOT</h4>
+            <h4 className="footer-col-title">ECOSISTEMA TENVIKA</h4>
             <ul className="footer-link-list">
               <li>
                 <Link href="/marketing" className="footer-link active-vertical">
-                  SocialPilot Marketing
+                  TENVIKA Marketing
                 </Link>
               </li>
               <li>
                 <Link href="/menu" className="footer-link">
-                  SocialPilot Carta QR
+                  TENVIKA Carta QR
                 </Link>
               </li>
               <li>
                 <Link href="/fideliza" className="footer-link">
-                  SocialPilot Fideliza
+                  TENVIKA Fideliza
                 </Link>
               </li>
               <li>
@@ -184,10 +184,10 @@ export default function BrandFooter() {
         <div className="wrap footer-bottom-wrap">
           <span className="footer-copy">
             <span className="status-live-dot-rrss"></span>
-            © {new Date().getFullYear()} LEZCOM SPA · SOCIALPILOT BY SANTISOFT. TODOS LOS DERECHOS RESERVADOS.
+            © {new Date().getFullYear()} LEZCOM SPA · TENVIKA BY SANTISOFT. TODOS LOS DERECHOS RESERVADOS.
           </span>
           <span className="footer-architecture-tag">
-            UN PRODUCTO SAAS DE LEZCOM SPA · SOCIALPILOT.CL
+            UN PRODUCTO SAAS DE LEZCOM SPA · TENVIKA.CL
           </span>
         </div>
       </div>

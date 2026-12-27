@@ -8,7 +8,7 @@ export const PANEL_BASE_PATH = '/panel';
 export const LEGACY_PANEL_BASE_PATH = '/automatizacion-rrss/panel';
 
 /**
- * Rutas limpias canónicas del Panel SocialPilot.
+ * Rutas limpias canónicas del Panel TENVIKA.
  * Todas las rutas bajo `/panel/*` se reescriben internamente en `src/middleware.ts`
  * hacia `/automatizacion-rrss/panel/*` manteniendo retrocompatibilidad total.
  */
@@ -46,7 +46,7 @@ export const MODULE_ROUTE_PREFIXES: ReadonlyArray<{
   prefix: string;
   requiredModule: SaasModuleId;
 }> = [
-  // Rutas exclusivas de SocialPilot Marketing
+  // Rutas exclusivas de TENVIKA Marketing
   { prefix: '/crear', requiredModule: 'marketing' },
   { prefix: '/estrategia', requiredModule: 'marketing' },
   { prefix: '/radar', requiredModule: 'marketing' },
@@ -60,9 +60,9 @@ export const MODULE_ROUTE_PREFIXES: ReadonlyArray<{
   { prefix: '/plantillas-texto', requiredModule: 'marketing' },
   { prefix: '/imagen-comercial', requiredModule: 'marketing' },
   { prefix: '/blog', requiredModule: 'marketing' },
-  // Rutas exclusivas de SocialPilot Carta QR
+  // Rutas exclusivas de TENVIKA Carta QR
   { prefix: '/menu-qr', requiredModule: 'qr' },
-  // Rutas exclusivas de SocialPilot Fideliza
+  // Rutas exclusivas de TENVIKA Fideliza
   { prefix: '/fidelizacion', requiredModule: 'fideliza' },
 ];
 

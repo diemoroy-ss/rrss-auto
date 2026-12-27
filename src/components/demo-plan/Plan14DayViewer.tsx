@@ -14,7 +14,7 @@ interface Plan14DayViewerProps {
   isPublicClientView?: boolean;
 }
 
-function WatermarkBadge({ text = "SOCIALPILOT · PLAN DEMO" }: { text?: string }) {
+function WatermarkBadge({ text = "TENVIKA · PLAN DEMO" }: { text?: string }) {
   return (
     <div className="absolute inset-0 pointer-events-none select-none overflow-hidden z-20 flex flex-col justify-between p-3">
       <div className="flex justify-end">

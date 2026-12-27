@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import SocialPilotLogo from "../../../components/SocialPilotLogo";
+import TENVIKALogo from "../../../components/TENVIKALogo";
 import { db } from "../../../lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 import { FaWhatsapp, FaImage, FaVideo, FaShareAlt, FaCheck, FaArrowRight, FaShieldAlt, FaRocket, FaClock, FaStar, FaCopy, FaPenNib, FaExpand, FaTimes, FaInstagram, FaSyncAlt } from "react-icons/fa";
@@ -243,7 +243,7 @@ const PLAN_META: Record<string, { defaultBadge: string; emoji: string; subtitle:
 
 function WatermarkOverlay({
   size = "normal",
-  text = "SOCIALPILOT · MUESTRA DE PRUEBA",
+  text = "TENVIKA · MUESTRA DE PRUEBA",
   showBanner = true,
 }: {
   size?: "small" | "normal" | "large";
@@ -275,7 +275,7 @@ function WatermarkOverlay({
             {text}
           </p>
           <p className="text-[9px] sm:text-[11px] font-bold uppercase tracking-widest text-amber-300 drop-shadow">
-            PROPIEDAD DE SOCIALPILOT · DEMO EXCLUSIVA
+            PROPIEDAD DE TENVIKA · DEMO EXCLUSIVA
           </p>
         </div>
       </div>
@@ -530,12 +530,12 @@ export default function PublicProspectDemoPage({ params }: { params?: { id?: str
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-32 selection:bg-indigo-600 selection:text-white">
       
-      {/* Barra Superior de Marca Oficial SocialPilot (Con Navegación Aislada) */}
+      {/* Barra Superior de Marca Oficial TENVIKA (Con Navegación Aislada) */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 px-4 py-2.5 shadow-xs">
         <div className={`${is14DayDemo ? "max-w-7xl" : "max-w-4xl"} mx-auto flex items-center justify-between gap-3`}>
           <div className="flex items-center gap-2.5">
             <Link href="/" className="flex items-center hover:opacity-90 transition-opacity">
-              <SocialPilotLogo height={30} width={130} variant="dark" priority />
+              <TENVIKALogo height={30} width={130} variant="dark" priority />
             </Link>
             <span className="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold">
               {is14DayDemo ? "Propuesta 14 Días" : "Agentes de Redes"}

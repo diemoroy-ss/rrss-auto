@@ -1,5 +1,5 @@
 /**
- * Arquitectura Modular del Ecosistema SaaS SocialPilot
+ * Arquitectura Modular del Ecosistema SaaS TENVIKA
  * Define los 3 productos independientes (Marketing, Carta QR, Fideliza),
  * su resolución retrocompatible multi-tenant, paquetes comerciales y permisos por rol.
  */
@@ -83,7 +83,7 @@ export const GENERAL_ADMIN_EMAILS: readonly string[] = [
 export const SAAS_MODULES_CATALOG: Record<SaasModuleId, SaasModuleMetadata> = {
   marketing: {
     id: 'marketing',
-    name: 'SocialPilot Marketing',
+    name: 'TENVIKA Marketing',
     shortName: 'Marketing',
     tagline: 'Contenido, calendario y publicación automática para tus redes',
     description:
@@ -103,7 +103,7 @@ export const SAAS_MODULES_CATALOG: Record<SaasModuleId, SaasModuleMetadata> = {
   },
   qr: {
     id: 'qr',
-    name: 'SocialPilot Carta QR',
+    name: 'TENVIKA Carta QR',
     shortName: 'Carta QR',
     tagline: 'Carta digital interactiva y código QR listo para tus mesas',
     description:
@@ -123,7 +123,7 @@ export const SAAS_MODULES_CATALOG: Record<SaasModuleId, SaasModuleMetadata> = {
   },
   fideliza: {
     id: 'fideliza',
-    name: 'SocialPilot Fideliza',
+    name: 'TENVIKA Fideliza',
     shortName: 'Fideliza',
     tagline: 'Club de puntos, sellos y recompensas para que tus clientes vuelvan',
     description:
@@ -215,7 +215,7 @@ export interface ModuleResolutionProfileInput {
 }
 
 /**
- * Determina si un usuario es Administrador General de SocialPilot.
+ * Determina si un usuario es Administrador General de TENVIKA.
  */
 export function isGeneralAdmin(email?: string | null, role?: string | null): boolean {
   if (role === 'admin') return true;

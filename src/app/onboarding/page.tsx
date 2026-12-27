@@ -838,7 +838,7 @@ function OnboardingContent() {
           markSize={28}
           textColor="#0F172A"
           showSubText={true}
-          subText="SOCIALPILOT"
+          subText="TENVIKA"
         />
         {step > 0 && step < TOTAL_STEPS && (
           <div className="text-xs font-bold text-slate-700 bg-white border border-slate-200 px-3 py-1 rounded-full shadow-xs">

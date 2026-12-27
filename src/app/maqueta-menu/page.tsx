@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import SocialPilotLogo from "../../components/SocialPilotLogo";
+import TENVIKALogo from "../../components/TENVIKALogo";
 
 type MenuStyleId = "capsula" | "stripe" | "editorial" | "contextual";
 
@@ -19,7 +19,7 @@ interface ProductOption {
 const PRODUCTS: ProductOption[] = [
   {
     id: "marketing",
-    name: "SocialPilot Marketing",
+    name: "TENVIKA Marketing",
     tagline: "Creación y programación de contenido para redes",
     badge: "Contenido",
     color: "#D9381E",
@@ -28,7 +28,7 @@ const PRODUCTS: ProductOption[] = [
   },
   {
     id: "menu",
-    name: "SocialPilot Carta QR",
+    name: "TENVIKA Carta QR",
     tagline: "Menú interactivo y cambios de precio en tiempo real",
     badge: "Carta QR",
     color: "#B84318",
@@ -37,7 +37,7 @@ const PRODUCTS: ProductOption[] = [
   },
   {
     id: "fideliza",
-    name: "SocialPilot Fideliza",
+    name: "TENVIKA Fideliza",
     tagline: "Club de sellos digitales y retención de clientes",
     badge: "Fideliza",
     color: "#0A6B48",
@@ -136,7 +136,7 @@ export default function MaquetaMenuPage() {
               {/* Left: Brand + Small Product Pill */}
               <div className="flex items-center gap-3 shrink-0">
                 <Link href="/" className="flex items-center focus:outline-none">
-                  <SocialPilotLogo height={28} width={130} variant="light" priority />
+                  <TENVIKALogo height={28} width={130} variant="light" priority />
                 </Link>
                 <span className="text-stone-300 font-light select-none">/</span>
                 <span
@@ -192,7 +192,7 @@ export default function MaquetaMenuPage() {
             {/* Left: Brand + Interactive Dropdown Switcher */}
             <div className="flex items-center gap-3 relative">
               <Link href="/" className="flex items-center focus:outline-none">
-                <SocialPilotLogo height={30} width={140} variant="light" priority />
+                <TENVIKALogo height={30} width={140} variant="light" priority />
               </Link>
 
               <div className="relative">
@@ -292,7 +292,7 @@ export default function MaquetaMenuPage() {
             {/* Left: Asymmetric Typographic Lockup */}
             <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3">
               <Link href="/" className="focus:outline-none">
-                <SocialPilotLogo height={32} width={145} variant="light" priority />
+                <TENVIKALogo height={32} width={145} variant="light" priority />
               </Link>
               <span className="text-[11px] font-serif italic text-stone-500">
                 Carta gastronómica interactiva y en vivo
@@ -327,7 +327,7 @@ export default function MaquetaMenuPage() {
           <header className="border-b border-stone-200/60 bg-white/80 backdrop-blur-xs px-4 sm:px-6 py-2.5">
             <div className="mx-auto max-w-6xl flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <SocialPilotLogo height={28} width={130} variant="light" priority />
+                <TENVIKALogo height={28} width={130} variant="light" priority />
               </div>
               <div className="flex items-center gap-3 text-xs">
                 <a href="/login" className="text-stone-600 hover:text-stone-900 font-medium">

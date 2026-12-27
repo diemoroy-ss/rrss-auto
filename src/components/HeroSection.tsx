@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { DemoFormSchema } from '../lib/schemas';
 
 const HERO_VIDEOS = [
-  { src: '/rrss1.mp4', label: 'Presentación SocialPilot' },
+  { src: '/rrss1.mp4', label: 'Presentación TENVIKA' },
   { src: '/rrss2.mp4', label: 'Generación de Contenido' },
   { src: '/rrss3.mp4', label: 'Estrategia de 14 días' },
   { src: '/rrss4.mp4', label: 'Publicación Automática' },
@@ -252,7 +252,7 @@ export default function HeroSection() {
             <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#ECE8E0] border-b border-[#ECE8E0]">
               <div className="p-5">
                 <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#D64520]">
-                  <span>SocialPilot Marketing</span>
+                  <span>TENVIKA Marketing</span>
                   <span className="text-[#635E57]">Módulo independiente</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[#635E57] leading-relaxed">
@@ -261,7 +261,7 @@ export default function HeroSection() {
               </div>
               <div className="p-5">
                 <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#D96B27]">
-                  <span>SocialPilot Carta QR</span>
+                  <span>TENVIKA Carta QR</span>
                   <span className="text-[#635E57]">Módulo independiente</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[#635E57] leading-relaxed">
@@ -270,7 +270,7 @@ export default function HeroSection() {
               </div>
               <div className="p-5">
                 <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#1EA866]">
-                  <span>SocialPilot Fideliza</span>
+                  <span>TENVIKA Fideliza</span>
                   <span className="text-[#635E57]">Módulo independiente</span>
                 </div>
                 <p className="mt-1.5 text-xs text-[#635E57] leading-relaxed">

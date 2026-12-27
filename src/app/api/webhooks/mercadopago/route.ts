@@ -231,7 +231,7 @@ export async function POST(req: Request) {
                 billingType,
                 date: new Date().toISOString(),
                 type: "payment",
-                description: paymentData.description || "Pago SocialPilot",
+                description: paymentData.description || "Pago TENVIKA",
               },
               { merge: true }
             );

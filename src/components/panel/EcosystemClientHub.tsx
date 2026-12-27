@@ -137,7 +137,7 @@ export default function EcosystemClientHub({
           </div>
         </div>
 
-        {/* Card 2: SocialPilot Marketing */}
+        {/* Card 2: TENVIKA Marketing */}
         {contractedModules.marketing && (
           <div className="bg-white rounded-2xl border border-orange-200/90 p-5 flex flex-col justify-between shadow-2xs">
             <div>
@@ -173,7 +173,7 @@ export default function EcosystemClientHub({
           </div>
         )}
 
-        {/* Card 3: SocialPilot Carta QR */}
+        {/* Card 3: TENVIKA Carta QR */}
         {contractedModules.qr && (
           <div className="bg-white rounded-2xl border border-amber-200/90 p-5 flex flex-col justify-between shadow-2xs">
             <div>
@@ -211,7 +211,7 @@ export default function EcosystemClientHub({
           </div>
         )}
 
-        {/* Card 4: SocialPilot Fideliza */}
+        {/* Card 4: TENVIKA Fideliza */}
         {contractedModules.fideliza && (
           <div className="bg-white rounded-2xl border border-emerald-200/90 p-5 flex flex-col justify-between shadow-2xs">
             <div>

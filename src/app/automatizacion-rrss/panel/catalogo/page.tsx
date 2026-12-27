@@ -321,7 +321,7 @@ export default function CatalogoPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-[11px] font-black uppercase tracking-wider mb-2">
-            <span>🛍️</span> Catálogo Central SocialPilot
+            <span>🛍️</span> Catálogo Central TENVIKA
           </div>
           <h1 className="text-3xl font-black text-slate-900">Productos, Servicios y Promociones</h1>
           <p className="text-slate-500 text-sm mt-1 font-medium">

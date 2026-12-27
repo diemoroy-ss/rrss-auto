@@ -247,7 +247,7 @@ export default function LoginGastronomico() {
         
         <div className="text-center mb-8">
            <LogoMark size={48} className="mx-auto mb-4" />
-           <h1 className="text-3xl font-black text-slate-900 tracking-tight">SocialPilot</h1>
+           <h1 className="text-3xl font-black text-slate-900 tracking-tight">TENVIKA</h1>
            <p className="text-orange-500 font-black text-xs uppercase tracking-wider mt-0.5">by Santisoft</p>
 
            <p className="text-slate-500 mt-2 text-sm">{isRegister ? "Crea una cuenta para empezar" : "Inicia sesión para gestionar tus redes sociales."}</p>

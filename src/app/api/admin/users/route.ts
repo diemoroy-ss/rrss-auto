@@ -101,7 +101,7 @@ async function verifyGeneralAdminCaller(req: Request): Promise<AdminCallerAuthRe
       authorized: false,
       response: NextResponse.json(
         {
-          error: 'Acceso Prohibido: No eres administrador general de SocialPilot',
+          error: 'Acceso Prohibido: No eres administrador general de TENVIKA',
           debugEmail: userEmail,
           debugRole: role,
         },

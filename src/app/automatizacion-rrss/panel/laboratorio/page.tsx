@@ -2743,7 +2743,7 @@ export default function LaboratorioPage() {
               estimatedPrice: item.price || item.offerPrice || undefined,
               isPromotion: Boolean(item.offerPrice),
             }))}
-            sellerName={user?.displayName || user?.email?.split("@")[0] || "Laboratorio SocialPilot"}
+            sellerName={user?.displayName || user?.email?.split("@")[0] || "Laboratorio TENVIKA"}
             sellerEmail={user?.email || undefined}
             storageFolder={`users/${user?.uid || "lab"}/feed_audits`}
           />

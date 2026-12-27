@@ -51,7 +51,7 @@ export default function FidelizaHomeWidget({
             </div>
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700">
-                SocialPilot Fideliza
+                TENVIKA Fideliza
               </span>
               <h3 className="text-lg font-black text-slate-900 leading-tight">
                 {cfg.programName || "Tu Club de Fidelización"}

@@ -485,7 +485,7 @@ function FidelizaLandingAndWalletContent() {
                   Tú pones la meta y el premio que mejor mueve tu caja.
                 </h2>
                 <p className="text-sm sm:text-base text-[var(--muted)] leading-relaxed">
-                  Cambias la cantidad de sellos o la recompensa cuando quieras desde tu panel. Si además usas el Catálogo Central de SocialPilot, eliges el premio directo de tus productos sin reescribir nada.
+                  Cambias la cantidad de sellos o la recompensa cuando quieras desde tu panel. Si además usas el Catálogo Central de TENVIKA, eliges el premio directo de tus productos sin reescribir nada.
                 </p>
                 <div className="pt-2">
                   <Link
@@ -569,7 +569,7 @@ function FidelizaLandingAndWalletContent() {
                     </span>
                   </div>
                   <h3 className="mt-2 text-2xl font-extrabold text-[var(--ink)]">
-                    SocialPilot Fideliza
+                    TENVIKA Fideliza
                   </h3>
                   <div className="mt-4 flex items-baseline gap-1.5">
                     <span className="font-mono text-4xl font-extrabold text-[var(--ink)]">$19.990</span>
@@ -620,8 +620,8 @@ function FidelizaLandingAndWalletContent() {
                   </p>
                   <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-stone-200">
                     {[
-                      "Todo lo incluido en SocialPilot Fideliza",
-                      "SocialPilot Carta QR incluido para salón y delivery",
+                      "Todo lo incluido en TENVIKA Fideliza",
+                      "TENVIKA Carta QR incluido para salón y delivery",
                       "30 publicaciones al mes en hasta 4 redes sociales",
                       "Un solo Catálogo Central compartido entre los 3 módulos",
                     ].map((feat) => (
@@ -722,7 +722,7 @@ export default function FidelizaPortalPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#F6F3EA] text-[#151E28] flex items-center justify-center text-sm font-bold">
-          Cargando SocialPilot Fideliza...
+          Cargando TENVIKA Fideliza...
         </div>
       }
     >

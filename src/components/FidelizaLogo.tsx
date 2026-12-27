@@ -25,7 +25,7 @@ export default function FidelizaLogo({
     <div className={`inline-flex items-center ${className}`.trim()}>
       <Image
         src={src}
-        alt="Fideliza by SocialPilot"
+        alt="Fideliza by TENVIKA"
         width={width}
         height={height}
         priority={priority}

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import SocialPilotLogo from "../SocialPilotLogo";
+import TENVIKALogo from "../TENVIKALogo";
 
 export type ProductVertical = "home" | "marketing" | "menu" | "fideliza";
 
@@ -41,7 +41,7 @@ interface ProductItem {
 const PRODUCTS: ProductItem[] = [
   {
     id: "marketing",
-    name: "SocialPilot Marketing",
+    name: "TENVIKA Marketing",
     shortName: "Marketing",
     tagline: "Contenido comercial y programación de redes",
     color: "#D64520",
@@ -49,7 +49,7 @@ const PRODUCTS: ProductItem[] = [
   },
   {
     id: "menu",
-    name: "SocialPilot Carta QR",
+    name: "TENVIKA Carta QR",
     shortName: "Carta QR",
     tagline: "Menú interactivo y cambios de precio al instante",
     color: "#D96B27",
@@ -57,7 +57,7 @@ const PRODUCTS: ProductItem[] = [
   },
   {
     id: "fideliza",
-    name: "SocialPilot Fideliza",
+    name: "TENVIKA Fideliza",
     shortName: "Fideliza",
     tagline: "Club de sellos digitales y retención de clientes",
     color: "#1EA866",
@@ -67,7 +67,7 @@ const PRODUCTS: ProductItem[] = [
 
 const HOME_ITEM: ProductItem = {
   id: "home",
-  name: "SocialPilot Ecosistema",
+  name: "TENVIKA Ecosistema",
   shortName: "Ecosistema",
   tagline: "Plataforma central y catálogo único",
   color: "#E04F26",
@@ -171,9 +171,9 @@ export default function ProductEcosystemBar({
           <Link
             href="/"
             className="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F26] rounded-lg"
-            title="SocialPilot - Inicio"
+            title="TENVIKA - Inicio"
           >
-            <SocialPilotLogo
+            <TENVIKALogo
               height={30}
               width={140}
               variant={isDark ? "dark" : "light"}
@@ -403,7 +403,7 @@ export default function ProductEcosystemBar({
                 isDark ? "text-[#A99B8C]" : "text-stone-500"
               }`}
             >
-              Módulos SocialPilot
+              Módulos TENVIKA
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {[HOME_ITEM, ...PRODUCTS].map((prod) => {

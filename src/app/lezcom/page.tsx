@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SocialPilotLogo from "../../components/SocialPilotLogo";
+import TENVIKALogo from "../../components/TENVIKALogo";
 
 export const metadata: Metadata = {
-  title: "Lezcom SpA — Información Corporativa y Productos SaaS (SocialPilot & Santisoft)",
+  title: "Lezcom SpA — Información Corporativa y Productos SaaS (TENVIKA & Santisoft)",
   description:
-    "Lezcom SpA es la sociedad tecnológica chilena propietaria, desarrolladora y operadora oficial de SocialPilot (socialpilot.cl) y Santisoft (santisoft.cl).",
+    "Lezcom SpA es la sociedad tecnológica chilena propietaria, desarrolladora y operadora oficial de TENVIKA (socialpilot.cl) y Santisoft (santisoft.cl).",
 };
 
 export default function LezcomCorporatePage() {
@@ -16,7 +16,7 @@ export default function LezcomCorporatePage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <Link href="/" className="flex items-center">
-              <SocialPilotLogo height={36} width={165} variant="light" />
+              <TENVIKALogo height={36} width={165} variant="light" />
             </Link>
             <span className="text-stone-300">/</span>
             <span className="rounded-full border border-stone-300 bg-stone-100 px-3 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-stone-800">
@@ -49,7 +49,7 @@ export default function LezcomCorporatePage() {
 
           <p className="mt-6 max-w-3xl text-base leading-relaxed text-stone-700">
             <strong>Lezcom SpA</strong> es la sociedad tecnológica chilena propietaria, desarrolladora y operadora legal de la plataforma SaaS{" "}
-            <strong>SocialPilot</strong> (<Link href="/" className="font-semibold text-[#E04F16] underline">https://socialpilot.cl</Link>) y del ecosistema{" "}
+            <strong>TENVIKA</strong> (<Link href="/" className="font-semibold text-[#E04F16] underline">https://socialpilot.cl</Link>) y del ecosistema{" "}
             <strong>Santisoft</strong> (<a href="https://santisoft.cl" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#E04F16] underline">https://santisoft.cl</a>).
             Entregamos soluciones de software en la nube para que comercios, restaurantes y empresas gestionen su presencia digital, catálogos comerciales y fidelización de clientes de manera autónoma.
           </p>
@@ -74,7 +74,7 @@ export default function LezcomCorporatePage() {
                 Marcas y Plataformas Operadas
               </span>
               <p className="mt-1 text-base font-bold text-stone-950">
-                SocialPilot &amp; Santisoft
+                TENVIKA &amp; Santisoft
               </p>
               <p className="text-xs text-stone-600">socialpilot.cl · santisoft.cl</p>
               <p className="text-xs text-emerald-700 font-semibold mt-0.5">
@@ -110,7 +110,7 @@ export default function LezcomCorporatePage() {
                   Producto SaaS 01
                 </span>
                 <h3 className="mt-2 text-lg font-bold text-stone-950">
-                  SocialPilot Marketing
+                  TENVIKA Marketing
                 </h3>
                 <p className="mt-2 text-sm text-stone-600 leading-relaxed">
                   Plataforma de creación, planificación y programación automatizada de publicaciones comerciales para LinkedIn, Instagram, Facebook, TikTok, YouTube y Google Business Profile mediante integraciones OAuth oficiales.
@@ -120,7 +120,7 @@ export default function LezcomCorporatePage() {
                 href="/marketing"
                 className="mt-5 inline-block text-xs font-bold text-[#E04F16] hover:underline"
               >
-                Ver SocialPilot Marketing →
+                Ver TENVIKA Marketing →
               </Link>
             </div>
 
@@ -130,7 +130,7 @@ export default function LezcomCorporatePage() {
                   Producto SaaS 02
                 </span>
                 <h3 className="mt-2 text-lg font-bold text-stone-950">
-                  SocialPilot Carta QR
+                  TENVIKA Carta QR
                 </h3>
                 <p className="mt-2 text-sm text-stone-600 leading-relaxed">
                   Sistema de cartas digitales interactivas y gestión de catálogo gastronómico en tiempo real para restaurantes, cafeterías y bares.
@@ -140,7 +140,7 @@ export default function LezcomCorporatePage() {
                 href="/menu"
                 className="mt-5 inline-block text-xs font-bold text-[#C2410C] hover:underline"
               >
-                Ver SocialPilot Carta QR →
+                Ver TENVIKA Carta QR →
               </Link>
             </div>
 
@@ -150,7 +150,7 @@ export default function LezcomCorporatePage() {
                   Producto SaaS 03
                 </span>
                 <h3 className="mt-2 text-lg font-bold text-stone-950">
-                  SocialPilot Fideliza
+                  TENVIKA Fideliza
                 </h3>
                 <p className="mt-2 text-sm text-stone-600 leading-relaxed">
                   Programa de fidelización digital, acumulación de visitas, recompensas y terminal validadora en caja para comercios.
@@ -160,7 +160,7 @@ export default function LezcomCorporatePage() {
                 href="/fideliza"
                 className="mt-5 inline-block text-xs font-bold text-[#047857] hover:underline"
               >
-                Ver SocialPilot Fideliza →
+                Ver TENVIKA Fideliza →
               </Link>
             </div>
           </div>
@@ -175,7 +175,7 @@ export default function LezcomCorporatePage() {
             Declaración de Titularidad para Proveedores de Integración (LinkedIn, Meta, Google, TikTok)
           </h2>
           <p className="text-sm leading-relaxed text-stone-600">
-            Todas las aplicaciones de desarrollador registradas bajo el nombre <strong>SocialPilot</strong> o <strong>Santisoft</strong> pertenecen y son administradas directamente por <strong>Lezcom SpA</strong>. Los tokens de autorización OAuth otorgados por los usuarios finales se almacenan con cifrado AES-256 y se utilizan exclusivamente para ejecutar las publicaciones y consultas autorizadas por cada cliente dentro de la plataforma, en estricto cumplimiento de la <strong>Ley N° 21.719</strong> sobre Protección de Datos Personales de Chile.
+            Todas las aplicaciones de desarrollador registradas bajo el nombre <strong>TENVIKA</strong> o <strong>Santisoft</strong> pertenecen y son administradas directamente por <strong>Lezcom SpA</strong>. Los tokens de autorización OAuth otorgados por los usuarios finales se almacenan con cifrado AES-256 y se utilizan exclusivamente para ejecutar las publicaciones y consultas autorizadas por cada cliente dentro de la plataforma, en estricto cumplimiento de la <strong>Ley N° 21.719</strong> sobre Protección de Datos Personales de Chile.
           </p>
           <div className="flex flex-wrap gap-4 pt-2 text-xs font-bold">
             <Link

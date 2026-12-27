@@ -35,12 +35,12 @@ const spaceMono = Space_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'SocialPilot — Ecosistema SaaS de Marketing, Carta QR y Fidelización',
-  description: 'Tu negocio necesita crecer, no perder horas creando publicaciones. Administra SocialPilot Marketing, Carta QR y Fideliza desde una sola cuenta y catálogo central.',
+  title: 'TENVIKA — Ecosistema SaaS de Marketing, Carta QR y Fidelización',
+  description: 'Tu negocio necesita crecer, no perder horas creando publicaciones. Administra TENVIKA Marketing, Carta QR y Fideliza desde una sola cuenta y catálogo central.',
   metadataBase: new URL('https://socialpilot.cl'),
   icons: {
     icon: [
-      { url: '/favicon.svg?v=7', type: 'image/svg+xml' },
+      { url: '/favicon.svg?v=8', type: 'image/svg+xml' },
       { url: '/icon-192.png?v=7', sizes: '192x192', type: 'image/png' },
       { url: '/icon-512.png?v=7', sizes: '512x512', type: 'image/png' },
     ],
@@ -51,16 +51,16 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'SocialPilot',
+    title: 'TENVIKA',
   },
   other: {
     'mobile-web-app-capable': 'yes',
   },
   openGraph: {
-    title: 'SocialPilot — Ecosistema SaaS de Marketing, Carta QR y Fidelización',
+    title: 'TENVIKA — Ecosistema SaaS de Marketing, Carta QR y Fidelización',
     description: 'Herramientas digitales autónomas para negocios: automatización de contenido comercial, carta digital QR y fidelización de clientes.',
     url: 'https://socialpilot.cl',
-    siteName: 'SocialPilot by Santisoft',
+    siteName: 'TENVIKA by Santisoft',
     images: [{ url: '/icon-512.png?v=7', width: 512, height: 512 }],
     locale: 'es_CL',
     type: 'website',
@@ -95,7 +95,7 @@ const jsonLd = {
     {
       '@type': 'Organization',
       '@id': 'https://socialpilot.cl/#organization',
-      name: 'SocialPilot by Santisoft',
+      name: 'TENVIKA by Santisoft',
       legalName: 'LEZCOM SpA',
       taxID: '76.581.893-1',
       url: 'https://socialpilot.cl',
@@ -109,7 +109,7 @@ const jsonLd = {
     },
     {
       '@type': 'SoftwareApplication',
-      name: 'SocialPilot',
+      name: 'TENVIKA',
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Web',
       url: 'https://socialpilot.cl',
@@ -117,7 +117,7 @@ const jsonLd = {
         '@id': 'https://socialpilot.cl/#organization',
       },
       description:
-        'Plataforma SaaS modular para empresas y comercios: SocialPilot Marketing (contenido y programación de redes), SocialPilot Carta QR (carta digital gastronómica) y SocialPilot Fideliza (programa de lealtad y sellos digitales).',
+        'Plataforma SaaS modular para empresas y comercios: TENVIKA Marketing (contenido y programación de redes), TENVIKA Carta QR (carta digital gastronómica) y TENVIKA Fideliza (programa de lealtad y sellos digitales).',
       offers: {
         '@type': 'AggregateOffer',
         priceCurrency: 'CLP',

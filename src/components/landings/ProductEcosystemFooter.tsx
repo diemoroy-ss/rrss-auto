@@ -1,5 +1,5 @@
 import Link from "next/link";
-import SocialPilotLogo from "../SocialPilotLogo";
+import TENVIKALogo from "../TENVIKALogo";
 import type { ProductVertical } from "./ProductEcosystemBar";
 
 interface ProductEcosystemFooterProps {
@@ -38,7 +38,7 @@ export default function ProductEcosystemFooter({
           {/* Col 1: Brand & Mission */}
           <div className="md:col-span-5 space-y-4">
             <Link href="/" className="inline-block">
-              <SocialPilotLogo
+              <TENVIKALogo
                 height={34}
                 width={155}
                 variant={isDark ? "dark" : "light"}
@@ -71,7 +71,7 @@ export default function ProductEcosystemFooter({
                     currentVertical === "marketing" ? activeLinkClass : linkClass
                   }`}
                 >
-                  <span>SocialPilot Marketing</span>
+                  <span>TENVIKA Marketing</span>
                 </Link>
               </li>
               <li>
@@ -81,7 +81,7 @@ export default function ProductEcosystemFooter({
                     currentVertical === "menu" ? activeLinkClass : linkClass
                   }`}
                 >
-                  <span>SocialPilot Carta QR</span>
+                  <span>TENVIKA Carta QR</span>
                 </Link>
               </li>
               <li>
@@ -91,7 +91,7 @@ export default function ProductEcosystemFooter({
                     currentVertical === "fideliza" ? activeLinkClass : linkClass
                   }`}
                 >
-                  <span>SocialPilot Fideliza</span>
+                  <span>TENVIKA Fideliza</span>
                 </Link>
               </li>
               <li>
@@ -148,7 +148,7 @@ export default function ProductEcosystemFooter({
               </li>
               <li>
                 <a
-                  href="https://wa.me/56934428848?text=Hola!%20Quiero%20consultar%20sobre%20los%20productos%20de%20SocialPilot."
+                  href="https://wa.me/56934428848?text=Hola!%20Quiero%20consultar%20sobre%20los%20productos%20de%20TENVIKA."
                   target="_blank"
                   rel="noopener noreferrer"
                   className={linkClass}
@@ -178,11 +178,11 @@ export default function ProductEcosystemFooter({
           }`}
         >
           <p>
-            © {new Date().getFullYear()} Lezcom SpA · SocialPilot by Santisoft. Todos los
+            © {new Date().getFullYear()} Lezcom SpA · TENVIKA by Santisoft. Todos los
             derechos reservados.
           </p>
           <p className="font-mono text-[11px]">
-            SocialPilot es un producto SaaS desarrollado y operado por Lezcom SpA.
+            TENVIKA es un producto SaaS desarrollado y operado por Lezcom SpA.
           </p>
         </div>
       </div>

@@ -1,8 +1,8 @@
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Política de Privacidad | SocialPilot by Santisoft',
-  description: 'Política de Privacidad y uso de datos para SocialPilot by Santisoft.',
+  title: 'Política de Privacidad | TENVIKA by Santisoft',
+  description: 'Política de Privacidad y uso de datos para TENVIKA by Santisoft.',
 };
 
 export default function PrivacidadPage() {
@@ -17,12 +17,12 @@ export default function PrivacidadPage() {
 
         <div className="prose prose-slate max-w-none">
           <p>
-            En <strong>SocialPilot by Santisoft</strong> (en adelante, &quot;nosotros&quot;, &quot;nuestro&quot; o &quot;la Plataforma&quot;), plataforma SaaS de propiedad de y operada legalmente por <strong>Lezcom SpA</strong> bajo los dominios <strong>socialpilot.cl</strong> y <strong>santisoft.cl</strong>, respetamos tu privacidad y estamos comprometidos con la protección de tus datos personales, en cumplimiento con la normativa legal vigente en Chile y en adecuación a los estándares de la <strong>Ley N° 21.719</strong> sobre Protección de Datos Personales y directrices internacionales de privacidad.
+            En <strong>TENVIKA by Santisoft</strong> (en adelante, &quot;nosotros&quot;, &quot;nuestro&quot; o &quot;la Plataforma&quot;), plataforma SaaS de propiedad de y operada legalmente por <strong>Lezcom SpA</strong> bajo los dominios <strong>socialpilot.cl</strong> y <strong>santisoft.cl</strong>, respetamos tu privacidad y estamos comprometidos con la protección de tus datos personales, en cumplimiento con la normativa legal vigente en Chile y en adecuación a los estándares de la <strong>Ley N° 21.719</strong> sobre Protección de Datos Personales y directrices internacionales de privacidad.
           </p>
 
           <h2 className="text-2xl font-bold mt-10 mb-4">1. Uso de Servicios de API de Terceros (LinkedIn, Google, YouTube, Meta, X, TikTok)</h2>
           <p>
-            SocialPilot by Santisoft utiliza las APIs oficiales de diversas plataformas sociales para permitir la programación y publicación de contenido en tu nombre. 
+            TENVIKA by Santisoft utiliza las APIs oficiales de diversas plataformas sociales para permitir la programación y publicación de contenido en tu nombre. 
           </p>
           <ul className="list-disc pl-6 mb-6">
             <li className="mb-2">
@@ -72,11 +72,11 @@ export default function PrivacidadPage() {
 
           <h2 className="text-2xl font-bold mt-10 mb-4">6. Titularidad Legal y Contacto</h2>
           <p>
-            <strong>SocialPilot</strong> (y su marca tecnológica asociada <strong>Santisoft</strong>) es un producto de software como servicio (SaaS) desarrollado, de propiedad de y operado legalmente por <strong>LEZCOM SpA</strong> (RUT N° <strong>76.581.893-1</strong>), sociedad vigente constituida el 18 de enero de 2016 e inscrita en el Registro de Empresas y Sociedades del Ministerio de Economía, Fomento y Turismo de la República de Chile.
+            <strong>TENVIKA</strong> (y su marca tecnológica asociada <strong>Santisoft</strong>) es un producto de software como servicio (SaaS) desarrollado, de propiedad de y operado legalmente por <strong>LEZCOM SpA</strong> (RUT N° <strong>76.581.893-1</strong>), sociedad vigente constituida el 18 de enero de 2016 e inscrita en el Registro de Empresas y Sociedades del Ministerio de Economía, Fomento y Turismo de la República de Chile.
             <br /><br />
             Si tienes alguna duda o reclamo respecto a cómo tratamos tus datos o sobre esta Política de Privacidad, puedes contactarnos en:
             <br /><br />
-            <strong>Razón Social:</strong> LEZCOM SpA · RUT 76.581.893-1 (Operadora de SocialPilot y Santisoft)
+            <strong>Razón Social:</strong> LEZCOM SpA · RUT 76.581.893-1 (Operadora de TENVIKA y Santisoft)
             <br />
             <strong>Información Corporativa:</strong> <Link href="/lezcom" className="text-indigo-600 hover:underline">https://socialpilot.cl/lezcom</Link>
             <br />

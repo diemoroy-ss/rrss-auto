@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="tk-orange" x1="52" y1="26" x2="94" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="#0A0F1E"/>
+  <g transform="translate(12, 18)">
+    <path d="M56 8H18C12.5 8 8 12.5 8 18V66C8 71.5 12.5 76 18 76H56" stroke="#334155" stroke-width="3.8" stroke-linecap="round"/>
+    <path d="M19 20H54L48.5 28.5H19V20Z" fill="#FFFFFF"/>
+    <path d="M29 32H38.5V64H29V32Z" fill="#FFFFFF"/>
+    <path d="M43 43.5L63.5 20H75.5L51.5 47.5L43 43.5Z" fill="url(#tk-orange)"/>
+    <path d="M49.5 50.5L58.5 45.5L74 64H61.5L49.5 50.5Z" fill="#FB923C"/>
+    <circle cx="82" cy="42" r="4.5" fill="#F97316"/>
+    <circle cx="82" cy="42" r="8.5" stroke="#FB923C" stroke-opacity="0.35" stroke-width="1.8"/>
+  </g>
+</svg>

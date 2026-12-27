@@ -411,7 +411,7 @@ function FidelizaWalletContent() {
       {/* Pie discreto sin invadir la experiencia B2C */}
       <footer className="mt-auto border-t border-[#151E28]/10 py-5 text-center">
         <div className="mx-auto max-w-md px-4 flex flex-col items-center gap-1 text-[11px] text-[var(--muted)]">
-          <span>Billetera digital operada por SocialPilot Fideliza</span>
+          <span>Billetera digital operada por TENVIKA Fideliza</span>
           <Link href="/fideliza" className="font-semibold text-[var(--ink)] hover:underline">
             ¿Tienes un local y quieres crear tu club? Conoce Fideliza →
           </Link>

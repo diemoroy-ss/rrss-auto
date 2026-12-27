@@ -112,7 +112,7 @@ export const PLAN_CONFIGS: Record<PlanId, PlanConfig> = {
   },
   fideliza: {
     id: 'fideliza',
-    name: 'Plan SocialPilot Fideliza',
+    name: 'Plan TENVIKA Fideliza',
     badge: 'Módulo Independiente · Club VIP',
     category: 'local',
     priceClp: 19990,

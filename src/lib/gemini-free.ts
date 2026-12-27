@@ -52,14 +52,14 @@ export async function notifyAdminBillingAlert(details: {
     });
 
     await transporter.sendMail({
-      from: `"Alertas SocialPilot" <${process.env.SMTP_EMAIL}>`,
+      from: `"Alertas TENVIKA" <${process.env.SMTP_EMAIL}>`,
       to: BILLING_ALERT_RECIPIENT,
-      subject: "⚠️ URGENTE: Recarga de saldo requerida en Google AI Studio (SocialPilot)",
+      subject: "⚠️ URGENTE: Recarga de saldo requerida en Google AI Studio (TENVIKA)",
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b;">
           <h2 style="color: #dc2626; margin-bottom: 8px;">⚠️ Saldo prepago agotado en Google AI Studio</h2>
           <p style="font-size: 14px; line-height: 1.5;">
-            SocialPilot detectó un error <strong>402 (Payment Required)</strong> al intentar generar contenido. Es necesario recargar saldo prepago para restablecer la generación de textos e imágenes.
+            TENVIKA detectó un error <strong>402 (Payment Required)</strong> al intentar generar contenido. Es necesario recargar saldo prepago para restablecer la generación de textos e imágenes.
           </p>
           <div style="background-color: #f8fafc; padding: 16px; border-radius: 10px; border: 1px solid #e2e8f0; margin: 18px 0; font-size: 13px;">
             <p style="margin: 4px 0;"><strong>Fecha y hora (Chile):</strong> ${fechaHora}</p>

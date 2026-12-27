@@ -215,8 +215,8 @@ export default function MetricasDashboard() {
       publishedPosts.forEach((post) => {
         const dateObj = post.scheduledFor?.toDate
           ? post.scheduledFor.toDate()
-          : post.publishedAt?.toDate
-          ? post.publishedAt.toDate()
+          : (post as any).publishedAt?.toDate
+          ? (post as any).publishedAt.toDate()
           : new Date();
         const dayKey = format(dateObj, "yyyy-MM-dd");
         const dayLabel = format(dateObj, "d MMM", { locale: es });

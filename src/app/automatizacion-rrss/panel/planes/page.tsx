@@ -14,6 +14,7 @@ import {
   isGeneralAdmin,
 } from "../../../../lib/saas-modules";
 import { FaWhatsapp, FaStar, FaCrown } from "react-icons/fa";
+import DelegatedServiceSection from "../../../../components/DelegatedServiceSection";
 
 interface PyMEPlanItem {
   id: "free" | "esencial" | "crecimiento" | "escala";
@@ -88,7 +89,7 @@ const OFFICIAL_PYME_PLANS: PyMEPlanItem[] = [
     priceAnnualMonthly: 80990,
     annualSinglePrice: 971890,
     isFeatured: true,
-    bonusText: "🎁 INCLUYE GRATIS SocialPilot Carta QR + SocialPilot Fideliza sincronizados con tu Catálogo Central.",
+    bonusText: "🎁 INCLUYE GRATIS TENVIKA Carta QR + TENVIKA Fideliza sincronizados con tu Catálogo Central.",
     description: "Presencia diaria (30 posteos/mes) en 4 redes con Radar de Nicho, Ads y los 3 módulos conectados.",
     ctaText: "Elegir Crecimiento ($89.990)",
     features: [
@@ -97,7 +98,7 @@ const OFFICIAL_PYME_PLANS: PyMEPlanItem[] = [
       "Hasta 45 diseños comerciales + 15 Reels / videos cortos",
       "Estrategia Mensual + Radar de Nicho + Espía de Competencia",
       "Pack Publicidad Lista (Meta & Google Ads)",
-      "SocialPilot Carta QR + SocialPilot Fideliza incluidos",
+      "TENVIKA Carta QR + TENVIKA Fideliza incluidos",
       "Atención prioritaria por WhatsApp",
     ],
   },
@@ -120,7 +121,7 @@ const OFFICIAL_PYME_PLANS: PyMEPlanItem[] = [
       "30 Reels / videos cortos al mes con nuestros agentes",
       "Hasta 2 marcas o sucursales en una misma cuenta",
       "Módulo Blog SEO + Radar de Nicho + Ads",
-      "SocialPilot Carta QR + SocialPilot Fideliza incluidos",
+      "TENVIKA Carta QR + TENVIKA Fideliza incluidos",
       "Soporte VIP prioritario por WhatsApp",
     ],
   },
@@ -463,7 +464,7 @@ function PlanesPageContent() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div>
             <span className="text-[11px] font-black uppercase tracking-wider text-orange-600">
-              Ecosistema Modular SocialPilot
+              Ecosistema Modular TENVIKA
             </span>
             <h2 className="text-xl font-black text-slate-900 mt-0.5">
               Productos contratados para {activeProfile?.name || "tu negocio"}
@@ -476,7 +477,7 @@ function PlanesPageContent() {
           </div>
           {!allModulesActive && (
             <a
-              href="https://wa.me/56934428848?text=Hola%20SocialPilot!%20Quiero%20activar%20o%20combinar%20un%20m%C3%B3dulo%20(Marketing%2C%20Carta%20QR%20o%20Fideliza)%20en%20mi%20cuenta."
+              href="https://wa.me/56934428848?text=Hola%20TENVIKA!%20Quiero%20activar%20o%20combinar%20un%20m%C3%B3dulo%20(Marketing%2C%20Carta%20QR%20o%20Fideliza)%20en%20mi%20cuenta."
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs px-4 py-2.5 rounded-xl transition-all shrink-0"
@@ -529,7 +530,7 @@ function PlanesPageContent() {
                   ) : (
                     <a
                       href={`https://wa.me/56934428848?text=${encodeURIComponent(
-                        `Hola SocialPilot! Quiero agregar el módulo ${mod.name} a mi cuenta.`
+                        `Hola TENVIKA! Quiero agregar el módulo ${mod.name} a mi cuenta.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -653,7 +654,7 @@ function PlanesPageContent() {
       {/* Grid de Planes de Marketing (Prueba + 3 Tiers con Lanzamiento) */}
       <div className="mb-4">
         <span className="text-[11px] font-black uppercase tracking-wider text-orange-600">
-          SocialPilot Marketing · Precio Lanzamiento (-$10.000/mes)
+          TENVIKA Marketing · Precio Lanzamiento (-$10.000/mes)
         </span>
         <h2 className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
           Elige tu plan según redes conectadas y posteos mensuales
@@ -834,6 +835,9 @@ function PlanesPageContent() {
           </button>
         </div>
       </div>
+
+      {/* Servicio Delegado (Gestión de redes / Gestión + publicidad) */}
+      <DelegatedServiceSection className="mt-12" />
 
       {/* Banner Gran Agencia / Corporativo */}
       <div className="mt-16 rounded-3xl p-8 sm:p-12 bg-slate-900 text-white relative overflow-hidden shadow-2xl border border-slate-800">

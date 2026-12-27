@@ -192,7 +192,7 @@ export default function RrssDashboard() {
         </div>
       )}
 
-      {/* Hub Central del Ecosistema SocialPilot (Negocio, Catálogo y Módulos Contratados) */}
+      {/* Hub Central del Ecosistema TENVIKA (Negocio, Catálogo y Módulos Contratados) */}
       <EcosystemClientHub
         userUid={user?.uid}
         userEmail={user?.email}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 96" fill="none">
+  <defs>
+    <linearGradient id="tk-hl" x1="42" y1="16" x2="78" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(8, 6)">
+    <path d="M56 8H18C12.5 8 8 12.5 8 18V66C8 71.5 12.5 76 18 76H56" stroke="#CBD5E1" stroke-width="3.8" stroke-linecap="round"/>
+    <path d="M19 20H54L48.5 28.5H19V20Z" fill="#0A0F1E"/>
+    <path d="M29 32H38.5V64H29V32Z" fill="#0A0F1E"/>
+    <path d="M43 43.5L63.5 20H75.5L51.5 47.5L43 43.5Z" fill="url(#tk-hl)"/>
+    <path d="M49.5 50.5L58.5 45.5L74 64H61.5L49.5 50.5Z" fill="#FB923C"/>
+    <circle cx="82" cy="42" r="4.5" fill="#F97316"/>
+    <circle cx="82" cy="42" r="8.5" stroke="#F97316" stroke-opacity="0.3" stroke-width="1.8"/>
+  </g>
+  <text x="118" y="55" fill="#0A0F1E" font-family="'Space Grotesk', 'Inter', system-ui, sans-serif" font-size="36" font-weight="900" letter-spacing="6">TENVI<tspan fill="#F97316">K</tspan>A</text>
+  <text x="120" y="75" fill="#64748B" font-family="'Inter', system-ui, sans-serif" font-size="10.5" font-weight="700" letter-spacing="2.4">IDEAS QUE CONECTAN CON EL FUTURO</text>
+</svg>

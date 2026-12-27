@@ -5,6 +5,7 @@ import WebChatWidget from '../components/WebChatWidget';
 import PageTracker from '../components/PageTracker';
 import HeroSection from '../components/HeroSection';
 import PricingPlans from '../components/PricingPlans';
+import DelegatedServiceSection from '../components/DelegatedServiceSection';
 import ContactForm from '../components/ContactForm';
 import TestimonialsSection from '../components/TestimonialsSection';
 import WhatsAppBotSection from '../components/WhatsAppBotSection';
@@ -71,11 +72,11 @@ export default function Home() {
                       Contenido y Redes
                     </span>
                     <span className="rounded bg-[#D64520]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#D64520]">
-                      SocialPilot Marketing
+                      TENVIKA Marketing
                     </span>
                   </div>
                   <div className="p-6">
-                    <h3 className="text-xl font-bold text-[#1E1714]">SocialPilot Marketing</h3>
+                    <h3 className="text-xl font-bold text-[#1E1714]">TENVIKA Marketing</h3>
                     <ul className="mt-4 space-y-2.5 text-xs text-[#665B53]">
                       <li className="flex items-start gap-2">
                         <span className="font-bold text-[#D64520]">›</span>
@@ -108,7 +109,7 @@ export default function Home() {
                       Gastronomía y Locales
                     </span>
                     <span className="rounded bg-[#E59866]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#E59866]">
-                      SocialPilot Carta QR
+                      TENVIKA Carta QR
                     </span>
                   </div>
                   <div className="p-6">
@@ -116,7 +117,7 @@ export default function Home() {
                       className="text-xl font-bold text-[#181715]"
                       style={{ fontFamily: 'var(--font-young-serif), Georgia, serif' }}
                     >
-                      SocialPilot Carta QR
+                      TENVIKA Carta QR
                     </h3>
                     <ul className="mt-4 space-y-2.5 text-xs text-[#635E57]">
                       <li className="flex items-start gap-2">
@@ -150,7 +151,7 @@ export default function Home() {
                       Retención y Lealtad
                     </span>
                     <span className="rounded bg-[#F2DC4E] border border-[#151E28] px-2 py-0.5 font-mono text-[10px] font-bold text-[#151E28]">
-                      SocialPilot Fideliza
+                      TENVIKA Fideliza
                     </span>
                   </div>
                   <div className="p-6">
@@ -158,7 +159,7 @@ export default function Home() {
                       className="text-xl font-bold text-[#151E28]"
                       style={{ fontFamily: 'var(--font-outfit), sans-serif' }}
                     >
-                      SocialPilot Fideliza
+                      TENVIKA Fideliza
                     </h3>
                     <ul className="mt-4 space-y-2.5 text-xs text-[#55606E]">
                       <li className="flex items-start gap-2">
@@ -198,7 +199,7 @@ export default function Home() {
                 Registra tus productos una sola vez. Úsalos en todos tus módulos.
               </h2>
               <p className="mt-3 text-base text-[#635E57] leading-relaxed">
-                El catálogo central de productos, precios, fotografías y promociones es el corazón de SocialPilot. Contrata solo lo que necesitas hoy y suma módulos cuando crezcas sin volver a digitar tus datos.
+                El catálogo central de productos, precios, fotografías y promociones es el corazón de TENVIKA. Contrata solo lo que necesitas hoy y suma módulos cuando crezcas sin volver a digitar tus datos.
               </p>
             </div>
 
@@ -215,7 +216,7 @@ export default function Home() {
 
               <div className="border-t-2 border-[#E04F26] pt-6">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#E04F26]">
-                  Catálogo Central SocialPilot
+                  Catálogo Central TENVIKA
                 </span>
                 <h3 className="mt-2 text-xl font-bold text-[#181715]">Una sola fuente comercial</h3>
                 <p className="mt-2 text-sm text-[#635E57] leading-relaxed">
@@ -318,7 +319,7 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Columna 3: SocialPilot */}
+              {/* Columna 3: TENVIKA */}
               <div className="relative rounded-2xl bg-[#181715] text-[#F6F4EF] border-2 border-[#181715] p-7 flex flex-col justify-between space-y-6 shadow-lg overflow-hidden">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -328,7 +329,7 @@ export default function Home() {
                     </span>
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-white">SocialPilot by Santisoft</h3>
+                    <h3 className="text-xl font-bold text-white">TENVIKA by Santisoft</h3>
                     <div className="mt-2 font-mono text-3xl font-bold text-white">
                       Desde $49.990 <span className="text-xs font-normal text-stone-400">CLP / mes (tarifa lanzamiento)</span>
                     </div>
@@ -382,6 +383,7 @@ export default function Home() {
               </h2>
             </div>
             <PricingPlans theme="coral" />
+            <DelegatedServiceSection className="mt-14" />
           </div>
         </section>
 
@@ -453,7 +455,7 @@ export default function Home() {
                 href="/registro"
                 className="w-full sm:w-auto rounded-xl bg-[#E04F26] hover:bg-[#C7401B] px-6 py-3.5 text-sm font-semibold text-white transition-colors"
               >
-                Conocer SocialPilot gratis
+                Conocer TENVIKA gratis
               </Link>
               <Link
                 href="/demo-plan-mania"

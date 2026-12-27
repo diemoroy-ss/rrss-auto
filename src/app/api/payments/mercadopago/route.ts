@@ -62,7 +62,7 @@ export async function POST(req: Request) {
       }
     }
 
-    const title = `Suscripción SocialPilot ${planName} ${titleSuffix} - Santisoft`;
+    const title = `Suscripción TENVIKA ${planName} ${titleSuffix} - Santisoft`;
 
     // Configurar SDK
     const client = new MercadoPagoConfig({ accessToken, options: { timeout: 5000 } });

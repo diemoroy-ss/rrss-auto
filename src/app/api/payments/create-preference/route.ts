@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     }
 
     const staticPlan = PLAN_CONFIGS[normalizedPlan];
-    const title = `Suscripción SocialPilot ${dbPlanConfig?.name || staticPlan.name} - Santisoft`;
+    const title = `Suscripción TENVIKA ${dbPlanConfig?.name || staticPlan.name} - Santisoft`;
     const unitPrice = Number(dbPlanConfig?.price || staticPlan.priceClp);
 
     const client = new MercadoPagoConfig({ accessToken, options: { timeout: 5000 } });

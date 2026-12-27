@@ -58,7 +58,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(`https://socialpilot.cl${pathname}${search}`, 301);
   }
 
-  // 3. Subdomain routing: fideliza.socialpilot.cl -> Landing SocialPilot Fideliza
+  // 3. Subdomain routing: fideliza.socialpilot.cl -> Landing TENVIKA Fideliza
   if (host.startsWith("fideliza.")) {
     if (pathname === "/") {
       const url = req.nextUrl.clone();
@@ -83,7 +83,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 4. Subdomain routing: menu.socialpilot.cl -> Landing SocialPilot Carta QR + Rutas de restaurantes
+  // 4. Subdomain routing: menu.socialpilot.cl -> Landing TENVIKA Carta QR + Rutas de restaurantes
   if (host.startsWith("menu.")) {
     if (pathname === "/") {
       const url = req.nextUrl.clone();
@@ -109,7 +109,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 5. Subdomain routing: marketing.socialpilot.cl -> Landing SocialPilot Marketing
+  // 5. Subdomain routing: marketing.socialpilot.cl -> Landing TENVIKA Marketing
   if (host.startsWith("marketing.")) {
     if (pathname === "/") {
       const url = req.nextUrl.clone();

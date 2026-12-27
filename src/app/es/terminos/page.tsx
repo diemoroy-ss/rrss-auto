@@ -1,8 +1,8 @@
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Términos de Servicio | SocialPilot by Santisoft',
-  description: 'Términos y condiciones de uso de la plataforma SocialPilot by Santisoft.',
+  title: 'Términos de Servicio | TENVIKA by Santisoft',
+  description: 'Términos y condiciones de uso de la plataforma TENVIKA by Santisoft.',
 };
 
 export default function TerminosPage() {
@@ -17,12 +17,12 @@ export default function TerminosPage() {
 
         <div className="prose prose-slate max-w-none">
           <p>
-            Bienvenido a <strong>SocialPilot by Santisoft</strong> (en adelante, la &quot;Plataforma&quot;), plataforma de software como servicio (SaaS) de propiedad de y operada legalmente por <strong>Lezcom SpA</strong>, accesible a través de los dominios <strong>socialpilot.cl</strong>, <strong>santisoft.cl</strong> y sus respectivos subdominios. Al acceder, registrarte o utilizar nuestros servicios de gestión digital, aceptas estar legalmente vinculado a las presentes Condiciones del Servicio (en adelante, los &quot;Términos&quot;).
+            Bienvenido a <strong>TENVIKA by Santisoft</strong> (en adelante, la &quot;Plataforma&quot;), plataforma de software como servicio (SaaS) de propiedad de y operada legalmente por <strong>Lezcom SpA</strong>, accesible a través de los dominios <strong>socialpilot.cl</strong>, <strong>santisoft.cl</strong> y sus respectivos subdominios. Al acceder, registrarte o utilizar nuestros servicios de gestión digital, aceptas estar legalmente vinculado a las presentes Condiciones del Servicio (en adelante, los &quot;Términos&quot;).
           </p>
 
           <h2 className="text-2xl font-bold mt-10 mb-4">1. Descripción del Servicio</h2>
           <p>
-            SocialPilot by Santisoft es una herramienta de software como servicio (SaaS) que permite a los usuarios conectar sus cuentas de redes sociales (Facebook, Instagram, X, TikTok, YouTube, Google Business, entre otras) para generar, programar y publicar contenido de forma automatizada mediante nuestros agentes especializados.
+            TENVIKA by Santisoft es una herramienta de software como servicio (SaaS) que permite a los usuarios conectar sus cuentas de redes sociales (Facebook, Instagram, X, TikTok, YouTube, Google Business, entre otras) para generar, programar y publicar contenido de forma automatizada mediante nuestros agentes especializados.
           </p>
 
           <h2 className="text-2xl font-bold mt-10 mb-4">2. Uso Aceptable e Integración con Terceros</h2>
@@ -52,12 +52,12 @@ export default function TerminosPage() {
 
           <h2 className="text-2xl font-bold mt-10 mb-4">5. Propiedad Intelectual y Titularidad Corporativa</h2>
           <p>
-            <strong>SocialPilot</strong> es una plataforma SaaS de propiedad de y operada por <strong>Lezcom SpA</strong> (Chile). Tú mantienes todos los derechos sobre el contenido original que subas a la Plataforma. <strong>Lezcom SpA</strong> no reclama la propiedad de los textos, imágenes o videos generados a través de tu cuenta para tus redes sociales. El código, diseño, marcas comerciales (incluyendo SocialPilot y Santisoft), logotipos y estructura de la Plataforma son propiedad exclusiva de <strong>Lezcom SpA</strong>.
+            <strong>TENVIKA</strong> es una plataforma SaaS de propiedad de y operada por <strong>Lezcom SpA</strong> (Chile). Tú mantienes todos los derechos sobre el contenido original que subas a la Plataforma. <strong>Lezcom SpA</strong> no reclama la propiedad de los textos, imágenes o videos generados a través de tu cuenta para tus redes sociales. El código, diseño, marcas comerciales (incluyendo TENVIKA y Santisoft), logotipos y estructura de la Plataforma son propiedad exclusiva de <strong>Lezcom SpA</strong>.
           </p>
 
           <h2 className="text-2xl font-bold mt-10 mb-4">6. Limitación de Responsabilidad</h2>
           <p>
-            En la máxima medida permitida por la ley aplicable en Chile, <strong>Lezcom SpA</strong> (operadora de SocialPilot y Santisoft) y sus representantes no serán responsables por daños indirectos, pérdida de ingresos, pérdida de datos, suspensión de cuentas sociales o perjuicios derivados del uso o la incapacidad de usar la plataforma.
+            En la máxima medida permitida por la ley aplicable en Chile, <strong>Lezcom SpA</strong> (operadora de TENVIKA y Santisoft) y sus representantes no serán responsables por daños indirectos, pérdida de ingresos, pérdida de datos, suspensión de cuentas sociales o perjuicios derivados del uso o la incapacidad de usar la plataforma.
           </p>
 
           <h2 className="text-2xl font-bold mt-10 mb-4">7. Modificaciones a los Términos</h2>

@@ -77,7 +77,7 @@ export default function QrHomeWidget({ userUid, activeProfile }: QrHomeWidgetPro
             </div>
             <div>
               <span className="text-[10px] font-black uppercase tracking-wider text-amber-700">
-                SocialPilot Carta QR
+                TENVIKA Carta QR
               </span>
               <h3 className="text-lg font-black text-slate-900 leading-tight">
                 Estado de tu Carta Digital

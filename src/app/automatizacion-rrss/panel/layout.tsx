@@ -11,7 +11,7 @@ import ProfileMenu from "../../../components/gastronomico/ProfileMenu";
 import NetworkSwitcher from "../../../components/NetworkSwitcher";
 import { ProfileProvider, useProfile } from "../../../contexts/ProfileContext";
 import LogoMark from "../../../components/LogoMark";
-import SocialPilotLogo from "../../../components/SocialPilotLogo";
+import TENVIKALogo from "../../../components/TENVIKALogo";
 import { checkUserTrialStatus } from "../../../lib/quota";
 import { getUncontractedModulesList, isGeneralAdmin } from "../../../lib/saas-modules";
 import {
@@ -274,7 +274,7 @@ function PanelLayoutContent({
                 <h2 className="text-base font-black tracking-tight text-white flex items-center gap-2.5">
                   <LogoMark size={32} />
                   <div className="flex flex-col">
-                    <span className="text-indigo-300 font-extrabold text-sm leading-none">SocialPilot Admin</span>
+                    <span className="text-indigo-300 font-extrabold text-sm leading-none">TENVIKA Admin</span>
                     <span className="text-[10px] font-black uppercase text-amber-400 tracking-wider mt-1 flex items-center gap-1">
                       👑 Panel Admin
                     </span>
@@ -306,7 +306,7 @@ function PanelLayoutContent({
           <aside className="w-64 bg-slate-900 text-white hidden md:flex flex-col border-r border-slate-800 shadow-xl shadow-slate-900/30 print:hidden">
             <div className="px-5 py-5 border-b border-slate-800 bg-slate-950/40">
               <Link href={PANEL_ROUTES.home} className="block hover:opacity-95 transition-opacity">
-                <SocialPilotLogo height={42} width={200} priority />
+                <TENVIKALogo height={42} width={200} priority />
               </Link>
             </div>
             <nav className="flex-1 py-4 px-3 space-y-4 overflow-y-auto">
@@ -429,7 +429,7 @@ function PanelLayoutContent({
                   }`}
                 />
                 <span>
-                  <strong>Prueba SocialPilot:</strong> Te quedan{" "}
+                  <strong>Prueba TENVIKA:</strong> Te quedan{" "}
                   <strong>
                     {trialStatus.daysRemaining} {trialStatus.daysRemaining === 1 ? "día" : "días"}
                   </strong>
@@ -464,7 +464,7 @@ function PanelLayoutContent({
                 href={isAdminRoute ? PANEL_ROUTES.admin : PANEL_ROUTES.home}
                 className="flex items-center gap-2 flex-1 min-w-0 overflow-hidden mr-2"
               >
-                <SocialPilotLogo height={28} width={122} />
+                <TENVIKALogo height={28} width={122} />
                 {currentLink && (
                   <span className="text-[10px] text-slate-400 font-medium ml-2 truncate hidden sm:inline">{currentLink.icon} {currentLink.label}</span>
                 )}

@@ -80,6 +80,6 @@ describe('server-module-guard — Autorización backend por módulo', () => {
     const body = await response.json();
     expect(body.code).toBe('MODULE_NOT_CONTRACTED');
     expect(body.requiredModule).toBe('marketing');
-    expect(body.error).toContain('SocialPilot Marketing');
+    expect(body.error).toContain('TENVIKA Marketing');
   });
 });
