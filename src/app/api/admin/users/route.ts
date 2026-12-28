@@ -47,6 +47,22 @@ interface RawProfileData {
   website?: string;
   instagramUsername?: string;
   facebookPageName?: string;
+  facebookToken_enc?: string;
+  instagramToken_enc?: string;
+  tiktokToken_enc?: string;
+  tiktokUsername?: string;
+  youtubeTokens?: unknown;
+  youtubeConnected?: boolean;
+  youtubeChannelName?: string;
+  xToken_enc?: string;
+  xTokens?: unknown;
+  xUsername?: string;
+  googleBusinessToken_enc?: string;
+  googleBusinessName?: string;
+  accounts?: {
+    youtube?: { connected?: boolean; channelName?: string };
+    x?: { connected?: boolean; username?: string };
+  };
   menuDigitalEnabled?: boolean;
   fidelizacionEnabled?: boolean;
   fidelizacionConfig?: { enabled?: boolean };
@@ -173,6 +189,60 @@ export async function GET(req: Request) {
           },
           p
         );
+        const connectedNetworks: {
+          platform: 'facebook' | 'instagram' | 'tiktok' | 'youtube' | 'x' | 'google_business';
+          label: string;
+          accountName: string;
+        }[] = [];
+
+        if (p.facebookToken_enc) {
+          connectedNetworks.push({
+            platform: 'facebook',
+            label: 'Facebook',
+            accountName: p.facebookPageName || 'Conectado',
+          });
+        }
+        if (p.instagramToken_enc) {
+          connectedNetworks.push({
+            platform: 'instagram',
+            label: 'Instagram',
+            accountName: p.instagramUsername
+              ? `@${p.instagramUsername.replace(/^@/, '')}`
+              : 'Conectado',
+          });
+        }
+        if (p.tiktokToken_enc) {
+          connectedNetworks.push({
+            platform: 'tiktok',
+            label: 'TikTok',
+            accountName: p.tiktokUsername
+              ? `@${p.tiktokUsername.replace(/^@/, '')}`
+              : 'Conectado',
+          });
+        }
+        if (p.youtubeTokens || p.youtubeConnected || p.accounts?.youtube?.connected) {
+          connectedNetworks.push({
+            platform: 'youtube',
+            label: 'YouTube',
+            accountName: p.accounts?.youtube?.channelName || p.youtubeChannelName || 'Conectado',
+          });
+        }
+        if (p.xToken_enc || p.xTokens || p.accounts?.x?.connected) {
+          const xName = p.accounts?.x?.username || p.xUsername || '';
+          connectedNetworks.push({
+            platform: 'x',
+            label: 'X',
+            accountName: xName ? `@${xName.replace(/^@/, '')}` : 'Conectado',
+          });
+        }
+        if (p.googleBusinessToken_enc) {
+          connectedNetworks.push({
+            platform: 'google_business',
+            label: 'Google Business',
+            accountName: p.googleBusinessName || 'Conectado',
+          });
+        }
+
         return {
           id: pId,
           name: p.businessName || p.name || data.company || data.name || 'Mi Negocio',
@@ -182,6 +252,7 @@ export async function GET(req: Request) {
           email: p.email || '',
           instagramUsername: p.instagramUsername || '',
           facebookPageName: p.facebookPageName || '',
+          connectedNetworks,
           menuDigitalEnabled: Boolean(p.menuDigitalEnabled || pModules.qr),
           fidelizacionEnabled: Boolean(
             p.fidelizacionEnabled || p.fidelizacionConfig?.enabled || pModules.fideliza
@@ -243,6 +314,7 @@ export async function GET(req: Request) {
                   email: typeof data.email === 'string' ? data.email : '',
                   instagramUsername: '',
                   facebookPageName: '',
+                  connectedNetworks: [],
                   menuDigitalEnabled: resolvedModules.qr,
                   fidelizacionEnabled: resolvedModules.fideliza,
                   contractedModules: resolvedModules,

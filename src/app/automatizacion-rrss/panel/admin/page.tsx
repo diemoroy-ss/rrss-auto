@@ -16,6 +16,24 @@ import {
   BusinessCollaborator,
 } from "../../../../lib/saas-modules";
 
+interface ConnectedNetworkInfo {
+  platform: "facebook" | "instagram" | "tiktok" | "youtube" | "x" | "google_business";
+  label: string;
+  accountName: string;
+}
+
+const NETWORK_BADGE_STYLES: Record<
+  ConnectedNetworkInfo["platform"],
+  { icon: string; cls: string }
+> = {
+  facebook: { icon: "📘", cls: "bg-blue-50 text-blue-700 border-blue-200" },
+  instagram: { icon: "📸", cls: "bg-pink-50 text-pink-700 border-pink-200" },
+  tiktok: { icon: "🎵", cls: "bg-slate-900 text-white border-slate-800" },
+  youtube: { icon: "📺", cls: "bg-rose-50 text-rose-700 border-rose-200" },
+  x: { icon: "𝕏", cls: "bg-slate-100 text-slate-800 border-slate-300" },
+  google_business: { icon: "📍", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+};
+
 interface AdminBusinessProfileItem {
   id: string;
   name: string;
@@ -25,6 +43,7 @@ interface AdminBusinessProfileItem {
   email: string;
   instagramUsername: string;
   facebookPageName: string;
+  connectedNetworks?: ConnectedNetworkInfo[];
   menuDigitalEnabled: boolean;
   fidelizacionEnabled: boolean;
   contractedModules: ContractedModules;
@@ -935,6 +954,38 @@ export default function AdminUsersPage() {
                             </div>
                             <div className="text-xs text-slate-500 font-medium">{u.name}</div>
                             <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
+                            {/* Cuentas de RRSS conectadas */}
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              {(() => {
+                                const allNets = u.profiles.flatMap((p) =>
+                                  (p.connectedNetworks || []).map((n) => ({
+                                    ...n,
+                                    profileName: p.name,
+                                    key: `${p.id}-${n.platform}-${n.accountName}`,
+                                  }))
+                                );
+                                if (allNets.length === 0) {
+                                  return (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-400 border border-slate-200">
+                                      Sin RRSS conectadas
+                                    </span>
+                                  );
+                                }
+                                return allNets.map((net) => {
+                                  const st = NETWORK_BADGE_STYLES[net.platform];
+                                  return (
+                                    <span
+                                      key={net.key}
+                                      title={`${net.label} (${net.profileName}): ${net.accountName}`}
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border max-w-[170px] ${st.cls}`}
+                                    >
+                                      <span>{st.icon}</span>
+                                      <span className="truncate">{net.accountName}</span>
+                                    </span>
+                                  );
+                                });
+                              })()}
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -1584,6 +1635,28 @@ export default function AdminUsersPage() {
                                     Ver Carta QR Pública ↗
                                   </a>
                                 </div>
+                                {biz.connectedNetworks && biz.connectedNetworks.length > 0 ? (
+                                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                    {biz.connectedNetworks.map((net, idx) => {
+                                      const st = NETWORK_BADGE_STYLES[net.platform];
+                                      return (
+                                        <span
+                                          key={`${net.platform}-${idx}`}
+                                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${st.cls}`}
+                                        >
+                                          <span>{st.icon}</span>
+                                          <span>
+                                            {net.label}: {net.accountName}
+                                          </span>
+                                        </span>
+                                      );
+                                    })}
+                                  </div>
+                                ) : (
+                                  <div className="mt-1.5 text-[10px] font-semibold text-slate-400">
+                                    Sin redes sociales conectadas
+                                  </div>
+                                )}
                               </div>
                             </div>
 
