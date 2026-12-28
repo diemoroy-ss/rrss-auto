@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="gbp2-bg" x1="0" y1="0" x2="1200" y2="675" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="gbp2-orange" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <linearGradient id="gbp2-card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E293B" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.72"/>
+    </linearGradient>
+    <pattern id="gbp2-grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M 44 0 L 0 0 0 44" fill="none" stroke="#FFFFFF" stroke-opacity="0.03" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#gbp2-bg)"/>
+  <rect width="1200" height="675" fill="url(#gbp2-grid)"/>
+  <rect x="0" y="0" width="1200" height="5" fill="url(#gbp2-orange)"/>
+
+  <!-- Header -->
+  <g transform="translate(80, 64)">
+    <text x="0" y="34" fill="#FB923C" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="800" letter-spacing="3">ECOSISTEMA DIGITAL PARA TU NEGOCIO</text>
+    <text x="0" y="92" fill="#FFFFFF" font-family="'Space Grotesk', 'Inter', 'Segoe UI', system-ui, sans-serif" font-size="50" font-weight="900" letter-spacing="2">Todo lo que hacemos en TENVI<tspan fill="#F97316">K</tspan>A</text>
+  </g>
+
+  <!-- 2x2 Service Cards -->
+  <g transform="translate(80, 198)">
+    <!-- Card 1 -->
+    <rect x="0" y="0" width="500" height="174" rx="24" fill="url(#gbp2-card)" stroke="#F97316" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="48" cy="54" r="20" fill="#F97316" fill-opacity="0.2"/>
+    <circle cx="48" cy="54" r="7" fill="#F97316"/>
+    <text x="84" y="61" fill="#FFFFFF" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="22" font-weight="800">TENVIKA Social &amp; Lab</text>
+    <text x="32" y="106" fill="#CBD5E1" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="500">Planificación mensual, diseño de piezas, Reels</text>
+    <text x="32" y="132" fill="#CBD5E1" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="500">y publicación automática en IG, FB, TikTok y YT.</text>
+
+    <!-- Card 2 -->
+    <rect x="540" y="0" width="500" height="174" rx="24" fill="url(#gbp2-card)" stroke="#334155" stroke-width="1.5"/>
+    <circle cx="588" cy="54" r="20" fill="#38BDF8" fill-opacity="0.16"/>
+    <path d="M580 59L586 53L591 57L597 48" stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="624" y="61" fill="#FFFFFF" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="22" font-weight="800">TENVIKA Ads &amp; Growth</text>
+    <text x="572" y="106" fill="#CBD5E1" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="500">Campañas de alto rendimiento en Meta Ads,</text>
+    <text x="572" y="132" fill="#CBD5E1" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="500">Google Ads y TikTok enfocadas en ventas reales.</text>
+
+    <!-- Card 3 -->
+    <rect x="0" y="204" width="500" height="174" rx="24" fill="url(#gbp2-card)" stroke="#334155" stroke-width="1.5"/>
+    <circle cx="48" cy="258" r="20" fill="#F59E0B" fill-opacity="0.16"/>
+    <rect x="40" y="250" width="16" height="16" rx="3" stroke="#FBBF24" stroke-width="2.4"/>
+    <text x="84" y="265" fill="#FFFFFF" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="22" font-weight="800">Carta Digital QR</text>
+    <text x="32" y="310" fill="#CBD5E1" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="500">Menú interactivo para restaurantes y comercios</text>
+    <text x="32" y="336" fill="#CBD5E1" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="500">en menu.tenvika.cl, actualizable al instante.</text>
+
+    <!-- Card 4 -->
+    <rect x="540" y="204" width="500" height="174" rx="24" fill="url(#gbp2-card)" stroke="#334155" stroke-width="1.5"/>
+    <circle cx="588" cy="258" r="20" fill="#22C55E" fill-opacity="0.16"/>
+    <path d="M580 258L586 264L597 252" stroke="#4ADE80" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="624" y="265" fill="#FFFFFF" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="22" font-weight="800">TENVIKA Fideliza</text>
+    <text x="572" y="310" fill="#CBD5E1" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="500">Club de clientes frecuentes con tarjetas digitales</text>
+    <text x="572" y="336" fill="#CBD5E1" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="500">y recompensas para multiplicar tu recompra.</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="80" y="632" fill="#94A3B8" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="600">Ideas que conectan con el futuro</text>
+  <text x="1120" y="632" text-anchor="end" fill="#FB923C" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="18" font-weight="800" letter-spacing="1">tenvika.cl</text>
+</svg>

@@ -246,9 +246,11 @@ export default function LoginGastronomico() {
       <div className="max-w-md w-full">
         
         <div className="text-center mb-8">
-           <LogoMark size={48} className="mx-auto mb-4" />
-           <h1 className="text-3xl font-black text-slate-900 tracking-tight">TENVIKA</h1>
-           <p className="text-orange-500 font-black text-xs uppercase tracking-wider mt-0.5">by Santisoft</p>
+           <img
+             src="/brand/tenvika/tenvika-logo-light.svg"
+             alt="TENVIKA — Ideas que conectan con el futuro"
+             className="h-14 w-auto mx-auto mb-3 select-none"
+           />
 
            <p className="text-slate-500 mt-2 text-sm">{isRegister ? "Crea una cuenta para empezar" : "Inicia sesión para gestionar tus redes sociales."}</p>
         </div>
