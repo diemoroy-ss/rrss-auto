@@ -306,7 +306,7 @@ function PanelLayoutContent({
           <aside className="w-64 bg-slate-900 text-white hidden md:flex flex-col border-r border-slate-800 shadow-xl shadow-slate-900/30 print:hidden">
             <div className="px-5 py-5 border-b border-slate-800 bg-slate-950/40">
               <Link href={PANEL_ROUTES.home} className="block hover:opacity-95 transition-opacity">
-                <TENVIKALogo height={42} width={200} priority />
+                <TENVIKALogo variant="dark" height={42} width={200} priority />
               </Link>
             </div>
             <nav className="flex-1 py-4 px-3 space-y-4 overflow-y-auto">
