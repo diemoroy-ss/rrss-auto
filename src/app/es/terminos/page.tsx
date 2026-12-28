@@ -17,7 +17,7 @@ export default function TerminosPage() {
 
         <div className="prose prose-slate max-w-none">
           <p>
-            Bienvenido a <strong>TENVIKA by Santisoft</strong> (en adelante, la &quot;Plataforma&quot;), plataforma de software como servicio (SaaS) de propiedad de y operada legalmente por <strong>Lezcom SpA</strong>, accesible a través de los dominios <strong>socialpilot.cl</strong>, <strong>santisoft.cl</strong> y sus respectivos subdominios. Al acceder, registrarte o utilizar nuestros servicios de gestión digital, aceptas estar legalmente vinculado a las presentes Condiciones del Servicio (en adelante, los &quot;Términos&quot;).
+            Bienvenido a <strong>TENVIKA by Santisoft</strong> (en adelante, la &quot;Plataforma&quot;), plataforma de software como servicio (SaaS) de propiedad de y operada legalmente por <strong>Lezcom SpA</strong>, accesible a través de los dominios <strong>tenvika.cl</strong>, <strong>santisoft.cl</strong> y sus respectivos subdominios. Al acceder, registrarte o utilizar nuestros servicios de gestión digital, aceptas estar legalmente vinculado a las presentes Condiciones del Servicio (en adelante, los &quot;Términos&quot;).
           </p>
 
           <h2 className="text-2xl font-bold mt-10 mb-4">1. Descripción del Servicio</h2>

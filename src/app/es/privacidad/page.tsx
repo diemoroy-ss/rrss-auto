@@ -17,7 +17,7 @@ export default function PrivacidadPage() {
 
         <div className="prose prose-slate max-w-none">
           <p>
-            En <strong>TENVIKA by Santisoft</strong> (en adelante, &quot;nosotros&quot;, &quot;nuestro&quot; o &quot;la Plataforma&quot;), plataforma SaaS de propiedad de y operada legalmente por <strong>Lezcom SpA</strong> bajo los dominios <strong>socialpilot.cl</strong> y <strong>santisoft.cl</strong>, respetamos tu privacidad y estamos comprometidos con la protección de tus datos personales, en cumplimiento con la normativa legal vigente en Chile y en adecuación a los estándares de la <strong>Ley N° 21.719</strong> sobre Protección de Datos Personales y directrices internacionales de privacidad.
+            En <strong>TENVIKA by Santisoft</strong> (en adelante, &quot;nosotros&quot;, &quot;nuestro&quot; o &quot;la Plataforma&quot;), plataforma SaaS de propiedad de y operada legalmente por <strong>Lezcom SpA</strong> bajo los dominios <strong>tenvika.cl</strong> y <strong>santisoft.cl</strong>, respetamos tu privacidad y estamos comprometidos con la protección de tus datos personales, en cumplimiento con la normativa legal vigente en Chile y en adecuación a los estándares de la <strong>Ley N° 21.719</strong> sobre Protección de Datos Personales y directrices internacionales de privacidad.
           </p>
 
           <h2 className="text-2xl font-bold mt-10 mb-4">1. Uso de Servicios de API de Terceros (LinkedIn, Google, YouTube, Meta, X, TikTok)</h2>
@@ -78,7 +78,7 @@ export default function PrivacidadPage() {
             <br /><br />
             <strong>Razón Social:</strong> LEZCOM SpA · RUT 76.581.893-1 (Operadora de TENVIKA y Santisoft)
             <br />
-            <strong>Información Corporativa:</strong> <Link href="/lezcom" className="text-indigo-600 hover:underline">https://socialpilot.cl/lezcom</Link>
+            <strong>Información Corporativa:</strong> <Link href="/lezcom" className="text-indigo-600 hover:underline">https://tenvika.cl/lezcom</Link>
             <br />
             <strong>Privacidad y Datos:</strong> privacidad@santisoft.cl
             <br />

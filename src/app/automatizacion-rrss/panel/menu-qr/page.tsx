@@ -65,8 +65,13 @@ export default function MenuQrPage() {
 
   const publicUrl = useMemo(() => {
     if (!menuIdentifier) return "";
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://menu.socialpilot.cl";
-    return `${origin}/menu/${menuIdentifier}`;
+    if (typeof window !== "undefined") {
+      const host = window.location.hostname;
+      if (host === "localhost" || host === "127.0.0.1") {
+        return `${window.location.origin}/menu/${menuIdentifier}`;
+      }
+    }
+    return `https://menu.tenvika.cl/${menuIdentifier}`;
   }, [menuIdentifier]);
 
   // Generate QR code whenever the public URL is ready

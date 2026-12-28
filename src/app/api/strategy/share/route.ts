@@ -65,9 +65,9 @@ export async function POST(req: NextRequest) {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
-    const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || 'socialpilot.cl';
+    const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || 'tenvika.cl';
     const isLocal = host.includes('localhost') || host.includes('127.0.0.1');
-    const baseUrl = isLocal ? `http://${host}` : 'https://socialpilot.cl';
+    const baseUrl = isLocal ? `http://${host}` : 'https://tenvika.cl';
     const shareUrl = `${baseUrl.replace(/\/$/, '')}/aprobar-plan/${shareToken}`;
 
     const docData = stripUndefinedDeep({

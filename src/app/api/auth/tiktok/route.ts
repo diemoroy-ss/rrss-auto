@@ -32,7 +32,7 @@ export async function GET(req: Request) {
         const redirectUri = `${approvedBase}/api/auth/tiktok/callback`;
         const scopes = 'user.info.basic,video.publish,video.upload';
         
-        // El origin real (ej: https://socialpilot.cl) viaja dentro de un state firmado criptográficamente
+        // El origin real (ej: https://tenvika.cl) viaja dentro de un state firmado criptográficamente
         const state = encodeURIComponent(createSignedOAuthState({
             uid: decodedToken.uid,
             profileId,

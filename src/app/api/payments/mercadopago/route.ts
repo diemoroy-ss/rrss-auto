@@ -68,15 +68,15 @@ export async function POST(req: Request) {
     const client = new MercadoPagoConfig({ accessToken, options: { timeout: 5000 } });
 
     // Construir URLs de Retorno (Mercado Pago requiere HTTPS en back_url para PreApprovals)
-    const rawOrigin = req.headers.get("origin") || req.headers.get("referer") || "https://socialpilot.cl";
+    const rawOrigin = req.headers.get("origin") || req.headers.get("referer") || "https://tenvika.cl";
     let origin = rawOrigin.replace(/\/$/, "");
     try {
       origin = new URL(origin).origin;
     } catch {
-      origin = "https://socialpilot.cl";
+      origin = "https://tenvika.cl";
     }
     if (origin.includes("localhost") || origin.includes("127.0.0.1")) {
-      origin = (process.env.NEXT_PUBLIC_APP_URL || "https://socialpilot.cl").replace(/\/$/, "");
+      origin = (process.env.NEXT_PUBLIC_APP_URL || "https://tenvika.cl").replace(/\/$/, "");
     }
     const planModules = getModulesForPlan(normalizedPlan);
     

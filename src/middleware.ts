@@ -9,6 +9,7 @@ const SHARED_APP_PREFIXES = [
   "/login",
   "/registro",
   "/onboarding",
+  "/aprobar-plan",
   "/confirmar-plan",
   "/panel",
   "/automatizacion-rrss",
@@ -53,12 +54,12 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2. Redirect legacy rrss.santisoft.cl -> socialpilot.cl
+  // 2. Redirect legacy rrss.santisoft.cl -> tenvika.cl
   if (host.startsWith("rrss.santisoft.cl")) {
-    return NextResponse.redirect(`https://socialpilot.cl${pathname}${search}`, 301);
+    return NextResponse.redirect(`https://tenvika.cl${pathname}${search}`, 301);
   }
 
-  // 3. Subdomain routing: fideliza.socialpilot.cl -> Landing TENVIKA Fideliza
+  // 3. Subdomain routing: fideliza.tenvika.cl (y fideliza.socialpilot.cl) -> Landing TENVIKA Fideliza
   if (host.startsWith("fideliza.")) {
     if (pathname === "/") {
       const url = req.nextUrl.clone();
@@ -83,7 +84,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 4. Subdomain routing: menu.socialpilot.cl -> Landing TENVIKA Carta QR + Rutas de restaurantes
+  // 4. Subdomain routing: menu.tenvika.cl (y menu.socialpilot.cl) -> Landing TENVIKA Carta QR + Rutas de restaurantes
   if (host.startsWith("menu.")) {
     if (pathname === "/") {
       const url = req.nextUrl.clone();
@@ -100,7 +101,7 @@ export function middleware(req: NextRequest) {
       url.pathname = toLegacyPanelPath(pathname);
       return NextResponse.rewrite(url);
     }
-    // Permite que menu.socialpilot.cl/AGdJLwdz0QNhBPcRp1FdWWMooAb2___default resuelva a /menu/[id]
+    // Permite que menu.tenvika.cl/AGdJLwdz0QNhBPcRp1FdWWMooAb2___default resuelva a /menu/[id]
     if (!isSharedAppPath(pathname)) {
       const url = req.nextUrl.clone();
       url.pathname = `/menu${pathname}`;
@@ -109,7 +110,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 5. Subdomain routing: marketing.socialpilot.cl -> Landing TENVIKA Marketing
+  // 5. Subdomain routing: marketing.tenvika.cl -> Landing TENVIKA Marketing
   if (host.startsWith("marketing.")) {
     if (pathname === "/") {
       const url = req.nextUrl.clone();
@@ -124,7 +125,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 6. Subdomain routing: app.socialpilot.cl -> Panel Central del Cliente
+  // 6. Subdomain routing: app.tenvika.cl -> Panel Central del Cliente
   if (host.startsWith("app.")) {
     if (pathname === "/") {
       const url = req.nextUrl.clone();
@@ -139,12 +140,15 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 7. Redirect www.socialpilot.cl -> socialpilot.cl (301 Permanent Redirect to unify canonical domain in Google Search Console)
+  // 7. Redirect www.tenvika.cl -> tenvika.cl y www.socialpilot.cl -> socialpilot.cl (301 Permanent Redirect)
+  if (host === "www.tenvika.cl" || host.startsWith("www.tenvika.cl:")) {
+    return NextResponse.redirect(`https://tenvika.cl${pathname}${search}`, 301);
+  }
   if (host === "www.socialpilot.cl" || host.startsWith("www.socialpilot.cl:")) {
     return NextResponse.redirect(`https://socialpilot.cl${pathname}${search}`, 301);
   }
 
-  // 8. Dominio principal (socialpilot.cl / localhost): rewrites limpios /panel y /panel/:path*
+  // 8. Dominio principal (tenvika.cl / socialpilot.cl / localhost): rewrites limpios /panel y /panel/:path*
   if (isCleanPanelRequest(pathname)) {
     const url = req.nextUrl.clone();
     url.pathname = toLegacyPanelPath(pathname);

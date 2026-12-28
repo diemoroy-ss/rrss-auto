@@ -91,7 +91,7 @@ export const SAAS_MODULES_CATALOG: Record<SaasModuleId, SaasModuleMetadata> = {
     badge: 'Redes Sociales & Contenido',
     primaryRoute: '/panel',
     publicDemoUrl: '/demo-plan-mania',
-    subdomain: 'marketing.socialpilot.cl',
+    subdomain: 'marketing.tenvika.cl',
     accentColor: 'orange',
     features: [
       'Creación de imágenes y textos comerciales con nuestros agentes',
@@ -111,7 +111,7 @@ export const SAAS_MODULES_CATALOG: Record<SaasModuleId, SaasModuleMetadata> = {
     badge: 'Gastronomía & Comercios',
     primaryRoute: '/panel/menu-qr',
     publicDemoUrl: '/menu/AGdJLwdz0QNhBPcRp1FdWWMooAb2___default',
-    subdomain: 'menu.socialpilot.cl',
+    subdomain: 'menu.tenvika.cl',
     accentColor: 'amber',
     features: [
       'Carta digital responsive optimizada para celulares',
@@ -131,7 +131,7 @@ export const SAAS_MODULES_CATALOG: Record<SaasModuleId, SaasModuleMetadata> = {
     badge: 'Retención & Club VIP',
     primaryRoute: '/panel/fidelizacion',
     publicDemoUrl: '/fideliza',
-    subdomain: 'fideliza.socialpilot.cl',
+    subdomain: 'fideliza.tenvika.cl',
     accentColor: 'emerald',
     features: [
       'Acumulación por visitas (sellos) o por monto de compra (puntos)',

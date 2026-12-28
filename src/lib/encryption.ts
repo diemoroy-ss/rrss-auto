@@ -77,15 +77,16 @@ export function decrypt(encryptedData: string, iv: string, authTag: string): str
  * para evitar Open Redirects en flujos OAuth.
  */
 export function getSafeOrigin(origin?: string | null): string {
-    const defaultOrigin = process.env.NEXT_PUBLIC_APP_URL || "https://socialpilot.cl";
+    const defaultOrigin = process.env.NEXT_PUBLIC_APP_URL || "https://tenvika.cl";
     if (!origin) return defaultOrigin;
     try {
         const url = new URL(origin);
         const host = url.hostname.toLowerCase();
         const isAllowed =
+            host === "tenvika.cl" ||
+            host.endsWith(".tenvika.cl") ||
             host === "socialpilot.cl" ||
-            host === "www.socialpilot.cl" ||
-            host === "fideliza.socialpilot.cl" ||
+            host.endsWith(".socialpilot.cl") ||
             host === "automatizacion.santisoft.cl" ||
             host === "rrss.santisoft.cl" ||
             host === "localhost" ||

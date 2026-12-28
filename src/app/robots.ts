@@ -15,7 +15,7 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: "https://socialpilot.cl/sitemap.xml",
-    host: "https://socialpilot.cl",
+    sitemap: "https://tenvika.cl/sitemap.xml",
+    host: "https://tenvika.cl",
   };
 }

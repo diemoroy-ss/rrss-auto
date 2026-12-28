@@ -40,7 +40,7 @@ describe("fideliza-wallet helpers", () => {
         hasRewardReady: true,
         stampIcon: "coffee",
         cleanPhone: "987654321",
-        cardUrl: "https://fideliza.socialpilot.cl/SP-AAAA?phone=987654321",
+        cardUrl: "https://fideliza.tenvika.cl/SP-AAAA?phone=987654321",
       },
       {
         memberId: "m2",
@@ -60,7 +60,7 @@ describe("fideliza-wallet helpers", () => {
         hasRewardReady: false,
         stampIcon: "star",
         cleanPhone: "987654321",
-        cardUrl: "https://fideliza.socialpilot.cl/SP-BBBB?phone=987654321",
+        cardUrl: "https://fideliza.tenvika.cl/SP-BBBB?phone=987654321",
       },
     ];
 

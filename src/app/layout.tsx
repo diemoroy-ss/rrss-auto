@@ -37,7 +37,7 @@ const spaceMono = Space_Mono({
 export const metadata: Metadata = {
   title: 'TENVIKA — Ecosistema SaaS de Marketing, Carta QR y Fidelización',
   description: 'Tu negocio necesita crecer, no perder horas creando publicaciones. Administra TENVIKA Marketing, Carta QR y Fideliza desde una sola cuenta y catálogo central.',
-  metadataBase: new URL('https://socialpilot.cl'),
+  metadataBase: new URL('https://tenvika.cl'),
   icons: {
     icon: [
       { url: '/favicon.svg?v=8', type: 'image/svg+xml' },
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'TENVIKA — Ecosistema SaaS de Marketing, Carta QR y Fidelización',
     description: 'Herramientas digitales autónomas para negocios: automatización de contenido comercial, carta digital QR y fidelización de clientes.',
-    url: 'https://socialpilot.cl',
+    url: 'https://tenvika.cl',
     siteName: 'TENVIKA by Santisoft',
     images: [{ url: '/icon-512.png?v=7', width: 512, height: 512 }],
     locale: 'es_CL',
@@ -94,12 +94,12 @@ const jsonLd = {
   '@graph': [
     {
       '@type': 'Organization',
-      '@id': 'https://socialpilot.cl/#organization',
+      '@id': 'https://tenvika.cl/#organization',
       name: 'TENVIKA by Santisoft',
       legalName: 'LEZCOM SpA',
       taxID: '76.581.893-1',
-      url: 'https://socialpilot.cl',
-      logo: 'https://socialpilot.cl/icon-512.png',
+      url: 'https://tenvika.cl',
+      logo: 'https://tenvika.cl/icon-512.png',
       sameAs: [
         'https://santisoft.cl',
         'https://www.instagram.com/santisoftai/',
@@ -112,9 +112,9 @@ const jsonLd = {
       name: 'TENVIKA',
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Web',
-      url: 'https://socialpilot.cl',
+      url: 'https://tenvika.cl',
       provider: {
-        '@id': 'https://socialpilot.cl/#organization',
+        '@id': 'https://tenvika.cl/#organization',
       },
       description:
         'Plataforma SaaS modular para empresas y comercios: TENVIKA Marketing (contenido y programación de redes), TENVIKA Carta QR (carta digital gastronómica) y TENVIKA Fideliza (programa de lealtad y sellos digitales).',

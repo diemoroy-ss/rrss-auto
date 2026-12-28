@@ -282,7 +282,7 @@ export async function POST(req: Request) {
             `• 8 imágenes personalizadas para tu marca\n` +
             `• Publicación en tus redes (Instagram, Facebook)\n` +
             `• 100% sin costo y sin tarjeta de crédito\n\n` +
-            `Para comenzar la prueba gratis de inmediato, indícanos el nombre de tu negocio o regístrate en https://socialpilot.cl/registro en menos de 1 minuto.`;
+            `Para comenzar la prueba gratis de inmediato, indícanos el nombre de tu negocio o regístrate en https://tenvika.cl/registro en menos de 1 minuto.`;
         } else {
           specificPlanResponse =
             `🚀 *Planes TENVIKA by Santisoft:*\n\n` +
@@ -320,7 +320,7 @@ export async function POST(req: Request) {
         `¡Hola ${pushName}! 👋\n\n` +
         `No encontramos una cuenta de TENVIKA asociada a este número de teléfono (*${phone}*).\n\n` +
         `Para vincular tu cuenta:\n` +
-        `1. Ingresa a tu panel en https://socialpilot.cl\n` +
+        `1. Ingresa a tu panel en https://tenvika.cl\n` +
         `2. Ve a *Configuración > Datos & Contacto*\n` +
         `3. Añade este número en tu teléfono de contacto y guarda los cambios.\n\n` +
         `🛡️ _Recuerda guardar este número (+56 9 6590 9543) en tu agenda como *TENVIKA Agentes* para que WhatsApp reconozca la cuenta como segura._\n\n` +
@@ -468,7 +468,7 @@ export async function POST(req: Request) {
           const switchOpt = `\n8️⃣ *Cambiar de cuenta / negocio*`;
           let directReply = '';
           if (onlySvc === 'qr') {
-            const menuUrl = `https://menu.socialpilot.cl/${pickedAcc.userId}___${pickedAcc.profileId}`;
+            const menuUrl = `https://menu.tenvika.cl/${pickedAcc.userId}___${pickedAcc.profileId}`;
             directReply =
               `✅ Cuenta seleccionada: *${pickedAcc.businessName}*\n\n` +
               `🍽️ *TENVIKA Carta Digital QR*\n` +
@@ -480,8 +480,8 @@ export async function POST(req: Request) {
               `✅ Cuenta seleccionada: *${pickedAcc.businessName}*\n\n` +
               `🎁 *TENVIKA Fideliza*\n` +
               `🏷️ Código: *${shortCode}*\n` +
-              `🔗 Club:\nhttps://fideliza.socialpilot.cl/${shortCode}\n` +
-              `🖥️ Caja:\nhttps://fideliza.socialpilot.cl/caja\n` +
+              `🔗 Club:\nhttps://fideliza.tenvika.cl/${shortCode}\n` +
+              `🖥️ Caja:\nhttps://fideliza.tenvika.cl/caja\n` +
               `${switchOpt}`;
           } else {
             directReply =
@@ -772,7 +772,7 @@ export async function POST(req: Request) {
             `Para continuar creando, programando y publicando contenido en piloto automático con nuestros agentes, activa uno de nuestros planes:\n\n` +
             `• *Plan Esencial:* $59.990 CLP/mes (15 posts + historias)\n` +
             `• *Plan Crecimiento:* $99.990 CLP/mes (30 posts + Reels + TikTok + Ads)\n\n` +
-            `👉 Elige tu plan en: https://socialpilot.cl/#planes\n` +
+            `👉 Elige tu plan en: https://tenvika.cl/#planes\n` +
             `O si prefieres, responde *ASESOR* y te ayudamos a activarlo ahora mismo.` +
             multiAccountFooter;
           break;
@@ -920,7 +920,7 @@ Aplica obligatoriamente el principio humanize:
             `Para continuar planificando estrategias y programando contenido en piloto automático con nuestros agentes, activa uno de nuestros planes:\n\n` +
             `• *Plan Esencial:* $59.990 CLP/mes (15 posts + historias)\n` +
             `• *Plan Crecimiento:* $99.990 CLP/mes (30 posts + Reels + TikTok + Ads)\n\n` +
-            `👉 Elige tu plan en: https://socialpilot.cl/#planes\n` +
+            `👉 Elige tu plan en: https://tenvika.cl/#planes\n` +
             `O si prefieres, responde *ASESOR* y te ayudamos a activarlo ahora mismo.` +
             multiAccountFooter;
           break;
@@ -1112,7 +1112,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
           buildAddNetworkHint(profileDoc, userDoc, strategyNetworks) +
           `• Desasociar: escribe *-facebook* (o la que quieras quitar)\n\n` +
           `👉 Puedes ver y editar cada texto completo en tu panel web:\n` +
-          `https://socialpilot.cl/panel\n\n` +
+          `https://tenvika.cl/panel\n\n` +
           `_Escribe *0* para volver al menú principal._` +
           multiAccountFooter;
         break;
@@ -1260,7 +1260,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
             `Para aprobar y publicar contenido en piloto automático con nuestros agentes, activa uno de nuestros planes:\n\n` +
             `• *Plan Esencial:* $59.990 CLP/mes (15 posts + historias)\n` +
             `• *Plan Crecimiento:* $99.990 CLP/mes (30 posts + Reels + TikTok + Ads)\n\n` +
-            `👉 Elige tu plan en: https://socialpilot.cl/#planes\n` +
+            `👉 Elige tu plan en: https://tenvika.cl/#planes\n` +
             `O si prefieres, responde *ASESOR* y te ayudamos a activarlo ahora mismo.` +
             multiAccountFooter;
           break;
@@ -1377,7 +1377,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
               `📱 *Redes vinculadas:* ${postNets}\n` +
               `📝 *Contenido agendado:*\n"${ideaSnippet}..."\n\n` +
               `✅ Nuestros agentes la publicarán automáticamente en la fecha indicada. Ya puedes visualizarla en tu panel web:\n` +
-              `https://socialpilot.cl/panel` +
+              `https://tenvika.cl/panel` +
               multiAccountFooter;
           }
         } else {
@@ -1422,7 +1422,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
             `📱 *Redes vinculadas:* ${formatNetworks(sampleNetworks)}\n\n` +
             `Nuestros agentes se encargarán de despachar cada post en su fecha y hora asignada de forma totalmente automática. 🚀\n\n` +
             `✅ Puedes revisar o editar cada publicación en tu panel:\n` +
-            `https://socialpilot.cl/panel` +
+            `https://tenvika.cl/panel` +
             multiAccountFooter;
         }
         break;
@@ -1546,7 +1546,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
       // OPCIÓN 9: Carta Digital QR
       // ----------------------------------------------------
       case '9': {
-        const menuUrl = `https://menu.socialpilot.cl/${userId}___${profileId}`;
+        const menuUrl = `https://menu.tenvika.cl/${userId}___${profileId}`;
         const menuEnabled = Boolean(profileDoc?.menuDigitalEnabled);
         replyText =
           `🍽️ *TENVIKA Carta Digital QR — ${businessName}*\n\n` +
@@ -1564,8 +1564,8 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
       case '10': {
         const shortCode = profileDoc?.fidelizacionConfig?.merchantCode || computeShortMerchantCode(userId, profileId);
         const fidelizaEnabled = Boolean(profileDoc?.fidelizacionEnabled || profileDoc?.fidelizacionConfig?.enabled);
-        const clubUrl = `https://fideliza.socialpilot.cl/${shortCode}`;
-        const cajaUrl = `https://fideliza.socialpilot.cl/caja`;
+        const clubUrl = `https://fideliza.tenvika.cl/${shortCode}`;
+        const cajaUrl = `https://fideliza.tenvika.cl/caja`;
         replyText =
           `🎁 *TENVIKA Fideliza — ${businessName}*\n\n` +
           `Estado: ${fidelizaEnabled ? '✅ *Club activo*' : '⏸️ *Club pausado*'}\n` +
@@ -1625,7 +1625,7 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
         if (enabledServices.length === 1) {
           const onlyService = enabledServices[0];
           if (onlyService === 'qr') {
-            const menuUrl = `https://menu.socialpilot.cl/${userId}___${profileId}`;
+            const menuUrl = `https://menu.tenvika.cl/${userId}___${profileId}`;
             const menuEnabled = Boolean(profileDoc?.menuDigitalEnabled);
             replyText =
               `🍽️ *TENVIKA Carta Digital QR — ${businessName}*\n\n` +
@@ -1642,8 +1642,8 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato:
               `🎁 *TENVIKA Fideliza — ${businessName}*\n\n` +
               `Estado: ${fidelizaEnabled ? '✅ *Club activo*' : '⏸️ *Club pausado*'}\n` +
               `🏷️ Código de comercio: *${shortCode}*\n` +
-              `🔗 Enlace para tus clientes:\nhttps://fideliza.socialpilot.cl/${shortCode}\n` +
-              `🖥️ Terminal de Caja:\nhttps://fideliza.socialpilot.cl/caja` +
+              `🔗 Enlace para tus clientes:\nhttps://fideliza.tenvika.cl/${shortCode}\n` +
+              `🖥️ Terminal de Caja:\nhttps://fideliza.tenvika.cl/caja` +
               multiAccountFooter;
             break;
           }

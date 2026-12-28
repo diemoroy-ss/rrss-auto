@@ -86,7 +86,7 @@ function PublicFidelizaClientContent() {
 
   useEffect(() => {
     if (member?.cleanPhone && loyaltyId) {
-      const origin = typeof window !== "undefined" ? window.location.origin : "https://socialpilot.cl";
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://tenvika.cl";
       const cashierScanUrl = `${origin}/fideliza/caja?id=${encodeURIComponent(loyaltyId)}&phone=${member.cleanPhone}`;
       QRCode.toDataURL(cashierScanUrl, { width: 400, margin: 2 }).then(setMemberQrUrl).catch(() => {});
     }

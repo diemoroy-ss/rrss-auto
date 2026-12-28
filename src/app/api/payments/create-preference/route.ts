@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     const client = new MercadoPagoConfig({ accessToken, options: { timeout: 5000 } });
     const preference = new Preference(client);
 
-    const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://socialpilot.cl").replace(/\/$/, "");
+    const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://tenvika.cl").replace(/\/$/, "");
 
     const body = {
       items: [

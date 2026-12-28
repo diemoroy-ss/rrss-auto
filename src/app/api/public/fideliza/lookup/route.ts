@@ -117,7 +117,7 @@ export async function GET(req: NextRequest) {
         cleanPhone: m.cleanPhone || nineDigits,
         memberName: typeof m.name === "string" ? m.name.trim() : "",
         lastVisitAt: m.lastVisitAt || m.updatedAt || m.createdAt || null,
-        cardUrl: `https://fideliza.socialpilot.cl/${friendlyClubId}?phone=${m.cleanPhone || nineDigits}`,
+        cardUrl: `https://fideliza.tenvika.cl/${friendlyClubId}?phone=${m.cleanPhone || nineDigits}`,
       });
     }
 

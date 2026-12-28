@@ -431,7 +431,7 @@ export async function POST(
         });
       }
 
-      const cardUrl = `https://fideliza.socialpilot.cl/${decodedId}?phone=${cleanPhone}`;
+      const cardUrl = `https://fideliza.tenvika.cl/${decodedId}?phone=${cleanPhone}`;
 
       // Enviar WhatsApp en segundo plano con control de errores para no retrasar el registro
       sendWhatsAppNotification(
@@ -581,7 +581,7 @@ export async function POST(
         };
       });
 
-      const cardUrl = `https://fideliza.socialpilot.cl/${decodedId}?phone=${txResult.member.cleanPhone || ""}`;
+      const cardUrl = `https://fideliza.tenvika.cl/${decodedId}?phone=${txResult.member.cleanPhone || ""}`;
       if (txResult.unlockedNewReward) {
         const unlockedLines = txResult.newlyUnlockedRewards
           .map((rw) => `🏆 *${rw.rewardTitle}* (Código: *${rw.code}*)`)
@@ -1080,7 +1080,7 @@ Extrae los datos y devuelve ÚNICAMENTE un JSON válido con esta estructura exac
         return NextResponse.json({ error: "Este socio no pertenece a este comercio." }, { status: 403 });
       }
 
-      const cardUrl = `https://fideliza.socialpilot.cl/${decodedId}?phone=${member.cleanPhone || ""}`;
+      const cardUrl = `https://fideliza.tenvika.cl/${decodedId}?phone=${member.cleanPhone || ""}`;
       const message =
         String(customMessage || "").trim() ||
         buildSegmentReminderMessage(

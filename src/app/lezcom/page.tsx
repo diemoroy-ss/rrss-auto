@@ -5,7 +5,7 @@ import TENVIKALogo from "../../components/TENVIKALogo";
 export const metadata: Metadata = {
   title: "Lezcom SpA — Información Corporativa y Productos SaaS (TENVIKA & Santisoft)",
   description:
-    "Lezcom SpA es la sociedad tecnológica chilena propietaria, desarrolladora y operadora oficial de TENVIKA (socialpilot.cl) y Santisoft (santisoft.cl).",
+    "Lezcom SpA es la sociedad tecnológica chilena propietaria, desarrolladora y operadora oficial de TENVIKA (tenvika.cl) y Santisoft (santisoft.cl).",
 };
 
 export default function LezcomCorporatePage() {
@@ -49,7 +49,7 @@ export default function LezcomCorporatePage() {
 
           <p className="mt-6 max-w-3xl text-base leading-relaxed text-stone-700">
             <strong>Lezcom SpA</strong> es la sociedad tecnológica chilena propietaria, desarrolladora y operadora legal de la plataforma SaaS{" "}
-            <strong>TENVIKA</strong> (<Link href="/" className="font-semibold text-[#E04F16] underline">https://socialpilot.cl</Link>) y del ecosistema{" "}
+            <strong>TENVIKA</strong> (<Link href="/" className="font-semibold text-[#E04F16] underline">https://tenvika.cl</Link>) y del ecosistema{" "}
             <strong>Santisoft</strong> (<a href="https://santisoft.cl" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#E04F16] underline">https://santisoft.cl</a>).
             Entregamos soluciones de software en la nube para que comercios, restaurantes y empresas gestionen su presencia digital, catálogos comerciales y fidelización de clientes de manera autónoma.
           </p>
@@ -76,7 +76,7 @@ export default function LezcomCorporatePage() {
               <p className="mt-1 text-base font-bold text-stone-950">
                 TENVIKA &amp; Santisoft
               </p>
-              <p className="text-xs text-stone-600">socialpilot.cl · santisoft.cl</p>
+              <p className="text-xs text-stone-600">tenvika.cl · santisoft.cl</p>
               <p className="text-xs text-emerald-700 font-semibold mt-0.5">
                 Sociedad Vigente (Ministerio de Economía de Chile)
               </p>

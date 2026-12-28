@@ -151,7 +151,7 @@ describe('fideliza-helpers', () => {
         { name: 'Camila Soto', stamps: 4 },
         'Café Austral',
         { programName: 'Club Café', targetGoal: 5, rewardTitle: 'Capuccino', mode: 'visits' },
-        'https://fideliza.socialpilot.cl/SP-1234'
+        'https://fideliza.tenvika.cl/SP-1234'
       );
       expect(msgNear).toContain('Camila');
       expect(msgNear).toContain('solo 1 visita');
@@ -166,7 +166,7 @@ describe('fideliza-helpers', () => {
         },
         'Manía',
         { targetGoal: 5, rewardTitle: 'Hamburguesa' },
-        'https://fideliza.socialpilot.cl/SP-1234'
+        'https://fideliza.tenvika.cl/SP-1234'
       );
       expect(msgPending).toContain('VIP-9999');
 

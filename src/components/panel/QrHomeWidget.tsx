@@ -59,9 +59,13 @@ export default function QrHomeWidget({ userUid, activeProfile }: QrHomeWidgetPro
 
   const handleCopyLink = async () => {
     try {
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "https://menu.socialpilot.cl";
-      await navigator.clipboard.writeText(`${origin}${publicMenuPath}`);
+      const isLocal =
+        typeof window !== "undefined" &&
+        (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+      const fullUrl = isLocal
+        ? `${window.location.origin}${publicMenuPath}`
+        : `https://menu.tenvika.cl/${publicMenuPath.replace(/^\/menu\//, "")}`;
+      await navigator.clipboard.writeText(fullUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {}

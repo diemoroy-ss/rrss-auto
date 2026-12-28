@@ -139,12 +139,12 @@ export default function FidelizacionPanelPage() {
     if (typeof window !== "undefined" && window.location.hostname === "localhost") {
       return `${window.location.origin}/fideliza/${clubIdentifier}`;
     }
-    return `https://fideliza.socialpilot.cl/${clubIdentifier}`;
+    return `https://fideliza.tenvika.cl/${clubIdentifier}`;
   }, [clubIdentifier]);
 
   const previewClubUrl = useMemo(() => {
     if (!clubIdentifier) return "";
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://socialpilot.cl";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://tenvika.cl";
     return `${origin}/fideliza/${clubIdentifier}`;
   }, [clubIdentifier]);
 
@@ -153,7 +153,7 @@ export default function FidelizacionPanelPage() {
     if (typeof window !== "undefined" && window.location.hostname === "localhost") {
       return `${window.location.origin}/fideliza/caja?id=${encodeURIComponent(shortMerchantCode)}`;
     }
-    return `https://fideliza.socialpilot.cl/caja?id=${encodeURIComponent(shortMerchantCode)}`;
+    return `https://fideliza.tenvika.cl/caja?id=${encodeURIComponent(shortMerchantCode)}`;
   }, [shortMerchantCode]);
 
   // Generate QR code
@@ -1330,7 +1330,7 @@ export default function FidelizacionPanelPage() {
                 </span>
                 <h3 className="font-black text-lg text-slate-900">Terminal de Caja Aislado</h3>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Tus empleados pueden abrir el link directo o entrar a <strong className="text-slate-800">fideliza.socialpilot.cl/caja</strong> con estos datos:
+                  Tus empleados pueden abrir el link directo o entrar a <strong className="text-slate-800">fideliza.tenvika.cl/caja</strong> con estos datos:
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-center">
