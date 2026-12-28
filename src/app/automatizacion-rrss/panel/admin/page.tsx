@@ -28,7 +28,7 @@ const NETWORK_BADGE_STYLES: Record<
 > = {
   facebook: { icon: "📘", cls: "bg-blue-50 text-blue-700 border-blue-200" },
   instagram: { icon: "📸", cls: "bg-pink-50 text-pink-700 border-pink-200" },
-  tiktok: { icon: "🎵", cls: "bg-slate-900 text-white border-slate-800" },
+  tiktok: { icon: "🎵", cls: "bg-cyan-50 text-cyan-800 border-cyan-200" },
   youtube: { icon: "📺", cls: "bg-rose-50 text-rose-700 border-rose-200" },
   x: { icon: "𝕏", cls: "bg-slate-100 text-slate-800 border-slate-300" },
   google_business: { icon: "📍", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
