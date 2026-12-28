@@ -92,6 +92,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedUser, setSelectedUser] = useState<AdminUserData | null>(null);
+  const [networksModalUser, setNetworksModalUser] = useState<AdminUserData | null>(null);
   const [activeTab, setActiveTab] = useState<ModalTab>("modules");
 
   // Search & Filters
@@ -954,36 +955,32 @@ export default function AdminUsersPage() {
                             </div>
                             <div className="text-xs text-slate-500 font-medium">{u.name}</div>
                             <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
-                            {/* Cuentas de RRSS conectadas */}
-                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            {/* Botón compacto de RRSS conectadas */}
+                            <div className="mt-2">
                               {(() => {
-                                const allNets = u.profiles.flatMap((p) =>
-                                  (p.connectedNetworks || []).map((n) => ({
-                                    ...n,
-                                    profileName: p.name,
-                                    key: `${p.id}-${n.platform}-${n.accountName}`,
-                                  }))
+                                const totalNetworks = u.profiles.reduce(
+                                  (sum, p) => sum + (p.connectedNetworks?.length || 0),
+                                  0
                                 );
-                                if (allNets.length === 0) {
+                                if (totalNetworks === 0) {
                                   return (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-400 border border-slate-200">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-400 border border-slate-200">
                                       Sin RRSS conectadas
                                     </span>
                                   );
                                 }
-                                return allNets.map((net) => {
-                                  const st = NETWORK_BADGE_STYLES[net.platform];
-                                  return (
-                                    <span
-                                      key={net.key}
-                                      title={`${net.label} (${net.profileName}): ${net.accountName}`}
-                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border max-w-[170px] ${st.cls}`}
-                                    >
-                                      <span>{st.icon}</span>
-                                      <span className="truncate">{net.accountName}</span>
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => setNetworksModalUser(u)}
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors cursor-pointer"
+                                  >
+                                    <span>🔗</span>
+                                    <span>
+                                      Ver RRSS ({totalNetworks})
                                     </span>
-                                  );
-                                });
+                                  </button>
+                                );
                               })()}
                             </div>
                           </div>
@@ -2027,6 +2024,110 @@ export default function AdminUsersPage() {
               </div>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Modal: Cuentas de RRSS Conectadas por Negocio */}
+      {networksModalUser && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setNetworksModalUser(null)}
+        >
+          <div
+            className="bg-white w-full max-w-2xl max-h-[85vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black uppercase tracking-wider mb-1.5">
+                  <span>🔗</span> Cuentas Conectadas
+                </div>
+                <h3 className="text-lg font-black text-slate-900">
+                  {networksModalUser.profiles[0]?.name || networksModalUser.company || networksModalUser.name}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {networksModalUser.email} · {networksModalUser.profiles.length}{" "}
+                  {networksModalUser.profiles.length === 1 ? "cuenta / negocio" : "cuentas / negocios"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNetworksModalUser(null)}
+                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-4">
+              {networksModalUser.profiles.map((biz) => {
+                const nets = biz.connectedNetworks || [];
+                return (
+                  <div
+                    key={biz.id}
+                    className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-lg shrink-0">
+                          {biz.icon || "🏢"}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-black text-slate-900 text-sm truncate">
+                            {biz.name}
+                          </div>
+                          <div className="text-[11px] text-slate-500 truncate">
+                            {biz.rubro || "Sin rubro"} · <span className="font-mono text-slate-400">{biz.id}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 shrink-0">
+                        {nets.length} {nets.length === 1 ? "red" : "redes"}
+                      </span>
+                    </div>
+
+                    {nets.length > 0 ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {nets.map((net, idx) => {
+                          const st = NETWORK_BADGE_STYLES[net.platform];
+                          return (
+                            <div
+                              key={`${biz.id}-${net.platform}-${idx}`}
+                              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border ${st.cls}`}
+                            >
+                              <span className="text-base shrink-0">{st.icon}</span>
+                              <div className="min-w-0">
+                                <div className="text-[10px] font-black uppercase tracking-wider opacity-75">
+                                  {net.label}
+                                </div>
+                                <div className="text-xs font-bold truncate">
+                                  {net.accountName}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-xs text-slate-400 font-medium bg-white border border-dashed border-slate-200 rounded-xl px-3 py-2.5">
+                        Sin redes sociales conectadas en esta cuenta.
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="p-4 border-t border-slate-100 bg-slate-50/60 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setNetworksModalUser(null)}
+                className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
