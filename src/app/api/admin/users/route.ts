@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '../../../../lib/firebase-admin';
 import {
   isGeneralAdmin,
+  isTenvikaAdmin,
   resolveContractedModules,
   ContractedModules,
   CustomUsageLimits,
@@ -111,13 +112,13 @@ async function verifyGeneralAdminCaller(req: Request): Promise<AdminCallerAuthRe
     role = typeof callerData?.role === 'string' ? callerData.role : 'user';
   }
 
-  if (!isGeneralAdmin(userEmail, role)) {
+  if (!isTenvikaAdmin(userEmail, role)) {
     console.warn(`[ADMIN API] Unauthorized access denied for ${userEmail}`);
     return {
       authorized: false,
       response: NextResponse.json(
         {
-          error: 'Acceso Prohibido: No eres administrador general de TENVIKA',
+          error: 'Acceso Prohibido: No eres administrador de TENVIKA',
           debugEmail: userEmail,
           debugRole: role,
         },
@@ -293,6 +294,9 @@ export async function GET(req: Request) {
         commercialNotes: typeof data.commercialNotes === 'string' ? data.commercialNotes : '',
         customLimits,
         isDisabled: Boolean(data.isDisabled),
+        managedByTenvika: Boolean(data.managedByTenvika),
+        managedByTenvikaAt: normalizeDateString(data.managedByTenvikaAt),
+        managedByTenvikaBy: typeof data.managedByTenvikaBy === 'string' ? data.managedByTenvikaBy : '',
         registeredApps: Array.isArray(data.registeredApps) ? data.registeredApps : [],
         postsThisMonth: userPostCounts[uId] || 0,
         contractedModules: resolvedModules,

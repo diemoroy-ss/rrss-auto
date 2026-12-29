@@ -75,11 +75,11 @@ export default function RrssDashboard() {
     return () => unsub();
   }, []);
 
-  const { activeProfile, contractedModules } = useProfile();
+  const { activeProfile, contractedModules, effectiveUserId } = useProfile();
 
   // --- Hooks de datos (solo ejecutan lecturas de Marketing cuando Marketing está contratado) ---
   const quota = useQuota(activeProfile?.id, contractedModules.marketing);
-  const dashboard = useDashboardPosts(user?.uid, activeProfile?.id, "upcoming", contractedModules.marketing);
+  const dashboard = useDashboardPosts(effectiveUserId || user?.uid, activeProfile?.id, "upcoming", contractedModules.marketing);
 
   // --- Estado de UI / modales ---
   const [message, setMessage] = useState<{ type: "success" | "error" | "info"; text: string } | null>(null);

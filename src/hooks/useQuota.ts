@@ -11,6 +11,7 @@ import {
   fetchUserQuotas 
 } from "../lib/quota";
 import { SocialPost } from "../types/dashboard";
+import { useProfile } from "../contexts/ProfileContext";
 
 interface UseQuotaReturn {
   userPlan: string;
@@ -37,6 +38,7 @@ interface UseQuotaReturn {
  * Se sincroniza automáticamente cuando cambia el profileId activo.
  */
 export function useQuota(profileId: string | undefined, enabled: boolean = true): UseQuotaReturn {
+  const { effectiveUserId } = useProfile();
   const [userPlan, setUserPlan] = useState<string>("free");
   const [quotaUsed, setQuotaUsed] = useState<number>(0);
   const [planLimit, setPlanLimit] = useState<number>(5);
@@ -47,10 +49,11 @@ export function useQuota(profileId: string | undefined, enabled: boolean = true)
 
   const fetchQuotas = useCallback(async (u: any) => {
     if (!u) return;
+    const targetUid = effectiveUserId || u.uid;
     try {
       // Si el usuario no tiene el módulo de Marketing activo, evitar lecturas innecesarias de posts/cuotas de publicaciones
       if (!enabled) {
-        const d = await getDoc(doc(db, "users", u.uid));
+        const d = await getDoc(doc(db, "users", targetUid));
         const plan = d.data()?.plan || "free";
         setUserPlan(plan);
         setQuotaUsed(0);
@@ -62,29 +65,32 @@ export function useQuota(profileId: string | undefined, enabled: boolean = true)
         return;
       }
 
-      const serverQuotas = await fetchUserQuotas(profileId || "default");
-      if (serverQuotas) {
-        setUserPlan(serverQuotas.plan);
-        setQuotaUsed(serverQuotas.postsUsed);
-        setPlanLimit(serverQuotas.postsLimit);
-        setVideoLimit(serverQuotas.videoLimit);
-        setImagesUsed(serverQuotas.imagesUsed);
-        setImageLimit(serverQuotas.imageLimit);
-        setVideosUsed(serverQuotas.videosUsed);
-        return;
+      if (targetUid === u.uid) {
+        const serverQuotas = await fetchUserQuotas(profileId || "default");
+        if (serverQuotas) {
+          setUserPlan(serverQuotas.plan);
+          setQuotaUsed(serverQuotas.postsUsed);
+          setPlanLimit(serverQuotas.postsLimit);
+          setVideoLimit(serverQuotas.videoLimit);
+          setImagesUsed(serverQuotas.imagesUsed);
+          setImageLimit(serverQuotas.imageLimit);
+          setVideosUsed(serverQuotas.videosUsed);
+          return;
+        }
       }
 
-      const d = await getDoc(doc(db, "users", u.uid));
+      const d = await getDoc(doc(db, "users", targetUid));
+      const targetEmail = d.data()?.email || u.email;
       const plan = d.data()?.plan || "free";
       setUserPlan(plan);
 
       const [usedPosts, pLimit, vLimit, imgUsed, imgLimit, vidUsed] = await Promise.all([
-        getQuotaUsage(u.uid, profileId || "default"),
-        getPlanLimit(plan, u.email),
-        getVideoPlanLimit(plan, u.email),
-        getAiGenerationUsage(u.uid, "image"),
-        getAiPlanLimit(plan, "image", u.email),
-        getAiGenerationUsage(u.uid, "video"),
+        getQuotaUsage(targetUid, profileId || "default"),
+        getPlanLimit(plan, targetEmail),
+        getVideoPlanLimit(plan, targetEmail),
+        getAiGenerationUsage(targetUid, "image"),
+        getAiPlanLimit(plan, "image", targetEmail),
+        getAiGenerationUsage(targetUid, "video"),
       ]);
 
       setQuotaUsed(usedPosts);

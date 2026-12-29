@@ -12,7 +12,7 @@ export interface ContractedModules {
   fideliza: boolean;
 }
 
-export type UserRole = 'admin' | 'owner' | 'collaborator' | 'vendedor' | 'user';
+export type UserRole = 'admin' | 'tenvika_admin' | 'owner' | 'collaborator' | 'vendedor' | 'user';
 
 export type SubscriptionLifecycleStatus =
   | 'active'
@@ -215,12 +215,21 @@ export interface ModuleResolutionProfileInput {
 }
 
 /**
- * Determina si un usuario es Administrador General de TENVIKA.
+ * Determina si un usuario es Administrador General de TENVIKA (superadmin).
  */
 export function isGeneralAdmin(email?: string | null, role?: string | null): boolean {
   if (role === 'admin') return true;
   if (!email) return false;
   return GENERAL_ADMIN_EMAILS.includes(email.toLowerCase().trim());
+}
+
+/**
+ * Determina si un usuario es Administrador de TENVIKA (incluye superadmins generales y rol tenvika_admin).
+ * Estos usuarios pueden acceder al panel administrativo y operar cuentas marcadas como "Administrado por Tenvika".
+ */
+export function isTenvikaAdmin(email?: string | null, role?: string | null): boolean {
+  if (isGeneralAdmin(email, role)) return true;
+  return role === 'tenvika_admin';
 }
 
 /**

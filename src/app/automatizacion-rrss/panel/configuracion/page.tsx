@@ -12,6 +12,7 @@ import { useProfile } from "../../../../contexts/ProfileContext";
 import StatusModal from "../../../../components/StatusModal";
 import TabMarca from "./TabMarca";
 import TabContacto from "./TabContacto";
+import CollaboratorsManager from "../../../../components/panel/CollaboratorsManager";
 import TabConexiones from "./TabConexiones";
 import TabIdentidadVisual from "./TabIdentidadVisual";
 import { BrandVisualIdentity } from "../../../../lib/prompt-templates";
@@ -1369,26 +1370,29 @@ function ConfigContent() {
             />
           )}
           {activeTab === 'contacto' && (
-            <TabContacto
-              website={website}
-              includeWebsiteInCopy={includeWebsiteInCopy}
-              email={email}
-              includeEmailInCopy={includeEmailInCopy}
-              phone={phone}
-              includePhoneInCopy={includePhoneInCopy}
-              promotions={promotions}
-              bannerStyle={bannerStyle}
-              photoTreatment={photoTreatment}
-              setWebsite={setWebsite}
-              setIncludeWebsiteInCopy={setIncludeWebsiteInCopy}
-              setEmail={setEmail}
-              setIncludeEmailInCopy={setIncludeEmailInCopy}
-              setPhone={setPhone}
-              setIncludePhoneInCopy={setIncludePhoneInCopy}
-              setPromotions={setPromotions}
-              setBannerStyle={setBannerStyle}
-              setPhotoTreatment={setPhotoTreatment}
-            />
+            <div className="space-y-6">
+              <TabContacto
+                website={website}
+                includeWebsiteInCopy={includeWebsiteInCopy}
+                email={email}
+                includeEmailInCopy={includeEmailInCopy}
+                phone={phone}
+                includePhoneInCopy={includePhoneInCopy}
+                promotions={promotions}
+                bannerStyle={bannerStyle}
+                photoTreatment={photoTreatment}
+                setWebsite={setWebsite}
+                setIncludeWebsiteInCopy={setIncludeWebsiteInCopy}
+                setEmail={setEmail}
+                setIncludeEmailInCopy={setIncludeEmailInCopy}
+                setPhone={setPhone}
+                setIncludePhoneInCopy={setIncludePhoneInCopy}
+                setPromotions={setPromotions}
+                setBannerStyle={setBannerStyle}
+                setPhotoTreatment={setPhotoTreatment}
+              />
+              <CollaboratorsManager />
+            </div>
           )}
           <div className="sticky bottom-6 z-50 flex justify-end">
             <button disabled={saving} type="submit" className="w-full md:w-auto bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white font-black text-lg py-5 px-14 rounded-[28px] transition-all shadow-2xl shadow-indigo-900/40 flex items-center justify-center gap-4 hover:-translate-y-1">

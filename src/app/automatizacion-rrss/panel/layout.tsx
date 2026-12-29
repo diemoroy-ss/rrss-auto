@@ -13,7 +13,8 @@ import { ProfileProvider, useProfile } from "../../../contexts/ProfileContext";
 import LogoMark from "../../../components/LogoMark";
 import TENVIKALogo from "../../../components/TENVIKALogo";
 import { checkUserTrialStatus } from "../../../lib/quota";
-import { getUncontractedModulesList, isGeneralAdmin } from "../../../lib/saas-modules";
+import { getUncontractedModulesList, isTenvikaAdmin } from "../../../lib/saas-modules";
+import ManagedAccountBanner from "../../../components/panel/ManagedAccountBanner";
 import {
   PANEL_ROUTES,
   isAdminPanelPath,
@@ -73,10 +74,11 @@ export default function RrssPanelLayout({ children }: { children: React.ReactNod
   }
 
   const userEmail = (user?.email || "").toLowerCase();
-  const isAdminUser = isGeneralAdmin(userEmail, userDoc?.role);
+  const isAdminUser = isTenvikaAdmin(userEmail, userDoc?.role);
 
   return (
     <ProfileProvider>
+      <ManagedAccountBanner />
       <PanelLayoutContent user={user} userDoc={userDoc} isAdminUser={isAdminUser}>
         {children}
       </PanelLayoutContent>

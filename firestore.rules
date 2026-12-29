@@ -16,12 +16,34 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Verifica si el usuario logueado posee rol de administrador o es un email admin hardcodeado
+    // Verifica si el usuario logueado posee rol de administrador general o es un email admin hardcodeado
     function isAdmin() {
       return isAuthenticated() && (
         request.auth.token.email in ['diemoroy@gmail.com', 'admin@santisoft.cl', 'spalezcom@gmail.com', 'santisoftai@gmail.com'] ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // Verifica si el usuario logueado es Administrador de Tenvika (superadmin o rol tenvika_admin)
+    function isTenvikaAdmin() {
+      return isAdmin() || (
+        isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'tenvika_admin'
+      );
+    }
+
+    // Verifica si el usuario autenticado puede operar la cuenta de `userId` (dueño, admin, tenvika_admin en cuenta administrada, o colaborador invitado)
+    function canOperateAccount(userId) {
+      return isOwner(userId) || isAdmin() || (
+        isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(userId)) && (
+          (isTenvikaAdmin() && get(/databases/$(database)/documents/users/$(userId)).data.managedByTenvika == true) ||
+          (request.auth.token.email != null &&
+           'collaboratorEmails' in get(/databases/$(database)/documents/users/$(userId)).data &&
+           request.auth.token.email.lower() in get(/databases/$(database)/documents/users/$(userId)).data.collaboratorEmails)
+        )
       );
     }
 
@@ -33,17 +55,18 @@ service cloud.firestore {
     // Cada usuario solo puede ver y editar su propio perfil, pero NO puede modificarse campos sensibles
     // como su rol, su plan, fechas de prueba o bypass de límites. Solo backend/admin pueden modificar roles/planes.
     match /users/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
+      allow read: if canOperateAccount(userId);
       allow create: if isAuthenticated() && request.auth.uid == userId && (
         isAdmin() || (
-          (!('role' in request.resource.data) || request.resource.data.role in ['user', 'owner']) &&
+          (!('role' in request.resource.data) || request.resource.data.role in ['user', 'owner', 'collaborator']) &&
           (!('plan' in request.resource.data) || request.resource.data.plan == 'free') &&
           !('customLimits' in request.resource.data) &&
-          !('isUnlimited' in request.resource.data)
+          !('isUnlimited' in request.resource.data) &&
+          !('managedByTenvika' in request.resource.data)
         )
       );
       allow update: if isAdmin() || (
-        isOwner(userId) &&
+        canOperateAccount(userId) &&
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny([
             'role',
@@ -63,58 +86,61 @@ service cloud.firestore {
             'subscriptionId',
             'subscriptionStatus',
             'quotaOverride',
-            'isDisabled'
+            'isDisabled',
+            'managedByTenvika',
+            'managedByTenvikaAt',
+            'managedByTenvikaBy'
           ])
       );
       allow delete: if isAdmin();
 
       match /{subcollection=**} {
-        allow read, write: if isOwner(userId) || isAdmin();
+        allow read, write: if canOperateAccount(userId);
       }
     }
 
     // --- COLECCIÓN DE PUBLICACIONES DE REDES SOCIALES ---
-    // Los usuarios pueden crear y gestionar únicamente sus propias publicaciones.
+    // Los usuarios y operadores delegados pueden crear y gestionar publicaciones de la cuenta autorizada.
     match /social_posts/{postId} {
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && canOperateAccount(request.resource.data.userId);
+      allow read, update, delete: if isAuthenticated() && canOperateAccount(resource.data.userId);
     }
 
     // --- COLECCIONES DE FIDELIZACIÓN Y CLUB VIP ---
     match /loyalty_members/{memberId} {
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && canOperateAccount(request.resource.data.userId);
+      allow read, update, delete: if isAuthenticated() && canOperateAccount(resource.data.userId);
     }
 
     match /loyalty_transactions/{txId} {
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && canOperateAccount(request.resource.data.userId);
+      allow read, update, delete: if isAuthenticated() && canOperateAccount(resource.data.userId);
     }
 
     // --- COLECCIÓN DE ESTRATEGIAS DE IA ---
-    // Acceso restringido al creador del plan de estrategia.
+    // Acceso restringido al creador del plan de estrategia o sus operadores delegados.
     match /user_strategies/{strategyId} {
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && canOperateAccount(request.resource.data.userId);
+      allow read, update, delete: if isAuthenticated() && canOperateAccount(resource.data.userId);
     }
 
     // --- COLECCIÓN DE PLANTILLAS DE DISEÑO DEL USUARIO ---
     match /user_templates/{templateId} {
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && canOperateAccount(request.resource.data.userId);
+      allow read, update, delete: if isAuthenticated() && canOperateAccount(resource.data.userId);
     }
 
     // --- COLECCIÓN DE RENDERS DE PREVISUALIZACIÓN DE CANVAS ---
     match /preview_renders/{renderId} {
       allow read: if true;
       allow create: if isAuthenticated();
-      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAuthenticated() && canOperateAccount(resource.data.userId);
     }
 
     // --- COLECCIÓN DE IMÁGENES GENERADAS EN BIBLIOTECA ---
     match /generated_images/{imageId} {
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && canOperateAccount(request.resource.data.userId);
+      allow read, update, delete: if isAuthenticated() && canOperateAccount(resource.data.userId);
     }
 
     // --- COLECCIÓN DE CONSUMO DE GENERACIONES (IMÁGENES / VIDEOS / BLOGS) ---

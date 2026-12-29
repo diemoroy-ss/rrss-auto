@@ -25,6 +25,7 @@ async function validateIg(token: string, accountId: string) {
 }
 
 import { adminAuth, adminDb } from '../../../lib/firebase-admin';
+import { resolveAuthorizedTargetUser } from '../../../lib/delegated-access-server';
 
 export async function POST(req: Request) {
     try {
@@ -39,13 +40,24 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "idToken, uid, and profileId are required" }, { status: 400 });
         }
 
-        // 1. Authenticate Request via Admin SDK
+        // 1. Authenticate Request via Admin SDK & verify delegated access if uid !== decodedToken.uid
         let decodedToken;
         try {
             decodedToken = await adminAuth.verifyIdToken(idToken);
-            if (decodedToken.uid !== uid) throw new Error("Token mismatch");
         } catch (e) {
             return NextResponse.json({ error: "Token inválido o expirado" }, { status: 401 });
+        }
+
+        const targetAuth = await resolveAuthorizedTargetUser({
+            callerUid: decodedToken.uid,
+            callerEmail: decodedToken.email,
+            requestedTargetUid: uid,
+        });
+        if (!targetAuth.authorized) {
+            return NextResponse.json(
+                { error: targetAuth.error || "No autorizado para esta cuenta" },
+                { status: targetAuth.status || 403 }
+            );
         }
 
         // 2. Validate external Tokens

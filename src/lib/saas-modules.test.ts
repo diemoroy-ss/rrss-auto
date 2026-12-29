@@ -7,6 +7,7 @@ import {
   getPrimaryModuleRoute,
   findMatchingPackagePreset,
   isGeneralAdmin,
+  isTenvikaAdmin,
   MODULE_PACKAGES,
 } from './saas-modules';
 
@@ -17,7 +18,19 @@ describe('SaaS Modular Ecosystem Architecture (saas-modules)', () => {
       expect(isGeneralAdmin('ADMIN@SANTISOFT.CL', null)).toBe(true);
       expect(isGeneralAdmin('cliente@restaurante.cl', 'admin')).toBe(true);
       expect(isGeneralAdmin('cliente@restaurante.cl', 'owner')).toBe(false);
+      expect(isGeneralAdmin('ops@tenvika.cl', 'tenvika_admin')).toBe(false);
       expect(isGeneralAdmin(null, null)).toBe(false);
+    });
+  });
+
+  describe('isTenvikaAdmin', () => {
+    it('identifies both general admins and tenvika_admin role', () => {
+      expect(isTenvikaAdmin('santisoftai@gmail.com', 'user')).toBe(true);
+      expect(isTenvikaAdmin('ops@tenvika.cl', 'tenvika_admin')).toBe(true);
+      expect(isTenvikaAdmin('cliente@restaurante.cl', 'admin')).toBe(true);
+      expect(isTenvikaAdmin('cliente@restaurante.cl', 'owner')).toBe(false);
+      expect(isTenvikaAdmin('colab@cliente.cl', 'collaborator')).toBe(false);
+      expect(isTenvikaAdmin(null, null)).toBe(false);
     });
   });
 

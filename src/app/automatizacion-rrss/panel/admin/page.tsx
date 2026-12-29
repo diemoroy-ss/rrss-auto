@@ -66,6 +66,9 @@ interface AdminUserData {
   commercialNotes: string;
   customLimits: CustomUsageLimits;
   isDisabled: boolean;
+  managedByTenvika?: boolean;
+  managedByTenvikaAt?: string | null;
+  managedByTenvikaBy?: string;
   postsThisMonth: number;
   registeredApps: string[];
   contractedModules: ContractedModules;
@@ -700,7 +703,7 @@ export default function AdminUsersPage() {
     );
   };
 
-  const updateUserField = async (userId: string, field: string, value: string) => {
+  const updateUserField = async (userId: string, field: string, value: string | boolean) => {
     try {
       const token = await auth.currentUser?.getIdToken();
       const res = await fetch("/api/admin/users/update", {
@@ -1297,6 +1300,59 @@ export default function AdminUsersPage() {
                         </div>
                       );
                     })}
+                  </div>
+
+                  {/* Gestión Delegada: Administrado por Tenvika + Rol */}
+                  <div className="p-5 rounded-2xl border-2 border-indigo-100 bg-indigo-50/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-base">🛡️</span>
+                        <h5 className="text-sm font-black text-slate-900">
+                          Administrado por Tenvika
+                        </h5>
+                        {selectedUser.managedByTenvika && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-indigo-600 text-white">
+                            ACTIVO
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-600 mt-1">
+                        Al activar esta marca, esta cuenta aparece en el selector de cuentas de los Administradores de Tenvika para operar redes, planificación y contenido sin iniciar sesión con sus credenciales.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      <select
+                        value={selectedUser.role || "user"}
+                        onChange={(e) => updateUserField(selectedUser.id, "role", e.target.value)}
+                        className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 outline-none focus:border-indigo-500"
+                        title="Rol del usuario en la plataforma"
+                      >
+                        <option value="user">Rol: Cliente (user)</option>
+                        <option value="owner">Rol: Dueño (owner)</option>
+                        <option value="collaborator">Rol: Colaborador</option>
+                        <option value="tenvika_admin">Rol: Admin Tenvika</option>
+                        <option value="admin">Rol: Superadmin</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateUserField(
+                            selectedUser.id,
+                            "managedByTenvika",
+                            !selectedUser.managedByTenvika
+                          )
+                        }
+                        className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                          selectedUser.managedByTenvika
+                            ? "bg-slate-900 text-white hover:bg-rose-600"
+                            : "bg-indigo-600 text-white hover:bg-indigo-500 shadow-sm"
+                        }`}
+                      >
+                        {selectedUser.managedByTenvika
+                          ? "Quitar marca Tenvika"
+                          : "Marcar Administrado por Tenvika"}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Presets Rápidos de Contratación */}

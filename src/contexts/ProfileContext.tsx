@@ -20,6 +20,9 @@ import {
   computeShortMerchantCode,
   DEFAULT_FIDELIZACION_CONFIG,
 } from "../lib/fideliza-helpers";
+import type { AccessibleAccountSummary } from "../lib/delegated-access";
+
+const DELEGATED_UID_STORAGE_KEY = "tenvika_delegated_uid";
 
 export type BusinessProfile = {
   id: string;
@@ -227,6 +230,15 @@ type ProfileContextType = {
   hasModule: (moduleId: SaasModuleId) => boolean;
   guiaRapidaSeen: boolean;
   markGuiaRapidaSeen: () => Promise<void>;
+  // Gestión Delegada ("Administrado por Tenvika" y Colaboradores)
+  authUserId: string | null;
+  effectiveUserId: string | null;
+  isDelegatedSession: boolean;
+  delegatedAccount: AccessibleAccountSummary | null;
+  accessibleAccounts: AccessibleAccountSummary[];
+  switchToAccount: (targetUid: string) => Promise<void>;
+  exitDelegatedAccount: () => Promise<void>;
+  getAuthHeaders: () => Promise<Record<string, string>>;
 };
 
 const ProfileContext = createContext<ProfileContextType>({
@@ -245,6 +257,14 @@ const ProfileContext = createContext<ProfileContextType>({
   hasModule: () => true,
   guiaRapidaSeen: true,
   markGuiaRapidaSeen: async () => {},
+  authUserId: null,
+  effectiveUserId: null,
+  isDelegatedSession: false,
+  delegatedAccount: null,
+  accessibleAccounts: [],
+  switchToAccount: async () => {},
+  exitDelegatedAccount: async () => {},
+  getAuthHeaders: async () => ({}),
 });
 
 export const ProfileProvider = ({ children }: { children: ReactNode }) => {
@@ -256,12 +276,77 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   const [userRootMeta, setUserRootMeta] = useState<ModuleResolutionUserInput | null>(null);
   const [loading, setLoading] = useState(true);
   const [guiaRapidaSeen, setGuiaRapidaSeen] = useState(true);
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [effectiveUserId, setEffectiveUserId] = useState<string | null>(null);
+  const [accessibleAccounts, setAccessibleAccounts] = useState<AccessibleAccountSummary[]>([]);
 
-  const loadProfiles = async () => {
+  const delegatedAccount = useMemo(() => {
+    if (!authUserId || !effectiveUserId || effectiveUserId === authUserId) return null;
+    return accessibleAccounts.find((acc) => acc.uid === effectiveUserId) || null;
+  }, [authUserId, effectiveUserId, accessibleAccounts]);
+
+  const isDelegatedSession = Boolean(
+    authUserId && effectiveUserId && effectiveUserId !== authUserId
+  );
+
+  const loadProfiles = async (overrideTargetUid?: string | null) => {
      if (!auth.currentUser) return;
+     const currentUid = auth.currentUser.uid;
+     setAuthUserId(currentUid);
+
      try {
-       // Fetch User Data
-       const userDocRef = doc(db, "users", auth.currentUser.uid);
+       // 1. Cargar lista de cuentas delegadas accesibles (Administradas por Tenvika + Colaborador)
+       let fetchedAccessible: AccessibleAccountSummary[] = [];
+       let callerRole = "user";
+       try {
+         const token = await auth.currentUser.getIdToken();
+         const accRes = await fetch("/api/account/accessible", {
+           headers: { Authorization: `Bearer ${token}` },
+         });
+         if (accRes.ok) {
+           const accPayload = await accRes.json();
+           fetchedAccessible = Array.isArray(accPayload.accounts) ? accPayload.accounts : [];
+           if (typeof accPayload.role === "string") callerRole = accPayload.role;
+         }
+       } catch (accErr) {
+         console.warn("Could not load accessible delegated accounts:", accErr);
+       }
+       setAccessibleAccounts(fetchedAccessible);
+
+       // 2. Resolver effectiveUserId (sesión propia vs cuenta delegada)
+       let savedDelegatedUid: string | null = null;
+       try {
+         savedDelegatedUid = sessionStorage.getItem(DELEGATED_UID_STORAGE_KEY);
+       } catch (_) {}
+
+       let targetUid =
+         overrideTargetUid !== undefined ? overrideTargetUid : savedDelegatedUid;
+
+       // Validar que el targetUid siga siendo accesible
+       if (targetUid && targetUid !== currentUid) {
+         const stillAccessible = fetchedAccessible.some((a) => a.uid === targetUid);
+         if (!stillAccessible) {
+           targetUid = null;
+           try {
+             sessionStorage.removeItem(DELEGATED_UID_STORAGE_KEY);
+           } catch (_) {}
+         }
+       }
+
+       // Auto-landing para colaboradores sin servicio propio
+       if (!targetUid && callerRole === "collaborator" && fetchedAccessible.length > 0) {
+         targetUid = fetchedAccessible[0].uid;
+         try {
+           sessionStorage.setItem(DELEGATED_UID_STORAGE_KEY, targetUid);
+         } catch (_) {}
+       }
+
+       const resolvedUid = targetUid || currentUid;
+       setEffectiveUserId(resolvedUid);
+       const operatingDelegated = resolvedUid !== currentUid;
+
+       // 3. Fetch User Data (del usuario efectivo: propio o cliente delegado)
+       const userDocRef = doc(db, "users", resolvedUid);
        const userDoc = await getDoc(userDocRef);
        
        // Fetch Plans Configuration
@@ -271,9 +356,12 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
        if (userDoc.exists()) {
           const data = userDoc.data();
           const plan = data.plan || "free";
+          const targetEmail = operatingDelegated
+            ? data.email || ""
+            : auth.currentUser.email || data.email || "";
           setUserRootMeta({
             role: data.role || "user",
-            email: auth.currentUser.email || data.email || "",
+            email: targetEmail,
             plan,
             contractedModules: data.contractedModules || null,
             menuDigitalEnabled: Boolean(data.menuDigitalEnabled),
@@ -283,7 +371,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
           const currentPlanInfo = allPlans[plan] || allPlans['free'] || {};
           const { canMultiAccount, maxAccounts } = resolveMultiAccountCapabilities(
             {
-              email: auth.currentUser.email || data.email || "",
+              email: targetEmail,
               role: data.role || "user",
               plan,
               commercialMeta: data.commercialMeta,
@@ -291,7 +379,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
             },
             currentPlanInfo
           );
-          const isAdminUser = isGeneralAdmin(auth.currentUser.email || data.email || "", data.role || "user");
+          const isAdminUser = isGeneralAdmin(targetEmail, data.role || "user");
           setSubscriptionExpiry(resolveSubscriptionExpiry(data, isAdminUser));
           setPlanConfig({
             ...currentPlanInfo,
@@ -345,10 +433,11 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
            setProfiles(userProfiles);
           
            // Get saved active profile from localStorage for persistence across reloads
-           const savedActiveId = localStorage.getItem(`activeProfile_${auth.currentUser.uid}`);
+           const savedActiveId = localStorage.getItem(`activeProfile_${resolvedUid}`);
            const realProfiles = userProfiles.filter(p => !p.isTestProfile && !p.id.startsWith("prof_test_"));
 
            const hasAnyConfiguredBrand =
+             operatingDelegated ||
              realProfiles.length > 1 ||
              realProfiles.some((p) => hasProfileBrandConfiguration(p)) ||
              Boolean(data.onboardingCompleted);
@@ -356,7 +445,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
            const alreadySeenInFirestore = Boolean(data.guiaRapidaSeen);
            setGuiaRapidaSeen(alreadySeenInFirestore || hasAnyConfiguredBrand);
 
-           if (!alreadySeenInFirestore && hasAnyConfiguredBrand) {
+           if (!operatingDelegated && !alreadySeenInFirestore && hasAnyConfiguredBrand) {
              updateDoc(userDocRef, { guiaRapidaSeen: true }).catch(console.error);
            }
 
@@ -365,10 +454,10 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
               setActiveProfileState(found);
            } else if (realProfiles.length > 0) {
               setActiveProfileState(realProfiles[0]);
-              localStorage.setItem(`activeProfile_${auth.currentUser.uid}`, realProfiles[0].id);
+              localStorage.setItem(`activeProfile_${resolvedUid}`, realProfiles[0].id);
            } else {
               setActiveProfileState(userProfiles[0]);
-              localStorage.setItem(`activeProfile_${auth.currentUser.uid}`, userProfiles[0].id);
+              localStorage.setItem(`activeProfile_${resolvedUid}`, userProfiles[0].id);
            }
         }
       } catch(e) {
@@ -383,6 +472,12 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
        if (user) {
          loadProfiles();
        } else {
+         try {
+           sessionStorage.removeItem(DELEGATED_UID_STORAGE_KEY);
+         } catch (_) {}
+         setAuthUserId(null);
+         setEffectiveUserId(null);
+         setAccessibleAccounts([]);
          setProfiles([]);
          setActiveProfileState(null);
          setGuiaRapidaSeen(true);
@@ -391,6 +486,44 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
      });
      return () => unsub();
    }, []);
+
+   const switchToAccount = useCallback(async (targetUid: string) => {
+     if (!auth.currentUser || !targetUid) return;
+     setLoading(true);
+     try {
+       if (targetUid === auth.currentUser.uid) {
+         sessionStorage.removeItem(DELEGATED_UID_STORAGE_KEY);
+         await loadProfiles(null);
+       } else {
+         sessionStorage.setItem(DELEGATED_UID_STORAGE_KEY, targetUid);
+         await loadProfiles(targetUid);
+       }
+     } catch (e) {
+       console.error("Error switching account", e);
+       setLoading(false);
+     }
+   }, []);
+
+   const exitDelegatedAccount = useCallback(async () => {
+     if (!auth.currentUser) return;
+     setLoading(true);
+     try {
+       sessionStorage.removeItem(DELEGATED_UID_STORAGE_KEY);
+     } catch (_) {}
+     await loadProfiles(null);
+   }, []);
+
+   const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
+     if (!auth.currentUser) return {};
+     const token = await auth.currentUser.getIdToken();
+     const headers: Record<string, string> = {
+       Authorization: `Bearer ${token}`,
+     };
+     if (effectiveUserId && effectiveUserId !== auth.currentUser.uid) {
+       headers["X-Target-User-Id"] = effectiveUserId;
+     }
+     return headers;
+   }, [effectiveUserId]);
 
    const markGuiaRapidaSeen = useCallback(async () => {
      setGuiaRapidaSeen(true);
@@ -408,23 +541,25 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
 
   const setActiveProfile = (profileId: string) => {
      const p = profiles.find(x => x.id === profileId);
+     const targetUid = effectiveUserId || auth.currentUser?.uid;
      if (p) {
         setActiveProfileState(p);
-        if (auth.currentUser) {
-           localStorage.setItem(`activeProfile_${auth.currentUser.uid}`, p.id);
+        if (targetUid) {
+           localStorage.setItem(`activeProfile_${targetUid}`, p.id);
         }
      }
   };
 
   const addProfile = async (name: string, icon: string) => {
      if (!auth.currentUser) return;
+     const targetUid = effectiveUserId || auth.currentUser.uid;
      try {
-        const token = await auth.currentUser.getIdToken();
+        const headers = await getAuthHeaders();
         const res = await fetch("/api/business/profiles/create", {
            method: "POST",
            headers: {
               "Content-Type": "application/json",
-              "Authorization": `Bearer ${token}`
+              ...headers
            },
            body: JSON.stringify({ name, icon })
         });
@@ -434,7 +569,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
         }
 
         if (payload.profile?.id) {
-          localStorage.setItem(`activeProfile_${auth.currentUser.uid}`, payload.profile.id);
+          localStorage.setItem(`activeProfile_${targetUid}`, payload.profile.id);
         }
         
         await loadProfiles(); // Reload everything from source of truth
@@ -463,9 +598,10 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateActiveProfile = async (updates: Partial<BusinessProfile>) => {
-    if (!auth.currentUser || !activeProfileState) return;
+    const targetUid = effectiveUserId || auth.currentUser?.uid;
+    if (!targetUid || !activeProfileState) return;
     try {
-      const userDocRef = doc(db, "users", auth.currentUser.uid);
+      const userDocRef = doc(db, "users", targetUid);
       const userDoc = await getDoc(userDocRef);
       if (userDoc.exists()) {
         const data = userDoc.data();
@@ -483,9 +619,10 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const updateProfileById = async (profileId: string, updates: Partial<BusinessProfile>) => {
-    if (!auth.currentUser || !profileId) return;
+    const targetUid = effectiveUserId || auth.currentUser?.uid;
+    if (!targetUid || !profileId) return;
     try {
-      const userDocRef = doc(db, "users", auth.currentUser.uid);
+      const userDocRef = doc(db, "users", targetUid);
       const userDoc = await getDoc(userDocRef);
       if (userDoc.exists()) {
         const data = userDoc.data();
@@ -527,7 +664,15 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
       contractedModules,
       hasModule,
       guiaRapidaSeen,
-      markGuiaRapidaSeen
+      markGuiaRapidaSeen,
+      authUserId,
+      effectiveUserId,
+      isDelegatedSession,
+      delegatedAccount,
+      accessibleAccounts,
+      switchToAccount,
+      exitDelegatedAccount,
+      getAuthHeaders,
     }}>
       {children}
     </ProfileContext.Provider>

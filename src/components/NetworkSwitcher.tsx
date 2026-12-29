@@ -6,7 +6,23 @@ import { useProfile } from "../contexts/ProfileContext";
 import GuiaRapidaModal from "./GuiaRapidaModal";
 
 export default function NetworkSwitcher() {
-  const { activeProfile, profiles, setActiveProfile, addProfile, isBusiness, loading, planConfig, guiaRapidaSeen, markGuiaRapidaSeen } = useProfile();
+  const {
+    activeProfile,
+    profiles,
+    setActiveProfile,
+    addProfile,
+    isBusiness,
+    loading,
+    planConfig,
+    guiaRapidaSeen,
+    markGuiaRapidaSeen,
+    isDelegatedSession,
+    delegatedAccount,
+    accessibleAccounts,
+    switchToAccount,
+    exitDelegatedAccount,
+    effectiveUserId,
+  } = useProfile();
   const [isOpen, setIsOpen] = useState(false);
   const [showGuia, setShowGuia] = useState(false);
   const hasEvaluatedAutoGuiaRef = useRef(false);
@@ -84,18 +100,35 @@ export default function NetworkSwitcher() {
      }
   };
 
+  const tenvikaManagedAccounts = accessibleAccounts.filter(
+    (a) => a.accessMode === "tenvika_managed"
+  );
+  const sharedCollaboratorAccounts = accessibleAccounts.filter(
+    (a) => a.accessMode === "collaborator"
+  );
+
   return (
     <>
       {/* 🚀 EL BOTÓN DEL NAVBAR CON ENGRANAJE DE CONFIGURACIÓN 🚀 */}
       <div className="flex items-center gap-2 mr-2 md:mr-6">
         <button 
            onClick={() => setIsOpen(true)}
-           className="flex items-center gap-2.5 md:gap-3 bg-white border border-slate-200 hover:border-indigo-300 hover:shadow-md px-3 md:px-4 py-1.5 md:py-2 rounded-xl transition-all group shrink-0"
+           className={`flex items-center gap-2.5 md:gap-3 bg-white border hover:shadow-md px-3 md:px-4 py-1.5 md:py-2 rounded-xl transition-all group shrink-0 ${
+             isDelegatedSession
+               ? "border-indigo-400 ring-2 ring-indigo-100"
+               : "border-slate-200 hover:border-indigo-300"
+           }`}
            title="Cambiar cuenta activa"
         >
            <span className="text-lg md:text-xl group-hover:scale-110 transition-transform">{effectiveActiveProfile.icon || '🏢'}</span>
            <div className="text-left hidden sm:block">
-              <div className="text-[9px] font-black uppercase tracking-widest text-slate-400">Cuenta Activa</div>
+              <div className={`text-[9px] font-black uppercase tracking-widest ${isDelegatedSession ? "text-indigo-600" : "text-slate-400"}`}>
+                {isDelegatedSession
+                  ? delegatedAccount?.accessMode === "tenvika_managed"
+                    ? "Modo Tenvika"
+                    : "Cuenta Compartida"
+                  : "Cuenta Activa"}
+              </div>
               <div className="text-xs md:text-sm font-bold text-slate-800 leading-tight line-clamp-1 max-w-[110px] md:max-w-[130px]">{effectiveActiveProfile.name}</div>
            </div>
            <span className="text-slate-300 ml-1 md:ml-2 group-hover:text-indigo-400 text-xs">▼</span>
@@ -170,6 +203,93 @@ export default function NetworkSwitcher() {
                         </button>
                     )}
                   </div>
+                  {/* Botón volver a mi cuenta si estamos operando una cuenta delegada */}
+                  {isDelegatedSession && (
+                    <div className="mb-8 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await exitDelegatedAccount();
+                          setIsOpen(false);
+                        }}
+                        className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-bold border border-white/20 transition-all cursor-pointer"
+                      >
+                        ← Volver a mi cuenta propia
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Cuentas de Clientes Administradas por Tenvika */}
+                  {tenvikaManagedAccounts.length > 0 && (
+                    <div className="mt-12 pt-8 border-t border-slate-700/80 text-left max-w-4xl mx-auto">
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-xs font-black uppercase tracking-widest text-indigo-300">
+                          🛡️ Administradas por Tenvika ({tenvikaManagedAccounts.length})
+                        </h3>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-60 overflow-y-auto pr-1">
+                        {tenvikaManagedAccounts.map((acc) => {
+                          const isSelected = effectiveUserId === acc.uid;
+                          return (
+                            <button
+                              key={acc.uid}
+                              type="button"
+                              onClick={async () => {
+                                await switchToAccount(acc.uid);
+                                setIsOpen(false);
+                              }}
+                              className={`flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                                isSelected
+                                  ? "bg-indigo-600/30 border-indigo-400 text-white"
+                                  : "bg-slate-800/70 border-slate-700 text-slate-200 hover:border-indigo-400 hover:bg-slate-800"
+                              }`}
+                            >
+                              <span className="text-2xl shrink-0">{acc.primaryProfileIcon || "🏢"}</span>
+                              <div className="min-w-0">
+                                <div className="text-sm font-bold truncate">{acc.company}</div>
+                                <div className="text-[11px] text-slate-400 truncate">{acc.email}</div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Cuentas Compartidas conmigo (Colaborador) */}
+                  {sharedCollaboratorAccounts.length > 0 && (
+                    <div className="mt-8 pt-6 border-t border-slate-700/80 text-left max-w-4xl mx-auto">
+                      <h3 className="text-xs font-black uppercase tracking-widest text-emerald-300 mb-4">
+                        🤝 Compartidas conmigo ({sharedCollaboratorAccounts.length})
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-48 overflow-y-auto pr-1">
+                        {sharedCollaboratorAccounts.map((acc) => {
+                          const isSelected = effectiveUserId === acc.uid;
+                          return (
+                            <button
+                              key={acc.uid}
+                              type="button"
+                              onClick={async () => {
+                                await switchToAccount(acc.uid);
+                                setIsOpen(false);
+                              }}
+                              className={`flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                                isSelected
+                                  ? "bg-emerald-600/30 border-emerald-400 text-white"
+                                  : "bg-slate-800/70 border-slate-700 text-slate-200 hover:border-emerald-400 hover:bg-slate-800"
+                              }`}
+                            >
+                              <span className="text-2xl shrink-0">{acc.primaryProfileIcon || "🏢"}</span>
+                              <div className="min-w-0">
+                                <div className="text-sm font-bold truncate">{acc.company}</div>
+                                <div className="text-[11px] text-slate-400 truncate">{acc.email}</div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="max-w-md mx-auto">

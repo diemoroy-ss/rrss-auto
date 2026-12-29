@@ -1,91 +1,61 @@
-# Task Breakdown: Consolidación de la Separación Modular
+# Tareas: Gestión Delegada ("Administrado por Tenvika") y Colaboradores
 
-> **Plan de referencia:** [tasks/plan.md](./plan.md)  
-> **Spec de referencia:** [tasks/spec-separacion-modular.md](./spec-separacion-modular.md)  
-> **Estado:** Todas las tareas de implementación (Tasks 1–11) completadas y verificadas con `npm test` (56/56) y `npx tsc --noEmit` (0 errores).
+Referencia: [spec-managed-accounts.md](file:///c:/Users/diemo/Desktop/Apps/santisoft-automatizacion/tasks/spec-managed-accounts.md) | [plan.md](file:///c:/Users/diemo/Desktop/Apps/santisoft-automatizacion/tasks/plan.md)
 
----
+## Fase A: Dominio, Permisos y Reglas
+- [ ] **A1. Extender roles en `src/lib/saas-modules.ts`**
+  - Acceptance: `UserRole` incluye `'tenvika_admin'`; helper `isTenvikaAdmin(email, role)` disponible y testeado.
+  - Verify: `npm test`
+  - Files: `src/lib/saas-modules.ts`, `src/lib/saas-modules.test.ts`
+- [ ] **A2. Crear `src/lib/delegated-access.ts` y sus tests unitarios**
+  - Acceptance: Funciones puras `canAccessTargetAccount`, `canManageCollaborators`, `canManageBilling` + helper server `resolveAuthorizedTargetUser(adminDb, decodedToken, requestedTargetUid)` validado con tests.
+  - Verify: `npm test`
+  - Files: `src/lib/delegated-access.ts`, `src/lib/delegated-access.test.ts`
+- [ ] **A3. Actualizar `firestore.rules` para `tenvika_admin` y colaboradores**
+  - Acceptance: `isAdmin()` incluye `tenvika_admin` en cuentas con `managedByTenvika == true` y colaboradores en `collaboratorEmails` pueden leer/crear/editar en las colecciones del cliente (sin tocar campos de plan/rol).
+  - Verify: Revisión manual de reglas (despliegue requiere confirmación previa).
+  - Files: `firestore.rules`
 
-## Fase 1: Rutas Limpias `/panel/*` y Guardas de Acceso
+## Fase B: Backend APIs
+- [ ] **B1. Actualizar `/api/admin/users` para soportar `managedByTenvika` y rol `tenvika_admin`**
+  - Acceptance: GET devuelve `managedByTenvika`, `managedByTenvikaAt`, `managedByTenvikaBy`; endpoint update permite activar/desactivar `managedByTenvika` y asignar rol `tenvika_admin` con registro en `admin_audit_logs`.
+  - Verify: `npm run build`
+  - Files: `src/app/api/admin/users/route.ts`, `src/app/api/admin/users/update/route.ts`
+- [ ] **B2. Crear `/api/account/accessible/route.ts`**
+  - Acceptance: Devuelve las cuentas delegadas accesibles para el usuario autenticado (clientes `managedByTenvika` si es `admin`/`tenvika_admin`, y cuentas donde aparece en `collaboratorEmails`).
+  - Verify: `npm run build`
+  - Files: `src/app/api/account/accessible/route.ts`
+- [ ] **B3. Crear `/api/account/collaborators/route.ts` con invitación por correo**
+  - Acceptance: GET/POST/DELETE de colaboradores para el dueño de cuenta o admin; al agregar por email, guarda en `collaborators` + `collaboratorEmails` y envía correo de invitación vía `nodemailer`.
+  - Verify: `npm run build`
+  - Files: `src/app/api/account/collaborators/route.ts`, `src/lib/email-collaborator.ts`
 
-### Task 1: Helper de rutas limpias `panel-routes.ts` y rewrites `/panel/*` en `middleware.ts`
-- [x] `getPanelSubpath`, `toCleanPanelPath`, `toLegacyPanelPath`, `getRequiredModuleForPath`, `canAccessPanelPath` e `isPanelLinkActive` implementados en `src/lib/panel-routes.ts`
-- [x] `src/middleware.ts` reescribe `/panel` y `/panel/:path*` en dominio raíz y subdominios (`app.`, `menu.`, `fideliza.`, `marketing.`)
-- [x] `SAAS_MODULES_CATALOG.*.primaryRoute` y `getPrimaryModuleRoute` actualizados a `/panel`, `/panel/menu-qr` y `/panel/fidelizacion`
-- [x] Tests pasan: `src/lib/panel-routes.test.ts` (15/15) y `src/lib/saas-modules.test.ts` (9/9)
+## Fase C: Contexto Global y UX de Cambio de Cuenta
+- [ ] **C1. Extender `ProfileContext.tsx` con `effectiveUserId` y cuentas delegadas**
+  - Acceptance: Expone `effectiveUserId`, `isDelegatedSession`, `delegatedAccountInfo`, `accessibleAccounts`, `switchToAccount(uid)`, `exitDelegatedAccount()`. Si un colaborador sin servicio propio inicia sesión, entra automáticamente a su cuenta delegada y hereda `planConfig`/`contractedModules` del cliente.
+  - Verify: `npm run build`
+  - Files: `src/contexts/ProfileContext.tsx`
+- [ ] **C2. Actualizar `NetworkSwitcher.tsx` y crear `ManagedAccountBanner.tsx`**
+  - Acceptance: `NetworkSwitcher` agrupa "Mis Cuentas", "Administradas por Tenvika" y "Compartidas conmigo". `ManagedAccountBanner` se muestra fijo en `panel/layout.tsx` cuando `isDelegatedSession === true` con botón "Volver a mi cuenta".
+  - Verify: `npm run build`
+  - Files: `src/components/NetworkSwitcher.tsx`, `src/components/panel/ManagedAccountBanner.tsx`, `src/app/automatizacion-rrss/panel/layout.tsx`
 
-### Task 2: `ModuleGuard.tsx` (aviso + 2 salidas) y navegación limpia en `layout.tsx`, `EcosystemClientHub` y `menu-qr`
-- [x] `src/components/panel/ModuleGuard.tsx` bloquea rutas fuera del plan mostrando aviso claro + 2 salidas (**Ver Planes** y **Volver a módulo principal**)
-- [x] `layout.tsx` y `EcosystemClientHub.tsx` migrados a `PANEL_ROUTES` (`/panel/*`) y `ModuleGuard` integrado
-- [x] Fallback legacy `rrss.santisoft.cl` reemplazado por `https://menu.socialpilot.cl` en `menu-qr/page.tsx`
+## Fase D: Propagación de `effectiveUserId` en Panel, APIs y OAuth
+- [ ] **D1. Propagar `targetUserId` en flujos OAuth (`/api/social-auth/*`)**
+  - Acceptance: Al conectar redes sociales desde una cuenta delegada, el `state` OAuth incluye `targetUserId` validado en servidor y guarda los tokens en el documento del cliente.
+  - Verify: `npm run build`
+  - Files: `src/app/automatizacion-rrss/panel/configuracion/TabConexiones.tsx`, rutas en `src/app/api/social-auth/`
+- [ ] **D2. Propagar `effectiveUserId` en páginas y hooks principales del panel**
+  - Acceptance: Dashboard, Crear, Estrategia, Catálogo, Configuración, Publicados y hooks (`useDashboardPosts`, `usePostActions`, `useQuota`) operan sobre `effectiveUserId` y envían `X-Target-User-Id` cuando aplica.
+  - Verify: `npm test` y `npm run build`
+  - Files: `src/hooks/useDashboardPosts.ts`, `src/hooks/usePostActions.ts`, `src/hooks/useQuota.ts` y páginas del panel
 
-### Task 3: Guarda de módulo en backend (`server-module-guard.ts`) para endpoints críticos
-- [x] `src/lib/server-module-guard.ts` + `src/lib/server-module-guard.test.ts` (6/6) implementados
-- [x] Aplicado en `api/publish-now/route.ts`, `api/publish-story/route.ts` y `api/ai/generate-strategy/route.ts`
-
-### Checkpoint 1
-- [x] `npm test` en verde
-- [x] `npx tsc --noEmit` sin errores
-
----
-
-## Fase 2: Planes Modulares, MercadoPago y Embudo Registro/Onboarding
-
-### Task 4: Catálogo unificado de planes modulares (3 tiers Marketing + Locales) y conteo transparente en `quota.ts`
-- [x] `src/lib/plans.ts` + `src/lib/plans.test.ts` (8/8): Locales (`carta_qr` `$14.990`, `fideliza` `$19.990`, `qr_fideliza` `$29.990`), 3 tiers Marketing con Precio Lista y Precio Lanzamiento (`esencial` `$59.990`→`$49.990`, `crecimiento` `$99.990`→`$89.990`, `escala` `$159.990`→`$149.990`) y VIP (`piloto_automatico` `$249.990`)
-- [x] `src/lib/quota.ts` y `src/lib/quota-admin.ts` actualizados a conteo transparente **1 pieza = 1 posteo** y bug de `forceAdminAll` en `quota-admin.ts` corregido
-
-### Task 5: Checkout y Webhook de MercadoPago con activación automática de `contractedModules`
-- [x] `api/payments/mercadopago/route.ts` y `api/payments/create-preference/route.ts` unificados con `PLAN_CONFIGS` y back URLs limpias `/panel/planes/*`
-- [x] `api/webhooks/mercadopago/route.ts` detecta todos los nuevos planes (incluido `escala`, `carta_qr`, `fideliza`, `qr_fideliza`) y escribe `plan` + `contractedModules` en usuario y perfil principal
-
-### Task 6A: Planes modulares con descuento de lanzamiento en `confirmar-plan`, `/panel/planes` y `PricingPlans.tsx`
-- [x] `PricingPlans.tsx`, `confirmar-plan/page.tsx` y `panel/planes/page.tsx` actualizados con los 3 tiers Marketing (lista tachado + lanzamiento), planes locales y banner contextual desde `ModuleGuard` (`?modulo=`)
-
-### Task 6B: Alinear precios, lanzamiento y CTAs en las 3 landings (`/menu`, `/fideliza`, `/marketing`)
-- [x] `/menu`, `/fideliza` y `/marketing` alineados con los montos oficiales/lanzamiento y CTAs con `?module=...&plan=...`
-
-### Task 7: Registro, Login y Onboarding adaptativo por módulo
-- [x] `src/lib/module-onboarding.ts` + `src/lib/module-onboarding.test.ts` (5/5)
-- [x] `src/components/onboarding/LocalModuleOnboarding.tsx` (onboarding corto sin preguntas de redes para Carta QR / Fideliza / Combo Local)
-- [x] `registro/page.tsx`, `onboarding/page.tsx` y `login/page.tsx` actualizados con persistencia de `contractedModules` y redirecciones limpias a `getPrimaryModuleRoute`
-
-### Checkpoint 2
-- [x] `npm test` en verde (52/52)
-- [x] `npx tsc --noEmit` sin errores
-
----
-
-## Fase 3: Pantallas Compartidas, Catálogo Gastronómico Editable y Dashboard Modular
-
-### Task 8: Modelo y API de disponibilidad + atributos gastronómicos editables
-- [x] `src/lib/catalog-gastro.ts` + `src/lib/catalog-gastro.test.ts` (4/4)
-- [x] `ProfileContext.tsx`, `api/catalogo/route.ts` y `api/public/menu/[id]/route.ts` extendidos con `available`, `gastroAttributes` y `customGastroAttributes`
-
-### Task 9: Editor de atributos gastronómicos en Catálogo + vista en Carta QR pública
-- [x] `src/components/panel/GastroAttributesEditor.tsx` (switch *Disponible / Agotado* + agregar, editar y eliminar atributos/etiquetas del producto y del negocio)
-- [x] `panel/catalogo/page.tsx` oculta controles de Marketing cuando `!contractedModules.marketing` e integra `GastroAttributesEditor` cuando `contractedModules.qr`
-- [x] `src/app/menu/[id]/page.tsx` muestra badge *Agotado* y los atributos gastronómicos en cada plato
-
-### Task 10: Limpieza modular en Mi Negocio (`/panel/configuracion`)
-- [x] `panel/configuracion/page.tsx` oculta `TabConexiones` y `TabIdentidadVisual` cuando `!contractedModules.marketing` y redirige tabs no permitidos a `'marca'`
-
-### Task 11: Widgets operativos de Carta QR y Fideliza + inicio eficiente en `/panel`
-- [x] `useDashboardPosts.ts` y `useQuota.ts` aceptan `enabled` para omitir lecturas de posts/cuotas de Marketing cuando `!contractedModules.marketing`
-- [x] `QrHomeWidget.tsx` y `FidelizaHomeWidget.tsx` creados e integrados en `panel/page.tsx`
-
-### Checkpoint 3: Verificación Final
-- [x] `npm test` — 8 suites, 56/56 tests en verde
-- [x] `npx tsc --noEmit` — 0 errores de tipos
-- [x] `npm run build` — compilación de producción exitosa (149 rutas + Middleware 27.6 kB)
-- [ ] Verificación manual en navegador por perfil (`only_qr`, `only_fideliza`, `only_marketing`, `full_ecosystem` y cuenta legacy)
-
-
----
-
-## Fase 4: Rediseño Anti-Slop Hallmark de las 3 Landings
-- [x] Skill `.agents/skills/hallmark/SKILL.md` documentado con principios de diseño anti-slop de Nutlope/hallmark.
-- [x] Rediseño de `src/app/marketing/page.tsx` (Estudio de Creación / Editorial, tipografía estructurada, tablero de producción en vivo, eliminación de `transition: all`, `overflow-x: clip`, copy humano centrado en "nuestros agentes").
-- [x] Rediseño de `src/app/menu/page.tsx` (Hospitalidad Cálida / Carta Impresa de Bistró, simulador cocina-a-mesa en vivo, eliminación de muletillas de IA y bullets genéricos).
-- [x] Rediseño de `src/app/fideliza/page.tsx` (Comercio de Barrio / Pase de Sellos Táctil, cuadrícula de perforaciones, control de caja y billetera digital preservada al 100%).
-- [x] Verificación técnica: `npx tsc --noEmit` (0 errores), `npm test` (56/56 tests pasando) y `npm run build` (149 rutas estáticas y dinámicas compiladas).
+## Fase E: UI de Administración y Colaboradores
+- [ ] **E1. UI en `/panel/admin` para "Administrado por Tenvika" y rol `tenvika_admin`**
+  - Acceptance: Toggle visual + badge "Administrado por Tenvika" en la tabla de clientes, filtro rápido y opción de asignar rol `tenvika_admin` (solo superadmin).
+  - Verify: `npm run build`
+  - Files: `src/app/automatizacion-rrss/panel/admin/page.tsx`
+- [ ] **E2. UI en `/panel/configuracion` para gestionar colaboradores e invitaciones**
+  - Acceptance: Dueño de cuenta (no colaborador) puede ver su equipo, invitar por email (disparando correo de invitación) y revocar acceso.
+  - Verify: `npm test` y `npm run build`
+  - Files: `src/app/automatizacion-rrss/panel/configuracion/page.tsx`
