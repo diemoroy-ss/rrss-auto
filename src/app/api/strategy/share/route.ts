@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { adminAuth, adminDb } from '../../../../lib/firebase-admin';
+import {
+  resolveAuthorizedTargetUser,
+  TARGET_USER_HEADER,
+} from '../../../../lib/delegated-access-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +21,77 @@ function stripUndefinedDeep(value: any): any {
     return cleaned;
   }
   return value;
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+    }
+
+    const idToken = authHeader.split('Bearer ')[1];
+    let decoded;
+    try {
+      decoded = await adminAuth.verifyIdToken(idToken);
+    } catch {
+      return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
+    }
+
+    if (!adminDb) {
+      return NextResponse.json({ error: 'Base de datos no disponible' }, { status: 500 });
+    }
+
+    const requestedTargetUid = req.headers.get(TARGET_USER_HEADER);
+    const targetAuth = await resolveAuthorizedTargetUser({
+      callerUid: decoded.uid,
+      callerEmail: decoded.email,
+      requestedTargetUid,
+    });
+    if (!targetAuth.authorized) {
+      return NextResponse.json(
+        { error: targetAuth.error || 'No autorizado' },
+        { status: targetAuth.status || 403 }
+      );
+    }
+
+    const { searchParams } = new URL(req.url);
+    const profileId = searchParams.get('profileId');
+
+    const snap = await adminDb
+      .collection('shared_strategies')
+      .where('userId', '==', targetAuth.effectiveUserId)
+      .get();
+
+    const items = snap.docs
+      .map((d) => {
+        const data = d.data() || {};
+        return {
+          token: data.token || d.id,
+          profileId: data.profileId || 'default',
+          brandName: data.brandName || 'Tu Marca',
+          goalTitle: data.goalTitle || 'Planificación Estratégica',
+          status: data.status || 'pending',
+          channel: data.channel || 'link',
+          recipientEmail: data.recipientEmail || null,
+          postsCount: Array.isArray(data.posts) ? data.posts.length : 0,
+          createdAt: data.createdAt || null,
+          approvedAt: data.approvedAt || null,
+          approvedByName: data.approvedByName || null,
+          scheduledCount: data.scheduledCount || 0,
+        };
+      })
+      .filter((item) => !profileId || item.profileId === profileId)
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+    return NextResponse.json({ success: true, strategies: items });
+  } catch (error: any) {
+    console.error('[STRATEGY SHARE GET] Error:', error);
+    return NextResponse.json(
+      { error: error?.message || 'Error al cargar estrategias enviadas' },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -70,9 +145,22 @@ export async function POST(req: NextRequest) {
     const baseUrl = isLocal ? `http://${host}` : 'https://tenvika.cl';
     const shareUrl = `${baseUrl.replace(/\/$/, '')}/aprobar-plan/${shareToken}`;
 
+    const requestedTargetUid = req.headers.get(TARGET_USER_HEADER);
+    const targetAuth = await resolveAuthorizedTargetUser({
+      callerUid: decoded.uid,
+      callerEmail: decoded.email,
+      requestedTargetUid,
+    });
+    if (!targetAuth.authorized) {
+      return NextResponse.json(
+        { error: targetAuth.error || 'No autorizado' },
+        { status: targetAuth.status || 403 }
+      );
+    }
+
     const docData = stripUndefinedDeep({
       token: shareToken,
-      userId: decoded.uid,
+      userId: targetAuth.effectiveUserId,
       ownerEmail: decoded.email || '',
       profileId,
       brandName,

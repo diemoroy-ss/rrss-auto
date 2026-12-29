@@ -12,6 +12,7 @@ import { isUserAdmin, getPlanLimit, getVideoPlanLimit, getAiPlanLimit, getAiGene
 import StatusModal from "../../../../components/StatusModal";
 import VoiceMic from "../../../../components/VoiceMic";
 import PromptStyleSelector from "../../../../components/strategy/PromptStyleSelector";
+import SharedStrategiesList from "../../../../components/strategy/SharedStrategiesList";
 import PlanProductsSelector from "../../../../components/strategy/PlanProductsSelector";
 import { PromptTemplate } from "../../../../lib/prompt-templates";
 import { appendContactInfo } from "../../../../lib/contact-helper";
@@ -979,6 +980,9 @@ export default function EstrategiaPage() {
           Selecciona tu objetivo principal y nuestro equipo de agentes especializados diseñará un plan táctico de publicaciones a medida para tu negocio.
         </p>
       </div>
+
+      {/* Planes enviados para aprobación del cliente */}
+      <SharedStrategiesList />
 
       {/* Barra de Cuotas Disponibles del Plan */}
       <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 rounded-2xl border border-indigo-900/50 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
