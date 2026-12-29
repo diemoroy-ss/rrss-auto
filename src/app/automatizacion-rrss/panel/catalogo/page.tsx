@@ -8,6 +8,7 @@ import type { CatalogoItem } from '../../../../contexts/ProfileContext';
 import type { GastroAttribute } from '../../../../lib/catalog-gastro';
 import { PANEL_ROUTES } from '../../../../lib/panel-routes';
 import GastroAttributesEditor from '../../../../components/panel/GastroAttributesEditor';
+import BulkImportModal from '../../../../components/catalogo/BulkImportModal';
 import Link from 'next/link';
 
 const EMPTY_FORM: Omit<CatalogoItem, 'id' | 'createdAt' | 'active'> = {
@@ -38,6 +39,7 @@ export default function CatalogoPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showModal, setShowModal] = useState(false);
+  const [showBulkModal, setShowBulkModal] = useState(false);
   const [editingItem, setEditingItem] = useState<CatalogoItem | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -353,6 +355,12 @@ export default function CatalogoPage() {
             className="flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-rose-600 to-orange-500 hover:from-rose-700 hover:to-orange-600 text-white font-black rounded-2xl transition-all shadow-lg shadow-rose-500/25 text-xs sm:text-sm cursor-pointer"
           >
             <span>🔥</span> + Crear Promoción
+          </button>
+          <button
+            onClick={() => setShowBulkModal(true)}
+            className="flex items-center gap-2 px-4 py-3 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-200 font-black rounded-2xl transition-all text-xs sm:text-sm shadow-xs cursor-pointer"
+          >
+            <span>📥</span> Carga Masiva
           </button>
           <button
             onClick={() => openCreate('producto')}
@@ -1264,6 +1272,19 @@ export default function CatalogoPage() {
           </div>
         </div>
       )}
+
+      <BulkImportModal
+        isOpen={showBulkModal}
+        onClose={() => setShowBulkModal(false)}
+        profileId={activeProfile?.id || 'default'}
+        businessName={activeProfile?.name || 'Mi negocio'}
+        getToken={getToken}
+        onImported={async (count) => {
+          setSuccess(`¡${count} ${count === 1 ? 'ítem importado' : 'ítems importados'} al catálogo correctamente!`);
+          await loadItems();
+          setTimeout(() => setSuccess(''), 4000);
+        }}
+      />
     </div>
   );
 }
