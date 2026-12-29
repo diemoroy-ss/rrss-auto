@@ -200,6 +200,7 @@ export default function CalendarView({
 
     const post = posts.find((p) => p.id === postId);
     if (!post) return;
+    if (getPostStatusBucket(post) === "published") return;
 
     const currentDate = getPostRelevantDate(post) ?? new Date();
     if (isSameDay(currentDate, targetDay)) return;
@@ -506,7 +507,7 @@ export default function CalendarView({
                                 <span className="text-[9px] font-bold text-slate-400 truncate">
                                   {getPostTypeLabel(post)}
                                 </span>
-                                {isDraggable && (
+                                {isDraggable ? (
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -518,7 +519,11 @@ export default function CalendarView({
                                   >
                                     Mover
                                   </button>
-                                )}
+                                ) : statusBucket === "published" ? (
+                                  <span className="text-[9px] font-black text-emerald-600">
+                                    ✓ Publicado
+                                  </span>
+                                ) : null}
                               </div>
                             </div>
                           </div>
@@ -537,6 +542,7 @@ export default function CalendarView({
       <div className="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-[10px] font-black uppercase tracking-widest text-slate-400">
         <div className="flex flex-wrap items-center gap-4">
           {[
+            { color: "bg-emerald-500", label: "Publicado" },
             { color: "bg-pink-500", label: "Reel / Video" },
             { color: "bg-purple-500", label: "Carrusel" },
             { color: "bg-indigo-500", label: "Post" },

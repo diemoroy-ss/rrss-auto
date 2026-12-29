@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { format } from "date-fns";
 import { CalendarDays, LayoutGrid } from "lucide-react";
@@ -32,7 +32,8 @@ import PublishResultModal from "../../../components/panel/modals/PublishResultMo
 import StoryFormatModal from "../../../components/panel/modals/StoryFormatModal";
 
 // Tipos
-import { SocialPost } from "../../../types/dashboard";
+import { SocialPost, getPostNetworks } from "../../../types/dashboard";
+import { getPostStatusBucket } from "../../../lib/dashboard-posts";
 
 // ---------------------------------------------------------------------------
 // Tipos de estado de modales
@@ -102,6 +103,29 @@ export default function RrssDashboard() {
   const [isRegeneratingStoryMedia, setIsRegeneratingStoryMedia] = useState(false);
   const [isUploadingBaseImage, setIsUploadingBaseImage] = useState(false);
   const [isGeneratingStyledImage, setIsGeneratingStyledImage] = useState(false);
+
+  // Posts para la vista de calendario: incluye siempre los publicados (respetando filtro de red)
+  const calendarPosts = useMemo(() => {
+    const seen = new Set<string>();
+    const result: SocialPost[] = [];
+    for (const p of dashboard.statusAndNetworkPosts) {
+      if (!seen.has(p.id)) {
+        seen.add(p.id);
+        result.push(p);
+      }
+    }
+    for (const p of dashboard.combinedPosts) {
+      if (seen.has(p.id)) continue;
+      if (getPostStatusBucket(p) !== "published") continue;
+      if (dashboard.networkFilter !== "all") {
+        const nets = getPostNetworks(p);
+        if (!nets.includes(dashboard.networkFilter)) continue;
+      }
+      seen.add(p.id);
+      result.push(p);
+    }
+    return result;
+  }, [dashboard.statusAndNetworkPosts, dashboard.combinedPosts, dashboard.networkFilter]);
 
   // --- Hook de acciones ---
   const actions = usePostActions({
@@ -290,7 +314,7 @@ export default function RrssDashboard() {
           <div id="post-grid-container">
             {viewMode === "calendar" ? (
               <CalendarView
-                posts={dashboard.statusAndNetworkPosts}
+                posts={calendarPosts}
                 onClickPost={dashboard.setSelectedPost}
                 onRescheduleDirect={async (postId, newDateStr) => {
                   await actions.handleSaveReschedule({ id: postId, date: newDateStr });
