@@ -948,8 +948,16 @@ export default function AdminUsersPage() {
                             {u.profiles[0]?.icon || "🏢"}
                           </div>
                           <div>
-                            <div className="font-black text-slate-900 text-sm leading-snug flex items-center gap-2">
+                            <div className="font-black text-slate-900 text-sm leading-snug flex flex-wrap items-center gap-1.5">
                               {mainBusiness}
+                              {u.managedByTenvika && (
+                                <span
+                                  className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-600 text-white shadow-xs"
+                                  title="Cliente administrado por Tenvika"
+                                >
+                                  🛡️ Administrado por Tenvika
+                                </span>
+                              )}
                               {u.profiles.length > 1 && (
                                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                                   {u.profiles.length} negocios
