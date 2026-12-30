@@ -17,7 +17,7 @@ import PlanProductsSelector from "../../../../components/strategy/PlanProductsSe
 import { PromptTemplate } from "../../../../lib/prompt-templates";
 import { appendContactInfo } from "../../../../lib/contact-helper";
 import { getScheduleContinuityFromList, ScheduleContinuityResult } from "../../../../lib/schedule-continuity";
-import { getPlanConfig } from "../../../../lib/plans";
+import { getPlanConfig, computeStrategyPostBudget } from "../../../../lib/plans";
 import InstagramFeedScanner from "../../../../components/strategy/InstagramFeedScanner";
 import { FeedAuditDiagnosis } from "../../../../types/demo-plan";
 
@@ -342,10 +342,13 @@ export default function EstrategiaPage() {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
       if (u) {
+        const targetUid = effectiveUserId || u.uid;
+        const isDelegated = Boolean(effectiveUserId && effectiveUserId !== u.uid);
         try {
-          const userDoc = await getDoc(doc(db, "users", u.uid));
+          const userDoc = await getDoc(doc(db, "users", targetUid));
           if (userDoc.exists()) {
               const data = userDoc.data();
+              const targetEmail = isDelegated ? (data.email || "") : (u.email || data.email || "");
               setUserPlan(data.plan || "free");
               
               // Phase 6: Aislamiento estricto de configuración de negocio
@@ -374,9 +377,11 @@ export default function EstrategiaPage() {
               
               setHasNetworks(fbOK || igOK || ttOK || liOK);
               
-              // Cargar cuotas y límites reales del plan y consumo
+              // Cargar cuotas y límites reales del plan y consumo (de la cuenta efectiva)
               const plan = data.plan || "free";
-              const serverQuotas = await fetchUserQuotas(activeProfile?.id || 'default');
+              const serverQuotas = !isDelegated
+                ? await fetchUserQuotas(activeProfile?.id || 'default')
+                : null;
               
               if (serverQuotas) {
                   setPlanLimit(serverQuotas.postsLimit);
@@ -387,12 +392,12 @@ export default function EstrategiaPage() {
                   setImagesThisMonth(serverQuotas.imagesUsed);
               } else {
                   const [pLimit, vLimit, iLimit, pUsed, vUsed, iUsed] = await Promise.all([
-                      getPlanLimit(plan, u.email),
-                      getVideoPlanLimit(plan, u.email),
-                      getAiPlanLimit(plan, 'image', u.email),
-                      getQuotaUsage(u.uid, activeProfile?.id || 'default'),
-                      getVideoQuotaUsage(u.uid),
-                      getAiGenerationUsage(u.uid, 'image')
+                      getPlanLimit(plan, targetEmail),
+                      getVideoPlanLimit(plan, targetEmail),
+                      getAiPlanLimit(plan, 'image', targetEmail),
+                      getQuotaUsage(targetUid, activeProfile?.id || 'default'),
+                      getVideoQuotaUsage(targetUid),
+                      getAiGenerationUsage(targetUid, 'image')
                   ]);
 
                   setPlanLimit(pLimit);
@@ -405,7 +410,7 @@ export default function EstrategiaPage() {
 
               const qPosts = query(
                   collection(db, "social_posts"),
-                  where("userId", "==", u.uid)
+                  where("userId", "==", targetUid)
               );
               const querySnapshot = await getDocs(qPosts);
               const allPosts = querySnapshot.docs.map((doc: any) => ({ id: doc.id, ...doc.data() }));
@@ -554,12 +559,26 @@ export default function EstrategiaPage() {
                  })
              : [];
 
-         const requestedDuration = strategyDuration === '7' ? 7 : 14;
-         const requestedPostsCount = strategyDuration === '7'
-           ? Math.max(1, Math.min(7, Math.ceil((planLimit || 12) / 4)))
-           : Math.max(1, Math.min(14, Math.ceil((planLimit || 12) / 2)));
+         const requestedDuration: 7 | 14 = strategyDuration === '7' ? 7 : 14;
+         const postBudget = computeStrategyPostBudget({
+           durationDays: requestedDuration,
+           planPostsLimit: planLimit,
+           postsUsedThisMonth: postsThisMonth,
+         });
 
-         let effectiveDuration = requestedDuration;
+         if (!postBudget.canGenerate) {
+           setGenerating(false);
+           showModal(
+             "error",
+             "Cuota mensual de publicaciones alcanzada",
+             `Esta cuenta ya utilizó ${postsThisMonth} de ${planLimit} publicaciones disponibles este mes según su plan. Mejora el plan o espera al próximo ciclo para generar una nueva estrategia.`
+           );
+           return;
+         }
+
+         const requestedPostsCount = postBudget.allowedPosts;
+
+         let effectiveDuration: number = requestedDuration;
          let effectivePostsCount = requestedPostsCount;
 
          if (subscriptionExpiry?.endDate) {
@@ -595,7 +614,7 @@ export default function EstrategiaPage() {
                  nicheContext: (useRadarContext || onlyNicheRadar) && radarAnalysis ? (radarAnalysis.summary || JSON.stringify(radarAnalysis.trends || [])) : "",
                  onlyNicheRadar,
                  businessData,
-                 userId: user?.uid,
+                 userId: effectiveUserId || user?.uid,
                  profileId: activeProfile?.id || 'default',
                  postsPerWeek: effectivePostsCount,
                  duration: effectiveDuration,
@@ -1136,18 +1155,38 @@ export default function EstrategiaPage() {
                  </div>
                </div>
 
-               <div className="text-[11px] font-semibold text-slate-600 flex items-center justify-between pt-2 border-t border-slate-200/60">
-                 <span>
-                   {strategyDuration === '7'
-                     ? `Nuestros agentes diseñarán ${Math.max(1, Math.min(7, Math.ceil((planLimit || 12) / 4)))} publicaciones estratégicas para la próxima semana según tu plan.`
-                     : `Nuestros agentes diseñarán ${Math.max(1, Math.min(14, Math.ceil((planLimit || 12) / 2)))} publicaciones estratégicas para cubrir dos semanas según tu plan.`}
-                 </span>
-                 <span className="text-[10px] font-black uppercase text-orange-700 bg-orange-100 px-2 py-0.5 rounded-md border border-orange-200">
-                   {strategyDuration === '7'
-                     ? `${Math.max(1, Math.min(7, Math.ceil((planLimit || 12) / 4)))} Posts`
-                     : `${Math.max(1, Math.min(14, Math.ceil((planLimit || 12) / 2)))} Posts`}
-                 </span>
-               </div>
+               {(() => {
+                 const budget = computeStrategyPostBudget({
+                   durationDays: strategyDuration === '7' ? 7 : 14,
+                   planPostsLimit: planLimit,
+                   postsUsedThisMonth: postsThisMonth,
+                 });
+                 return (
+                   <div className="text-[11px] font-semibold text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
+                     <div>
+                       <span>
+                         {!budget.canGenerate
+                           ? `Sin cupo disponible este mes (${postsThisMonth}/${planLimit} piezas usadas).`
+                           : strategyDuration === '7'
+                           ? `Nuestros agentes diseñarán ${budget.allowedPosts} piezas estratégicas para los próximos 7 días según tu plan.`
+                           : `Nuestros agentes diseñarán ${budget.allowedPosts} piezas estratégicas para cubrir 14 días según tu plan.`}
+                       </span>
+                       <span className="block text-[10px] text-slate-400 font-medium mt-0.5">
+                         1 pieza = 1 post (publicarla en 2 o 4 redes sociales cuenta como 1 solo post).
+                       </span>
+                     </div>
+                     <span
+                       className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-md border shrink-0 self-start sm:self-auto ${
+                         budget.canGenerate
+                           ? "text-orange-700 bg-orange-100 border-orange-200"
+                           : "text-rose-700 bg-rose-100 border-rose-200"
+                       }`}
+                     >
+                       {budget.allowedPosts} {budget.allowedPosts === 1 ? "Post" : "Posts"}
+                     </span>
+                   </div>
+                 );
+               })()}
 
                {/* Selector de Tipos de Formato */}
                <div className="pt-3 border-t border-slate-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">

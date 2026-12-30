@@ -10,6 +10,7 @@ import {
   canConnectMoreNetworks,
   isPlatformAllowed,
   hasPlanFeature,
+  computeStrategyPostBudget,
 } from './plans';
 
 describe('plans — Catálogo modular (Locales + 3 Planes Marketing con Lanzamiento + VIP)', () => {
@@ -109,6 +110,32 @@ describe('plans — Catálogo modular (Locales + 3 Planes Marketing con Lanzamie
       expect(hasPlanFeature('crecimiento', 'blogSeo')).toBe(false);
       expect(hasPlanFeature('escala', 'blogSeo')).toBe(true);
       expect(getPlanConfig('presencia').id).toBe('esencial');
+    });
+  });
+
+  describe('computeStrategyPostBudget', () => {
+    it('calculates 7-day and 14-day post counts proportionally to plan limit (1 piece = 1 post)', () => {
+      const es7 = computeStrategyPostBudget({ durationDays: 7, planPostsLimit: 12, postsUsedThisMonth: 0 });
+      expect(es7.allowedPosts).toBe(3);
+      expect(es7.canGenerate).toBe(true);
+
+      const es14 = computeStrategyPostBudget({ durationDays: 14, planPostsLimit: 12, postsUsedThisMonth: 0 });
+      expect(es14.allowedPosts).toBe(6);
+
+      const cr14 = computeStrategyPostBudget({ durationDays: 14, planPostsLimit: 24, postsUsedThisMonth: 0 });
+      expect(cr14.allowedPosts).toBe(12);
+    });
+
+    it('caps allowed posts by remaining monthly quota and blocks when exhausted', () => {
+      const partial = computeStrategyPostBudget({ durationDays: 14, planPostsLimit: 12, postsUsedThisMonth: 10 });
+      expect(partial.remainingPosts).toBe(2);
+      expect(partial.allowedPosts).toBe(2);
+      expect(partial.canGenerate).toBe(true);
+
+      const exhausted = computeStrategyPostBudget({ durationDays: 7, planPostsLimit: 12, postsUsedThisMonth: 12 });
+      expect(exhausted.remainingPosts).toBe(0);
+      expect(exhausted.allowedPosts).toBe(0);
+      expect(exhausted.canGenerate).toBe(false);
     });
   });
 });

@@ -449,6 +449,62 @@ function parseAnyDate(raw: any, asEndOfDay = false): Date | null {
  * Si no existe una fecha de término explícita, intenta estimarla desde la fecha de inicio
  * o último pago según el ciclo de facturación (30 días mensual, 365 anual, 7 prueba).
  */
+export interface StrategyPostBudget {
+  durationDays: 7 | 14;
+  baseTargetPosts: number;
+  remainingPosts: number;
+  allowedPosts: number;
+  canGenerate: boolean;
+  isUnlimited: boolean;
+}
+
+/**
+ * Calcula cuántas piezas/posts se pueden generar en una estrategia (7 o 14 días)
+ * de acuerdo al plan y saldo mensual disponible.
+ * Regla: 1 pieza creada = 1 post (publicarla en 2 o 4 redes sociales sigue contando como 1 solo post).
+ */
+export function computeStrategyPostBudget(params: {
+  durationDays: 7 | 14;
+  planPostsLimit: number;
+  postsUsedThisMonth: number;
+}): StrategyPostBudget {
+  const durationDays: 7 | 14 = params.durationDays === 7 ? 7 : 14;
+  const planLimit = Number(params.planPostsLimit || 0);
+  const used = Math.max(0, Number(params.postsUsedThisMonth || 0));
+  const isUnlimited = planLimit >= 9000;
+
+  if (isUnlimited) {
+    return {
+      durationDays,
+      baseTargetPosts: durationDays,
+      remainingPosts: 999999,
+      allowedPosts: durationDays,
+      canGenerate: true,
+      isUnlimited: true,
+    };
+  }
+
+  const safeLimit = Math.max(0, planLimit);
+  const baseTargetPosts =
+    safeLimit === 0
+      ? 0
+      : durationDays === 7
+      ? Math.max(1, Math.min(7, Math.ceil(safeLimit / 4)))
+      : Math.max(1, Math.min(14, Math.ceil(safeLimit / 2)));
+
+  const remainingPosts = Math.max(0, safeLimit - used);
+  const allowedPosts = Math.min(baseTargetPosts, remainingPosts);
+
+  return {
+    durationDays,
+    baseTargetPosts,
+    remainingPosts,
+    allowedPosts,
+    canGenerate: allowedPosts > 0,
+    isUnlimited: false,
+  };
+}
+
 export function resolveSubscriptionExpiry(
   userData: Record<string, any> | null | undefined,
   isAdmin = false
