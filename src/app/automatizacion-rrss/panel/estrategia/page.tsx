@@ -196,7 +196,7 @@ export default function EstrategiaPage() {
     return targetDate;
   };
 
-  const { activeProfile, updateProfileById, subscriptionExpiry } = useProfile();
+  const { activeProfile, updateProfileById, subscriptionExpiry, effectiveUserId, getAuthHeaders } = useProfile();
 
   const isYoutubeConnected = Boolean((activeProfile as any)?.accounts?.youtube?.connected || (activeProfile as any)?.youtubeConnected);
   const isXConnected = Boolean((activeProfile as any)?.accounts?.x?.connected || (activeProfile as any)?.xConnected);
@@ -476,9 +476,9 @@ export default function EstrategiaPage() {
           // Load catalog items for context
           setLoadingCatalog(true);
           try {
-              const token = await u.getIdToken();
+              const headers = await getAuthHeaders();
               const catRes = await fetch(`/api/catalogo?profileId=${activeProfile?.id || 'default'}`, {
-                  headers: { Authorization: `Bearer ${token}` },
+                  headers,
               });
               const catData = await catRes.json();
               const items = catData.items || [];

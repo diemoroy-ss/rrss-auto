@@ -46,7 +46,7 @@ export default function CatalogoPage() {
   const [imagePreview, setImagePreview] = useState<string>('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { activeProfile, updateActiveProfile, contractedModules } = useProfile();
+  const { activeProfile, updateActiveProfile, contractedModules, effectiveUserId, getAuthHeaders } = useProfile();
   const [togglingMenu, setTogglingMenu] = useState(false);
 
   // Viñeta principal: 'catalogo' (Productos y Servicios) vs 'promociones' (Promociones)
@@ -127,7 +127,7 @@ export default function CatalogoPage() {
     if (user && activeProfile?.id) {
       loadItems();
     }
-  }, [user, activeProfile]);
+  }, [user, activeProfile, effectiveUserId]);
 
   const getToken = async () => {
     return (await user?.getIdToken()) || '';
@@ -137,9 +137,9 @@ export default function CatalogoPage() {
     if (!user || !activeProfile?.id) return;
     setLoading(true);
     try {
-      const token = await getToken();
+      const headers = await getAuthHeaders();
       const res = await fetch(`/api/catalogo?profileId=${activeProfile.id}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers,
       });
       const data = await res.json();
       setItems(data.items || []);
@@ -263,7 +263,7 @@ export default function CatalogoPage() {
         }
       }
 
-      const token = await getToken();
+      const headers = await getAuthHeaders();
       const payload = {
         ...form,
         category: form.type === 'promocion' ? (form.category || 'Promociones') : form.category,
@@ -273,7 +273,7 @@ export default function CatalogoPage() {
       if (editingItem) {
         const res = await fetch('/api/catalogo', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          headers: { 'Content-Type': 'application/json', ...headers },
           body: JSON.stringify({ id: editingItem.id, ...payload }),
         });
         if (!res.ok) throw new Error((await res.json()).error);
@@ -281,7 +281,7 @@ export default function CatalogoPage() {
       } else {
         const res = await fetch('/api/catalogo', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          headers: { 'Content-Type': 'application/json', ...headers },
           body: JSON.stringify(payload),
         });
         if (!res.ok) throw new Error((await res.json()).error);
@@ -305,10 +305,10 @@ export default function CatalogoPage() {
   const handleDelete = async (id: string) => {
     if (!window.confirm('¿Estás seguro de eliminar este elemento?')) return;
     try {
-      const token = await getToken();
+      const headers = await getAuthHeaders();
       await fetch('/api/catalogo', {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', ...headers },
         body: JSON.stringify({ id }),
       });
       await loadItems();

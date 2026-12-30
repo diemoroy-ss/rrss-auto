@@ -1,13 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "../../../lib/firebase-admin";
 import { sanitizeGastroAttributes } from "../../../lib/catalog-gastro";
+import {
+  resolveAuthorizedTargetUser,
+  TARGET_USER_HEADER,
+} from "../../../lib/delegated-access-server";
 
 async function getUid(req: NextRequest): Promise<string> {
   const authHeader = req.headers.get("Authorization") || "";
   const token = authHeader.replace("Bearer ", "").trim();
   if (!token) throw new Error("No autorizado");
   const decoded = await adminAuth.verifyIdToken(token);
-  return decoded.uid;
+  const requestedTargetUid = req.headers.get(TARGET_USER_HEADER);
+  const targetAuth = await resolveAuthorizedTargetUser({
+    callerUid: decoded.uid,
+    callerEmail: decoded.email,
+    requestedTargetUid,
+  });
+  if (!targetAuth.authorized) {
+    throw new Error(targetAuth.error || "No autorizado para esta cuenta");
+  }
+  return targetAuth.effectiveUserId;
 }
 
 function catalogoRef(uid: string) {
