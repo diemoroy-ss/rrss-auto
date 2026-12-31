@@ -27,6 +27,33 @@ type PlanConfig = {
     features: string[];
 };
 
+const AVAILABLE_PLAN_FEATURES: { category: string; label: string }[] = [
+    // Marketing & Redes Sociales
+    { category: "Marketing & RRSS", label: "Publicación automática en Instagram y Facebook" },
+    { category: "Marketing & RRSS", label: "Publicación automática en TikTok y LinkedIn" },
+    { category: "Marketing & RRSS", label: "Todas las redes disponibles (IG, FB, TikTok, LinkedIn, Google Negocio, YouTube y X)" },
+    { category: "Marketing & RRSS", label: "Calendario editorial y estrategia mensual con nuestros agentes" },
+    { category: "Marketing & RRSS", label: "Generador de imágenes y gráficas comerciales con tu marca" },
+    { category: "Marketing & RRSS", label: "Guiones de Reels / TikTok y creación de videos cortos" },
+    { category: "Marketing & RRSS", label: "Radar de Nicho y análisis de tendencias" },
+    { category: "Marketing & RRSS", label: "Pack Publicidad Lista (Meta & Google Ads)" },
+    { category: "Marketing & RRSS", label: "Módulo Blog SEO" },
+    { category: "Marketing & RRSS", label: "Clonación de Voz de Marca y estilos visuales" },
+    { category: "Marketing & RRSS", label: "Catálogo Central de productos, servicios y promociones" },
+    { category: "Marketing & RRSS", label: "Aprobación de planificaciones por enlace o correo" },
+    // Carta Digital QR
+    { category: "Carta Digital QR", label: "Carta Digital QR interactiva con fotos, precios y disponibilidad en vivo" },
+    { category: "Carta Digital QR", label: "Atributos gastronómicos editables y código QR imprimible" },
+    // Fideliza
+    { category: "Fideliza (Club VIP)", label: "Club de Fidelización (tarjetas de sellos y puntos sin descargar apps)" },
+    { category: "Fideliza (Club VIP)", label: "Terminal de Caja con PIN antifraude y recompensas del catálogo" },
+    // Gestión y Soporte
+    { category: "Gestión y Soporte", label: "Múltiples marcas o sucursales desde la misma cuenta" },
+    { category: "Gestión y Soporte", label: "Colaboradores e invitación de equipo" },
+    { category: "Gestión y Soporte", label: "Soporte directo por WhatsApp" },
+    { category: "Gestión y Soporte", label: "Atención prioritaria VIP por WhatsApp" },
+];
+
 const PLAN_ORDER = [
     "carta_qr",
     "fideliza",
@@ -195,6 +222,26 @@ export default function AdminPlansPage() {
 
     const handleRemoveFeature = (planId: string, index: number) => {
         setPlans(prev => ({ ...prev, [planId]: { ...prev[planId], features: prev[planId].features.filter((_, i) => i !== index) } }));
+    };
+
+    const handleToggleAvailableFeature = (planId: string, label: string) => {
+        setPlans(prev => {
+            const current = Array.isArray(prev[planId]?.features) ? prev[planId].features : [];
+            const exists = current.includes(label);
+            const next = exists
+                ? current.filter(f => f !== label)
+                : [...current, label];
+            return { ...prev, [planId]: { ...prev[planId], features: next } };
+        });
+    };
+
+    const handleClearLegacyFeatures = (planId: string) => {
+        const validLabels = new Set(AVAILABLE_PLAN_FEATURES.map(f => f.label));
+        setPlans(prev => {
+            const current = Array.isArray(prev[planId]?.features) ? prev[planId].features : [];
+            const cleaned = current.filter(f => validLabels.has(f));
+            return { ...prev, [planId]: { ...prev[planId], features: cleaned } };
+        });
     };
 
     const handleAddPlan = () => {
@@ -512,23 +559,56 @@ export default function AdminPlansPage() {
                                     </div>
                                 </div>
 
-                                {/* Features */}
+                                {/* Características Disponibles (Checklist real) */}
                                 <div>
                                     <div className="flex justify-between items-center mb-3">
-                                        <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Características</h4>
-                                        <button onClick={() => handleAddFeature(selectedPlanId)}
-                                            className="text-indigo-600 font-black text-[10px] uppercase hover:bg-indigo-50 px-3 py-1 rounded-full transition-all">
-                                            + Agregar
-                                        </button>
+                                        <div>
+                                            <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                                Características Disponibles del Sistema
+                                            </h4>
+                                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                                Marca solo las funcionalidades reales que incluye este plan.
+                                            </p>
+                                        </div>
+                                        {activePlan.features.some(f => !AVAILABLE_PLAN_FEATURES.some(af => af.label === f)) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleClearLegacyFeatures(selectedPlanId)}
+                                                className="text-rose-600 font-black text-[10px] uppercase hover:bg-rose-50 px-3 py-1 rounded-full transition-all border border-rose-200"
+                                            >
+                                                Limpiar textos antiguos
+                                            </button>
+                                        )}
                                     </div>
-                                    <div className="space-y-2">
-                                        {activePlan.features.map((feature, idx) => (
-                                            <div key={idx} className="flex gap-2 items-center">
-                                                <input type="text" value={feature}
-                                                    onChange={(e) => handleUpdateFeature(selectedPlanId, idx, e.target.value)}
-                                                    className="flex-1 bg-white text-slate-900 border-2 border-slate-100 rounded-xl p-2.5 text-sm font-medium focus:border-indigo-400 outline-none transition-all" />
-                                                <button onClick={() => handleRemoveFeature(selectedPlanId, idx)}
-                                                    className="text-rose-400 hover:text-rose-600 transition-colors px-2 text-lg">✕</button>
+                                    <div className="space-y-4">
+                                        {Array.from(new Set(AVAILABLE_PLAN_FEATURES.map(f => f.category))).map(category => (
+                                            <div key={category} className="space-y-1.5">
+                                                <div className="text-[10px] font-black uppercase tracking-wider text-indigo-600">
+                                                    {category}
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    {AVAILABLE_PLAN_FEATURES.filter(f => f.category === category).map(feat => {
+                                                        const checked = activePlan.features.includes(feat.label);
+                                                        return (
+                                                            <label
+                                                                key={feat.label}
+                                                                className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all ${
+                                                                    checked
+                                                                        ? "bg-indigo-50/70 border-indigo-300 text-slate-900"
+                                                                        : "bg-slate-50/60 border-slate-100 text-slate-500 hover:bg-slate-50"
+                                                                }`}
+                                                            >
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={checked}
+                                                                    onChange={() => handleToggleAvailableFeature(selectedPlanId, feat.label)}
+                                                                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
+                                                                />
+                                                                <span>{feat.label}</span>
+                                                            </label>
+                                                        );
+                                                    })}
+                                                </div>
                                             </div>
                                         ))}
                                     </div>
