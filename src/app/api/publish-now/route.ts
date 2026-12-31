@@ -1010,9 +1010,9 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                         })
                     });
                     
-                    // 2. Poll for Processing Status (Wait up to 60 seconds)
+                    // 2. Poll for Processing Status (Wait up to 180 seconds for longer 1080x1920 Reels)
                     let isReady = false;
-                    for (let i = 0; i < 12; i++) { // Esperar hasta 60 segundos.
+                    for (let i = 0; i < 36; i++) { // Esperar hasta 180 segundos (3 min).
                         await new Promise(r => setTimeout(r, 5000));
                         const statusRes = await fetch(`https://graph.facebook.com/v19.0/${igMediaData.id}?fields=status_code&access_token=${plainToken}`);
                         const statusData = await statusRes.json();
