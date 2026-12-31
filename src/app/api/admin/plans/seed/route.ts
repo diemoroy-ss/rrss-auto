@@ -2,6 +2,105 @@ import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '../../../../../lib/firebase-admin';
 
 const DEFAULT_PLANS = {
+    carta_qr: {
+        id: "carta_qr",
+        name: "Solo Carta QR",
+        tagline: "GASTRONOMÍA · CARTA DIGITAL INTERACTIVA",
+        price: 14990,
+        originalPrice: 0,
+        launchPromoLabel: "",
+        annualPrice: 161890,
+        annualMonthlyPrice: 13490,
+        postsLimit: 0,
+        videosLimit: 0,
+        aiImagesLimit: 0,
+        aiVideosLimit: 0,
+        seoBlogsLimit: 0,
+        multiAccount: false,
+        maxAccounts: 1,
+        isPopular: false,
+        ctaText: "Activar Solo Carta QR",
+        features: [
+            "Carta digital interactiva con catálogo, fotos y precios",
+            "Disponibilidad en vivo y atributos editables",
+            "Código QR imprimible para mesas"
+        ]
+    },
+    fideliza: {
+        id: "fideliza",
+        name: "Solo Fideliza",
+        tagline: "CLUB VIP · TARJETAS DE SELLOS Y PUNTOS",
+        price: 19990,
+        originalPrice: 0,
+        launchPromoLabel: "",
+        annualPrice: 215890,
+        annualMonthlyPrice: 17990,
+        postsLimit: 0,
+        videosLimit: 0,
+        aiImagesLimit: 0,
+        aiVideosLimit: 0,
+        seoBlogsLimit: 0,
+        multiAccount: false,
+        maxAccounts: 1,
+        isPopular: false,
+        ctaText: "Activar Solo Fideliza",
+        features: [
+            "Tarjetas de sellos/puntos sin descargar apps",
+            "Recompensas conectadas a tu catálogo",
+            "Terminal de Caja con PIN antifraude"
+        ]
+    },
+    qr_fideliza: {
+        id: "qr_fideliza",
+        name: "Combo Local (QR + Fideliza)",
+        tagline: "AHORRA $4.990/MES · PACK SALÓN",
+        price: 29990,
+        originalPrice: 34980,
+        launchPromoLabel: "AHORRA $4.990/MES",
+        annualPrice: 323890,
+        annualMonthlyPrice: 26990,
+        postsLimit: 0,
+        videosLimit: 0,
+        aiImagesLimit: 0,
+        aiVideosLimit: 0,
+        seoBlogsLimit: 0,
+        multiAccount: false,
+        maxAccounts: 1,
+        isPopular: false,
+        ctaText: "Activar Combo Local ($29.990)",
+        features: [
+            "Carta Digital QR + Club de Fidelización incluidos",
+            "Un solo catálogo central sin duplicar productos",
+            "QR imprimible + Terminal de Caja con PIN antifraude"
+        ]
+    },
+    escala: {
+        id: "escala",
+        name: "Marketing Escala",
+        tagline: "TODAS LAS REDES · 60 POSTEOS/MES · 2 MARCAS",
+        price: 149990,
+        originalPrice: 159990,
+        launchPromoLabel: "LANZAMIENTO",
+        annualPrice: 1619890,
+        annualMonthlyPrice: 134990,
+        postsLimit: 60,
+        videosLimit: 30,
+        aiImagesLimit: 100,
+        aiVideosLimit: 30,
+        seoBlogsLimit: 8,
+        multiAccount: true,
+        maxAccounts: 2,
+        isPopular: false,
+        ctaText: "Activar Escala ($149.990)",
+        features: [
+            "Todas las redes disponibles: IG, FB, TikTok, LinkedIn, Google Negocio, YouTube y X",
+            "60 publicaciones mensuales completas",
+            "Hasta 100 diseños comerciales y 30 Reels/videos cortos al mes",
+            "Hasta 2 marcas o sucursales administradas",
+            "Módulo Blog SEO + Radar de Nicho + Meta & Google Ads",
+            "TENVIKA Carta QR + TENVIKA Fideliza incluidos sin costo extra"
+        ]
+    },
     free: {
         id: "free",
         name: "Free",

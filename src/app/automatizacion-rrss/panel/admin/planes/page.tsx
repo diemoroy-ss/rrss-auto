@@ -12,6 +12,8 @@ type PlanConfig = {
     name: string;
     tagline: string;
     price: number;
+    originalPrice?: number;
+    launchPromoLabel?: string;
     annualPrice: number;
     postsLimit: number;
     videosLimit: number;
@@ -52,7 +54,17 @@ function PlanPreviewCard({ plan }: { plan: PlanConfig }) {
             )}
             <div className={`pt-10 pb-6 px-6 ${plan.isPopular ? 'text-white' : 'text-slate-900'}`}>
                 <h3 className={`text-xl font-black ${plan.isPopular ? 'text-white' : 'text-slate-900'}`}>{plan.name}</h3>
-                <div className="mt-3 flex items-baseline gap-1">
+                {plan.originalPrice && plan.originalPrice > plan.price && (
+                    <div className="mt-2 flex items-center gap-2">
+                        <span className={`text-sm font-bold line-through ${plan.isPopular ? 'text-slate-400' : 'text-slate-400'}`}>
+                            ${plan.originalPrice.toLocaleString('es-CL')}/mes
+                        </span>
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500">
+                            {plan.launchPromoLabel || 'OFERTA'}
+                        </span>
+                    </div>
+                )}
+                <div className="mt-2 flex items-baseline gap-1">
                     <span className={`text-3xl font-black ${plan.isPopular ? 'text-white' : 'text-slate-900'}`}>
                         ${plan.price === 0 ? '0' : plan.price.toLocaleString('es-CL')}
                     </span>
@@ -361,13 +373,41 @@ export default function AdminPlansPage() {
                                 <div className="flex flex-col gap-4 mt-2">
                                     <div>
                                         <p className="text-[10px] font-black text-indigo-300 uppercase tracking-widest mb-1">Pago Mensual (Recurrente)</p>
-                                        <div className="flex items-baseline gap-2">
-                                            <span className="text-slate-300 text-sm">$</span>
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            <div className="flex items-baseline gap-2">
+                                                <span className="text-slate-300 text-sm">$</span>
+                                                <input
+                                                    type="number"
+                                                    value={activePlan.price}
+                                                    onChange={(e) => handleUpdatePlanValue(selectedPlanId, 'price', parseInt(e.target.value) || 0)}
+                                                    className="bg-slate-800/70 !text-white text-3xl font-black outline-none border border-slate-700 focus:border-indigo-400 rounded-lg px-2.5 py-1 transition-all w-44"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                        <div>
+                                            <p className="text-[10px] font-black text-amber-300 uppercase tracking-widest mb-1">Precio Anterior / Tachado (Oferta)</p>
+                                            <div className="flex items-baseline gap-2">
+                                                <span className="text-slate-300 text-sm">$</span>
+                                                <input
+                                                    type="number"
+                                                    value={activePlan.originalPrice || 0}
+                                                    onChange={(e) => handleUpdatePlanValue(selectedPlanId, 'originalPrice', parseInt(e.target.value) || 0)}
+                                                    placeholder="0 = sin descuento"
+                                                    className="bg-slate-800/70 !text-amber-200 text-lg font-black outline-none border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1 transition-all w-full"
+                                                />
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] font-black text-amber-300 uppercase tracking-widest mb-1">Etiqueta de Oferta</p>
                                             <input
-                                                type="number"
-                                                value={activePlan.price}
-                                                onChange={(e) => handleUpdatePlanValue(selectedPlanId, 'price', parseInt(e.target.value) || 0)}
-                                                className="bg-slate-800/70 !text-white text-3xl font-black outline-none border border-slate-700 focus:border-indigo-400 rounded-lg px-2.5 py-1 transition-all w-44"
+                                                type="text"
+                                                value={activePlan.launchPromoLabel || ""}
+                                                onChange={(e) => handleUpdatePlanValue(selectedPlanId, 'launchPromoLabel', e.target.value)}
+                                                placeholder="Ej: LANZAMIENTO"
+                                                className="bg-slate-800/70 !text-white placeholder:text-slate-400 text-sm font-bold outline-none border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 transition-all w-full"
                                             />
                                         </div>
                                     </div>

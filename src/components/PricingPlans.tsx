@@ -173,6 +173,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
       originalPriceMonthly:
         live.originalPrice ??
         (tier.originalPriceMonthly > live.monthly ? tier.originalPriceMonthly : 0),
+      promoLabel: live.launchPromoLabel || "Lanzamiento",
       ctaText: `Activar ${tier.name.replace(/^Marketing\s+/i, "")} ($${activePrice.toLocaleString("es-CL")})`,
     };
   });
@@ -182,6 +183,8 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
     return {
       ...mod,
       priceMonthly: live.monthly,
+      compareAtPrice: live.originalPrice ?? mod.compareAtPrice,
+      badge: live.launchPromoLabel || mod.badge,
     };
   });
 
@@ -291,7 +294,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
                         ${plan.originalPriceMonthly.toLocaleString("es-CL")} / mes
                       </span>
                       <span className="rounded bg-[#1EA866]/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#1EA866]">
-                        Lanzamiento
+                        {plan.promoLabel}
                       </span>
                     </div>
                     <div className="flex items-baseline gap-1.5">

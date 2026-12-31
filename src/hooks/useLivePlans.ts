@@ -10,6 +10,7 @@ export interface LivePlanOverride {
   tagline?: string;
   price?: number;
   originalPrice?: number;
+  launchPromoLabel?: string;
   annualPrice?: number;
   annualMonthlyPrice?: number;
   postsLimit?: number;
@@ -89,7 +90,12 @@ export function useLivePlans() {
         ? dbPlan.originalPrice
         : undefined;
 
-    return { monthly, annualSingle, annualMonthly, originalPrice, dbPlan };
+    const launchPromoLabel =
+      typeof dbPlan?.launchPromoLabel === "string" && dbPlan.launchPromoLabel.trim()
+        ? dbPlan.launchPromoLabel.trim()
+        : undefined;
+
+    return { monthly, annualSingle, annualMonthly, originalPrice, launchPromoLabel, dbPlan };
   };
 
   return { livePlans, loaded, resolvePrices };
