@@ -1,6 +1,170 @@
-﻿import { generateFreeText } from '../gemini-free';
+﻿import { generateFreeText, notifyAdminBillingAlert } from '../gemini-free';
 import { adminDb, adminStorage } from '../firebase-admin';
 import { getAiPlanLimitAdmin, getVideoQuotaUsageAdmin, isAdminAdmin } from '../quota-admin';
+import {
+  acquireOmniVideoSlot,
+  classifyGeminiVideoError,
+  markOmniDailyQuotaExhausted,
+  notifyAdminVideoQuotaAlert,
+  parseRetryAfterMs,
+} from '../video-rate-limiter';
+
+const OMNI_MODEL_NAME = 'gemini-omni-1.2-flash';
+const MAX_OMNI_CREATE_ATTEMPTS = 3; // 1 intento inicial + hasta 2 reintentos ante 429 RPM o 503 transitorio
+
+export interface CreateOmniInteractionOptions {
+  apiKey: string;
+  cleanPrompt: string;
+  durationSec: number;
+  postId: string;
+  userId: string;
+  fetchFn?: typeof fetch;
+  sleepFn?: (ms: number) => Promise<void>;
+  acquireSlotFn?: typeof acquireOmniVideoSlot;
+  markDailyExhaustedFn?: typeof markOmniDailyQuotaExhausted;
+  notifyQuotaAlertFn?: typeof notifyAdminVideoQuotaAlert;
+}
+
+export async function createGeminiOmniInteractionWithRetry(
+  options: CreateOmniInteractionOptions
+): Promise<any> {
+  const {
+    apiKey,
+    cleanPrompt,
+    durationSec,
+    postId,
+    userId,
+    fetchFn = fetch,
+    sleepFn = (ms: number) => new Promise((r) => setTimeout(r, ms)),
+    acquireSlotFn = acquireOmniVideoSlot,
+    markDailyExhaustedFn = markOmniDailyQuotaExhausted,
+    notifyQuotaAlertFn = notifyAdminVideoQuotaAlert,
+  } = options;
+
+  let lastError: Error | null = null;
+
+  for (let attempt = 1; attempt <= MAX_OMNI_CREATE_ATTEMPTS; attempt++) {
+    const slot = await acquireSlotFn({ postId, userId });
+
+    if (!slot.allowed) {
+      if (slot.reason === 'daily_limit') {
+        void notifyQuotaAlertFn({
+          level: 'daily_exhausted',
+          dailyCount: slot.dailyCount,
+          maxRpd: slot.maxRpd,
+          rpmCount: slot.rpmCount,
+          maxRpm: slot.maxRpm,
+          dayKey: slot.dayKey,
+          detail: `Límite diario interno alcanzado (${slot.dailyCount}/${slot.maxRpd}). Redirigiendo a FFmpeg + Edge TTS.`,
+          postId,
+          userId,
+        });
+        throw new Error(
+          `Límite diario de Gemini Omni alcanzado (${slot.dailyCount}/${slot.maxRpd}). Usando motor FFmpeg + Edge TTS.`
+        );
+      }
+
+      throw new Error(
+        `Cola de tasa RPM de Gemini Omni saturada (${slot.rpmCount}/${slot.maxRpm}, espera ${Math.round(slot.waitedMs / 1000)}s). Usando motor FFmpeg + Edge TTS.`
+      );
+    }
+
+    console.log(
+      `[AgentVideoPremium] 🎬 Llamando a ${OMNI_MODEL_NAME} (intento ${attempt}/${MAX_OMNI_CREATE_ATTEMPTS}, ` +
+        `RPM ${slot.rpmCount}/${slot.maxRpm}, RPD ${slot.dailyCount}/${slot.maxRpd}, ${durationSec}s, 9:16)...`
+    );
+
+    const createRes = await fetchFn(
+      `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: OMNI_MODEL_NAME,
+          input: cleanPrompt,
+          generation_config: {
+            video_config: { task: 'text_to_video' },
+          },
+          response_format: {
+            type: 'video',
+            aspect_ratio: '9:16',
+            duration: `${durationSec}s`,
+            resolution: '720p',
+          },
+        }),
+      }
+    );
+
+    const createRaw = await createRes.text();
+    let interaction: any = null;
+    try {
+      interaction = JSON.parse(createRaw);
+    } catch {
+      if (createRes.ok) {
+        throw new Error(
+          `Respuesta inválida de Gemini Interactions API (HTTP ${createRes.status}): ${createRaw.slice(0, 200)}`
+        );
+      }
+    }
+
+    if (createRes.ok && interaction) {
+      return interaction;
+    }
+
+    const errMsg = interaction?.error?.message || createRaw.slice(0, 300) || `HTTP ${createRes.status}`;
+    const errKind = classifyGeminiVideoError(createRes.status, errMsg);
+    lastError = new Error(`Error HTTP ${createRes.status} en Gemini Omni Interactions API: ${errMsg}`);
+
+    if (errKind === 'billing_depleted') {
+      void notifyAdminBillingAlert({
+        taskKey: 'video_omni',
+        modelName: OMNI_MODEL_NAME,
+        errorMessage: errMsg,
+      });
+      throw lastError;
+    }
+
+    if (errKind === 'daily_quota') {
+      await markDailyExhaustedFn({
+        errorMessage: errMsg,
+        postId,
+        userId,
+      });
+      throw lastError;
+    }
+
+    if ((errKind === 'rate_limit_rpm' || errKind === 'transient') && attempt < MAX_OMNI_CREATE_ATTEMPTS) {
+      if (errKind === 'rate_limit_rpm') {
+        void notifyQuotaAlertFn({
+          level: 'rpm_throttled',
+          dailyCount: slot.dailyCount,
+          maxRpd: slot.maxRpd,
+          rpmCount: slot.rpmCount,
+          maxRpm: slot.maxRpm,
+          dayKey: slot.dayKey,
+          detail: `HTTP ${createRes.status} (${errMsg}) en intento ${attempt}/${MAX_OMNI_CREATE_ATTEMPTS}`,
+          postId,
+          userId,
+        });
+      }
+
+      const retryAfterMs = parseRetryAfterMs(createRes.headers?.get?.('retry-after'));
+      const baseBackoffMs = attempt === 1 ? 15_000 : 25_000;
+      const waitMs = (retryAfterMs ?? baseBackoffMs) + Math.floor(Math.random() * 1_500);
+      console.warn(
+        `[AgentVideoPremium] ⏳ ${errKind} (HTTP ${createRes.status}) en intento ${attempt}/${MAX_OMNI_CREATE_ATTEMPTS}. ` +
+          `Esperando ${Math.ceil(waitMs / 1000)}s antes de reintentar...`
+      );
+      await sleepFn(waitMs);
+      continue;
+    }
+
+    // Errores 400 / 401 / 403 / 404 u otros fatales: no reintentar para no desperdiciar cuota RPM/RPD
+    throw lastError;
+  }
+
+  throw lastError || new Error('Gemini Omni no respondió tras los reintentos configurados.');
+}
 
 async function generateVideoWithGeminiOmni(params: {
   prompt: string;
@@ -16,47 +180,19 @@ async function generateVideoWithGeminiOmni(params: {
 }): Promise<string> {
   const apiKey = process.env.GOOGLE_GENAI_API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    throw new Error('GOOGLE_GENAI_API_KEY no estÃ¡ configurada.');
+    throw new Error('GOOGLE_GENAI_API_KEY no está configurada.');
   }
 
   const cleanPrompt = params.prompt.replace(/--ar\s+\d+:\d+/gi, '').trim();
   const durationSec = Math.max(3, Math.min(15, Math.round(params.durationSeconds || 8)));
 
-  console.log(`[AgentVideoPremium] ðŸŽ¬ Iniciando generaciÃ³n directa con gemini-omni-1.2-flash (Interactions API, ${durationSec}s, 9:16)...`);
-
-  const createRes = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'gemini-omni-1.2-flash',
-        input: cleanPrompt,
-        generation_config: {
-          video_config: { task: 'text_to_video' },
-        },
-        response_format: {
-          type: 'video',
-          aspect_ratio: '9:16',
-          duration: `${durationSec}s`,
-          resolution: '720p',
-        },
-      }),
-    }
-  );
-
-  const createRaw = await createRes.text();
-  let interaction: any = null;
-  try {
-    interaction = JSON.parse(createRaw);
-  } catch {
-    throw new Error(`Respuesta invÃ¡lida de Gemini Interactions API (HTTP ${createRes.status}): ${createRaw.slice(0, 200)}`);
-  }
-
-  if (!createRes.ok) {
-    const errMsg = interaction?.error?.message || createRaw.slice(0, 300);
-    throw new Error(`Error HTTP ${createRes.status} en Gemini Omni Interactions API: ${errMsg}`);
-  }
+  const interaction = await createGeminiOmniInteractionWithRetry({
+    apiKey,
+    cleanPrompt,
+    durationSec,
+    postId: params.postId,
+    userId: params.userId,
+  });
 
   const interactionId = interaction?.id;
   let current = interaction;

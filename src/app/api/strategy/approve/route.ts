@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '../../../../lib/firebase-admin';
 import { enqueuePostTask } from '../../../../lib/gcp-tasks';
+import {
+  loadUpcomingScheduledVideoSlots,
+  validateVideoScheduleSlot,
+} from '../../../../lib/video-schedule-guard';
+import { getGoogleQuotaDayKey } from '../../../../lib/video-rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,10 +57,11 @@ export async function POST(req: NextRequest) {
 
     let scheduledCount = 0;
     const now = new Date();
+    const existingVideoIndex = await loadUpcomingScheduledVideoSlots({ windowDays: 45 });
 
     for (const post of posts) {
       const scheduledDate = post.scheduledForIso ? new Date(post.scheduledForIso) : new Date(now.getTime() + 3600 * 1000);
-      const safeDate = Number.isNaN(scheduledDate.getTime()) ? new Date(now.getTime() + 3600 * 1000) : scheduledDate;
+      let safeDate = Number.isNaN(scheduledDate.getTime()) ? new Date(now.getTime() + 3600 * 1000) : scheduledDate;
 
       const fmt = String(post.format || '').toLowerCase();
       const postType = fmt.includes('reel') || fmt.includes('video')
@@ -63,6 +69,29 @@ export async function POST(req: NextRequest) {
         : fmt.includes('historia') || fmt.includes('story')
         ? 'Story'
         : 'Post';
+
+      let resolvedVideoEngine: 'auto' | 'ffmpeg' | null = post.videoEngine || null;
+
+      // Garantizar horarios escalonados y sin colisiones para cada Reel al aprobar una estrategia compartida
+      if (postType === 'Reel' && resolvedVideoEngine !== 'ffmpeg') {
+        const slotCheck = await validateVideoScheduleSlot({
+          userId: shared.userId,
+          targetDate: safeDate < now ? new Date(now.getTime() + 30000) : safeDate,
+          autoAdjustMinute: true,
+          skipUserQuotaCheck: true, // La estrategia ya validó la cuota del plan al generarse
+          existingIndexOverride: existingVideoIndex,
+        });
+
+        if (slotCheck.allowed) {
+          safeDate = slotCheck.scheduledDate;
+          const dayKey = getGoogleQuotaDayKey(safeDate.getTime());
+          existingVideoIndex.countByDayKey[dayKey] = (existingVideoIndex.countByDayKey[dayKey] || 0) + 1;
+          existingVideoIndex.timestampsMs.push(safeDate.getTime());
+        } else {
+          // Si ese día se llenó el tope global de videos premium, asignar FFmpeg para no fallar la aprobación del cliente
+          resolvedVideoEngine = 'ffmpeg';
+        }
+      }
 
       const postText = post.content || post.cta
         ? `${post.content || ''}${post.cta ? `\n\n${post.cta}` : ''}`.trim()
@@ -106,6 +135,7 @@ export async function POST(req: NextRequest) {
         videoMotionStyle: post.videoMotionStyle || null,
         videoPrompt: post.videoPrompt || null,
         videoDuration: postType === 'Reel' ? 10 : null,
+        videoEngine: postType === 'Reel' ? (resolvedVideoEngine || 'auto') : null,
         needsBaseImageFirst: Boolean(postType === 'Reel' && (post.needsBaseImageFirst || !post.baseImageUrl)),
       });
 

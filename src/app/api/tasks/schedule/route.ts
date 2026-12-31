@@ -2,6 +2,11 @@ import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '../../../../lib/firebase-admin';
 import { enqueuePostTask, deletePostTask } from '../../../../lib/gcp-tasks';
 import { isAdminAdmin } from '../../../../lib/quota-admin';
+import {
+    hasPreRenderedVideoUrl,
+    isVideoPostType,
+    validateVideoScheduleSlot,
+} from '../../../../lib/video-schedule-guard';
 
 export async function POST(req: Request) {
     try {
@@ -48,7 +53,47 @@ export async function POST(req: Request) {
         // Check if date is strictly in the future (plus a 30 sec buffer)
         // If it's in the past, Tasks returns an error. We want at least now + 30s.
         const now = new Date();
-        const targetDate = scheduledDate < now ? new Date(now.getTime() + 30000) : scheduledDate;
+        let targetDate = scheduledDate < now ? new Date(now.getTime() + 30000) : scheduledDate;
+        let slotAdjusted = false;
+
+        // Si el post es un Reel/Video sin MP4 pre-renderizado (y no está forzado a FFmpeg),
+        // validar cuota del usuario + capacidad del día + des-colisionar el minuto exacto.
+        if (
+            isVideoPostType(postData.type || postData.format) &&
+            !hasPreRenderedVideoUrl(postData) &&
+            postData.videoEngine !== 'ffmpeg'
+        ) {
+            const ownerSnap = await adminDb.collection('users').doc(postData.userId).get();
+            const ownerData = ownerSnap.exists ? ownerSnap.data()! : {};
+            const slotCheck = await validateVideoScheduleSlot({
+                userId: postData.userId,
+                userEmail: isAdmin ? decodedToken.email : ownerData.email || decodedToken.email || '',
+                userPlan: ownerData.plan || 'free',
+                targetDate,
+                excludePostId: postId,
+                autoAdjustMinute: true,
+            });
+
+            if (!slotCheck.allowed) {
+                return NextResponse.json(
+                    {
+                        error: slotCheck.error || 'No hay capacidad de video disponible para esa fecha/horario.',
+                        code: slotCheck.code,
+                        dayVideoCount: slotCheck.dayVideoCount,
+                        maxDailyVideos: slotCheck.maxDailyVideos,
+                    },
+                    { status: slotCheck.httpStatus || 429 }
+                );
+            }
+
+            if (slotCheck.adjusted) {
+                targetDate = slotCheck.scheduledDate;
+                slotAdjusted = true;
+                console.log(
+                    `[api/tasks/schedule] 🕒 Horario de video ${postId} ajustado automáticamente a ${targetDate.toISOString()} para evitar colisión.`
+                );
+            }
+        }
 
         // Borrar tarea previa en GCP si existe
         const oldTaskName = postData.gcpTaskName;
@@ -62,10 +107,19 @@ export async function POST(req: Request) {
              return NextResponse.json({ error: 'GCP Tasks config missing' }, { status: 500 });
         }
 
-        // Guardar el identificador nativo de la tarea para posibles cancelaciones posteriores y limpiar errores anteriores
-        await postRef.update({ gcpTaskName: taskName, publishError: null });
+        // Guardar el identificador nativo de la tarea (y nueva fecha si se ajustó para evitar choque de videos)
+        await postRef.update({
+            gcpTaskName: taskName,
+            publishError: null,
+            ...(slotAdjusted ? { scheduledFor: targetDate } : {}),
+        });
 
-        return NextResponse.json({ success: true, taskName });
+        return NextResponse.json({
+            success: true,
+            taskName,
+            adjusted: slotAdjusted,
+            scheduledFor: targetDate.toISOString(),
+        });
 
     } catch (error: any) {
         console.error("Error scheduling GCP Task:", error);

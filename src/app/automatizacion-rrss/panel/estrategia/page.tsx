@@ -164,7 +164,7 @@ export default function EstrategiaPage() {
   const [startTime, setStartTime] = useState<string>("10:00");
   const [scheduleContinuityInfo, setScheduleContinuityInfo] = useState<ScheduleContinuityResult | null>(null);
 
-  const computePostDate = (startD: string, startT: string, dayOffset: number, suggestedTime?: string) => {
+  const computePostDate = (startD: string, startT: string, dayOffset: number, suggestedTime?: string, postFormat?: string) => {
     const [y, m, d] = (startD || new Date().toISOString().split('T')[0]).split('-').map(Number);
     let baseDate = new Date(y, m - 1, d);
 
@@ -181,7 +181,14 @@ export default function EstrategiaPage() {
     const targetDate = new Date(baseDate);
     targetDate.setDate(targetDate.getDate() + (dayOffset || 0));
 
-    let timeStr = (dayOffset === 0 && startT) ? startT : (suggestedTime || startT || "10:00");
+    const isVideoFormat = typeof postFormat === 'string' && /reel|video/i.test(postFormat);
+    // Para Reels/Videos respetar siempre el horario escalonado anti-colisión (suggestedTime) incluso en dayOffset === 0
+    let timeStr =
+      isVideoFormat && suggestedTime
+        ? suggestedTime
+        : (dayOffset === 0 && startT)
+        ? startT
+        : (suggestedTime || startT || "10:00");
     if (timeStr && timeStr.includes(':')) {
       const [h, min] = timeStr.split(':').map(Number);
       targetDate.setHours(h || 10, min || 0, 0, 0);
@@ -618,6 +625,8 @@ export default function EstrategiaPage() {
                  profileId: activeProfile?.id || 'default',
                  postsPerWeek: effectivePostsCount,
                  duration: effectiveDuration,
+                 startDate,
+                 startTime,
                  selectedFormats,
                  catalogUsage: onlyNicheRadar ? "none" : catalogUsage,
                  catalogoItems: onlyNicheRadar ? [] : itemsToUse.map((item: any) => ({
@@ -660,7 +669,7 @@ export default function EstrategiaPage() {
          const rawStrategy: StrategyPost[] = Array.isArray(data.strategy) ? data.strategy : [];
          const boundedStrategy = subscriptionExpiry?.endDate
            ? rawStrategy.filter((post) => {
-               const postDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime);
+               const postDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime, post.format);
                return postDate.getTime() <= subscriptionExpiry.endDate!.getTime();
              })
            : rawStrategy;
@@ -758,7 +767,7 @@ export default function EstrategiaPage() {
         const postsRef = collection(db, "social_posts");
         let scheduledCount = 0;
         for (const post of (strategyResult || [])) {
-            const scheduledDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime);
+            const scheduledDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime, post.format);
             if (subscriptionExpiry?.endDate && scheduledDate.getTime() > subscriptionExpiry.endDate.getTime()) {
                 continue;
             }
@@ -853,7 +862,7 @@ export default function EstrategiaPage() {
     const list = strategyResult || [];
     return list
       .map((post) => {
-        const scheduledDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime);
+        const scheduledDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime, post.format);
         if (subscriptionExpiry?.endDate && scheduledDate.getTime() > subscriptionExpiry.endDate.getTime()) {
           return null;
         }
@@ -2062,7 +2071,7 @@ export default function EstrategiaPage() {
                           
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                               {strategyResult.filter(p => p.weekNumber === week).map((post, index) => {
-                                  const postDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime);
+                                  const postDate = computePostDate(startDate, startTime, post.dayOffset, post.suggestedTime, post.format);
                                   const dateStr = postDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' });
                                   const timeStr = postDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + ' hrs';
                                   const formatColor = 'bg-slate-100 text-slate-700 border border-slate-200';

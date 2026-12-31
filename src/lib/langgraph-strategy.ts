@@ -24,6 +24,7 @@ export const StrategyAnnotation = Annotation.Root({
   isCommercialPoster: Annotation<boolean>({ reducer: (a, b) => b ?? a, default: () => false }),
   selectedFormats: Annotation<string[]>({ reducer: (a, b) => b ?? a, default: () => ['Post Fijo', 'Carrusel', 'Historia', 'Reel'] }),
   feedAudit: Annotation<any>({ reducer: (a, b) => b ?? a, default: () => null }),
+  busyVideoSlotsContext: Annotation<string>({ reducer: (a, b) => b ?? a, default: () => "" }),
   analysis: Annotation<string>({ reducer: (a, b) => b ?? a, default: () => "" }),
   rawStrategy: Annotation<string>({ reducer: (a, b) => b ?? a, default: () => "" }),
   strategy: Annotation<any[]>({ reducer: (a, b) => b ?? a, default: () => [] }),
@@ -220,7 +221,10 @@ REGLA ESTRICTA DE VIDEOS POR PLANTILLAS (PLAN CON VIDEOS):
    - "videoDuration": 10 (Duración máxima estricta de 10 segundos)
    - "needsBaseImageFirst": true si el producto NO tiene foto real registrada (o hasProductImage es false). Recuerda: si el usuario no tiene imágenes de producto subidas, primero se debe generar la imagen comercial con nuestros agentes y luego el video a partir de ella. Si tiene foto real subida, false.
 3. Si la publicación NO es 'Reel' ni 'Video', estos campos de video deben ser null.
-\n` : "";
+4. REGLA OBLIGATORIA DE DISTRIBUCIÓN HORARIA DE VIDEOS (PRIMER FILTRO ANTI-COLISIÓN):
+   - Se pueden publicar Reels en las mejores horas del día, pero NUNCA acumules más de 7 videos en un mismo minuto exacto.
+   - Si planificas varios Reels, distribúyelos en días distintos cuando sea posible y varía los minutos dentro de las horas pico (ej. "10:02", "12:04", "19:03", "20:06") para evitar saturar el mismo minuto.
+${state.busyVideoSlotsContext ? `${state.busyVideoSlotsContext}\n` : ""}\n` : "";
 
   const feedAuditPlanningContext = state.feedAudit ? `
 DIAGNÓSTICO DEL FEED ACTUAL DE INSTAGRAM (AUDITADO POR NUESTROS AGENTES):
@@ -396,6 +400,40 @@ async function validationNode(state: StrategyState): Promise<Partial<StrategySta
     strategy = strategy.slice(0, state.postsPerWeek);
   }
 
+  // Primer filtro intra-estrategia: evitar que dos Reels del mismo cliente caigan en el mismo día+minuto exacto (mueve solo +1 min)
+  const usedReelDayTimeKeys = new Set<string>();
+  strategy = strategy.map((item) => {
+    const isReel = item.format === 'Reel' || item.format === 'Video';
+    if (!isReel) return item;
+
+    const dayOff = typeof item.dayOffset === 'number' && Number.isFinite(item.dayOffset) ? Math.max(0, Math.floor(item.dayOffset)) : 0;
+    const rawTime = typeof item.suggestedTime === 'string' && /^\d{1,2}:\d{2}/.test(item.suggestedTime.trim())
+      ? item.suggestedTime.trim()
+      : '11:00';
+    const [hRaw, mRaw] = rawTime.split(':').map(Number);
+    let h = Math.max(8, Math.min(21, Number.isFinite(hRaw) ? hRaw : 11));
+    let m = Number.isFinite(mRaw) ? Math.max(0, Math.min(59, mRaw)) : 0;
+
+    let candidate = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    let key = `${dayOff}|${candidate}`;
+    let guard = 0;
+    while (usedReelDayTimeKeys.has(key) && guard < 30) {
+      guard++;
+      const totalMin = Math.min(21 * 60 + 45, Math.max(8 * 60 + 30, h * 60 + m + 1));
+      h = Math.floor(totalMin / 60);
+      m = totalMin % 60;
+      candidate = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      key = `${dayOff}|${candidate}`;
+    }
+    usedReelDayTimeKeys.add(key);
+
+    return {
+      ...item,
+      dayOffset: dayOff,
+      suggestedTime: candidate,
+    };
+  });
+
   return { strategy };
 }
 
@@ -477,7 +515,8 @@ export async function runProfessionalStrategyWorkflow(
     remainingImages: number = 8,
     isCommercialPoster: boolean = false,
     feedAudit: any = null,
-    selectedFormats: string[] = ['Post Fijo', 'Carrusel', 'Historia', 'Reel']
+    selectedFormats: string[] = ['Post Fijo', 'Carrusel', 'Historia', 'Reel'],
+    busyVideoSlotsContext: string = ""
 ) {
   const app = createStrategyWorkflow();
   const initialState = {
@@ -501,6 +540,7 @@ export async function runProfessionalStrategyWorkflow(
     isCommercialPoster: Boolean(isCommercialPoster),
     selectedFormats,
     feedAudit,
+    busyVideoSlotsContext,
     analysis: "",
     rawStrategy: "",
     strategy: [],

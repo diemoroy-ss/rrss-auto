@@ -2,12 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { generatePremiumVideoWithAgent } from "../../../../lib/agents/agent-video-premium";
 import { generateReelWithFfmpeg } from "../../../../lib/video-ffmpeg-builder";
 import { adminAuth, adminDb } from "../../../../lib/firebase-admin";
-import { 
-  getVideoQuotaUsageAdmin, 
-  getAiPlanLimitAdmin, 
-  isAdminAdmin, 
-  logAiGenerationAdmin 
-} from "../../../../lib/quota-admin";
+import { logAiGenerationAdmin } from "../../../../lib/quota-admin";
+import { validateManualVideoGeneration } from "../../../../lib/video-schedule-guard";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -60,22 +56,35 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Verificar cuota de video premium: si el usuario eligió 'ffmpeg' va directo sin gastar cuota;
-    // si eligió 'omni' o 'auto' y ya agotó su cuota, cambia automáticamente a FFmpeg + Edge TTS.
-    let resolvedEngine: "omni" | "ffmpeg" = videoEngine === "ffmpeg" ? "ffmpeg" : "omni";
-    const isAdmin = isAdminAdmin(userEmail);
-    if (resolvedEngine === "omni" && !isAdmin && effectiveUserId !== "system") {
-      const [limit, used] = await Promise.all([
-        getAiPlanLimitAdmin(userPlan, "video", userEmail),
-        getVideoQuotaUsageAdmin(effectiveUserId)
-      ]);
+    // Validar cuota mensual del usuario + cantidad de videos del día (RPD) + capacidad del momento actual (RPM)
+    const requestedEngine: "auto" | "omni" | "ffmpeg" =
+      videoEngine === "ffmpeg" ? "ffmpeg" : videoEngine === "omni" ? "omni" : "auto";
 
-      if (used >= limit) {
-        resolvedEngine = "ffmpeg";
-        console.log(`[API /ai/image-to-video] Cuota premium agotada (${used}/${limit}) para ${effectiveUserId}. Usando FFmpeg + Edge TTS.`);
-      }
+    const validation = await validateManualVideoGeneration({
+      userId: finalUserId,
+      userEmail,
+      userPlan,
+      requestedEngine,
+    });
+
+    if (!validation.allowed) {
+      return NextResponse.json(
+        {
+          error: validation.error || "No hay capacidad disponible para generar este video ahora.",
+          code: validation.code,
+          retryAfterSeconds: validation.retryAfterSeconds,
+          quota: validation.quota,
+        },
+        {
+          status: validation.httpStatus || 429,
+          headers: validation.retryAfterSeconds
+            ? { "Retry-After": String(validation.retryAfterSeconds) }
+            : undefined,
+        }
+      );
     }
 
+    const resolvedEngine = validation.resolvedEngine;
     console.log(`[API /ai/image-to-video] Generando video (${resolvedEngine}) para usuario ${finalUserId}.`);
 
     const videoUrl = resolvedEngine === "ffmpeg"
@@ -116,11 +125,13 @@ export async function POST(req: NextRequest) {
       success: true,
       videoUrl,
       videoEngine: resolvedEngine,
+      fallbackReason: validation.fallbackReason || null,
+      quota: validation.quota,
       motionStyle,
       postId,
     });
   } catch (err: any) {
-    console.error("[API /ai/image-to-video] Error generando video vía webhook:", err);
+    console.error("[API /ai/image-to-video] Error generando video:", err);
     return NextResponse.json(
       { error: err.message || "Error al procesar el video con nuestros agentes." },
       { status: 500 }

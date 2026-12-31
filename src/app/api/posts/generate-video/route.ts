@@ -66,12 +66,11 @@ export async function POST(req: NextRequest) {
     });
 
     if (!validation.allowed) {
-      // Fallback automático a Remotion cuando se agotó la cuota mensual de Video Premium
+      // Fallback automático a Remotion cuando se agotó la cuota mensual de Video Premium o el tope diario
       const isQuotaExhausted =
-        validation.code === 'QUOTA_EXCEEDED' ||
-        validation.code === 'MONTHLY_LIMIT_REACHED' ||
-        validation.httpStatus === 403 ||
-        validation.httpStatus === 429;
+        validation.code === 'USER_VIDEO_QUOTA_EXCEEDED' ||
+        validation.code === 'DAILY_VIDEO_CAPACITY_REACHED' ||
+        validation.httpStatus === 403;
 
       if (isQuotaExhausted) {
         await postRef.update({ isGeneratingImage: true });

@@ -30,7 +30,9 @@ export async function POST(req: NextRequest) {
       isCommercialPoster,
       feedAudit,
       selectedFormats,
-      onlyNicheRadar
+      onlyNicheRadar,
+      startDate,
+      startTime
     } = await req.json();
 
     if (!goal) {
@@ -278,6 +280,26 @@ export async function POST(req: NextRequest) {
         }
     }
     
+    // Cargar horarios de videos ya agendados en la plataforma (todos los clientes) como primer filtro anti-colisión
+    const {
+        loadUpcomingScheduledVideoSlots,
+        buildBusyVideoSlotsPromptContext,
+        spreadStrategyVideoSlots,
+    } = await import('../../../../lib/video-schedule-guard');
+
+    const resolvedStartDateStr =
+        typeof startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(startDate.trim())
+            ? startDate.trim()
+            : new Date().toISOString().slice(0, 10);
+
+    const existingVideoSlots = maxVideos > 0
+        ? await loadUpcomingScheduledVideoSlots({ windowDays: 35 })
+        : { countByDayKey: {}, timestampsMs: [] };
+
+    const busyVideoSlotsContext = maxVideos > 0
+        ? buildBusyVideoSlotsPromptContext(existingVideoSlots)
+        : "";
+
     const result = await runProfessionalStrategyWorkflow(
         businessType || "General",
         goalName || goal,
@@ -298,7 +320,8 @@ export async function POST(req: NextRequest) {
         remainingImages,
         Boolean(isCommercialPoster),
         feedAudit || null,
-        userAllowedFormats
+        userAllowedFormats,
+        busyVideoSlotsContext
     );
 
     // Normalizar promociones, imágenes CON texto vs SIN texto y formato tipográfico óptimo por Agente Director de Arte
@@ -375,10 +398,35 @@ export async function POST(req: NextRequest) {
         };
     }));
 
-    console.log(`[STRATEGY] LangGraph Strategy generated successfully for plan ${userPlan} (posts: ${effectivePosts}, maxVideos: ${maxVideos}, remPosts: ${remainingPosts}, remVideos: ${remainingVideos}, remImages: ${remainingImages}).`);
+    // Filtro determinista anti-colisión de horarios de video contra todos los videos agendados en la plataforma
+    const spreadResult = maxVideos > 0
+        ? spreadStrategyVideoSlots(normalizedStrategy, {
+            startDateStr: resolvedStartDateStr,
+            existingIndex: existingVideoSlots,
+        })
+        : {
+            strategy: normalizedStrategy,
+            adjustedCount: 0,
+            totalVideos: 0,
+            overflowToFfmpegCount: 0,
+        };
+
+    const finalStrategy = spreadResult.strategy;
+
+    console.log(
+        `[STRATEGY] LangGraph Strategy generated successfully for plan ${userPlan} ` +
+        `(posts: ${effectivePosts}, maxVideos: ${maxVideos}, videosAjustados: ${spreadResult.adjustedCount}/${spreadResult.totalVideos}, remPosts: ${remainingPosts}, remVideos: ${remainingVideos}, remImages: ${remainingImages}).`
+    );
     return NextResponse.json({ 
-        strategy: normalizedStrategy,
+        strategy: finalStrategy,
         analysis: result.analysis,
+        videoScheduling: {
+            totalVideos: spreadResult.totalVideos,
+            adjustedCount: spreadResult.adjustedCount,
+            overflowToFfmpegCount: spreadResult.overflowToFfmpegCount,
+            startDateUsed: resolvedStartDateStr,
+            startTimeUsed: startTime || null,
+        },
         quotaInfo: {
             plan: userPlan,
             postsLimit,
