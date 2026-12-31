@@ -171,6 +171,12 @@ export default function AdminPlansPage() {
                 });
             }
 
+            if (field === 'price') {
+                const numericPrice = Number(value) || 0;
+                updatedPlan.annualPrice = numericPrice * 10;
+                (updatedPlan as any).annualMonthlyPrice = Math.round((numericPrice * 10) / 12);
+            }
+
             return { ...prev, [planId]: updatedPlan };
         });
     };
@@ -413,7 +419,7 @@ export default function AdminPlansPage() {
                                     </div>
                                     
                                     <div>
-                                        <p className="text-[10px] font-black text-emerald-300 uppercase tracking-widest mb-1">Pago Anual (Único)</p>
+                                        <p className="text-[10px] font-black text-emerald-300 uppercase tracking-widest mb-1">Pago Anual (Único · 2 meses gratis)</p>
                                         <div className="flex items-baseline gap-2">
                                             <span className="text-slate-300 text-sm">$</span>
                                             <input

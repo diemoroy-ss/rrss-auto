@@ -8,3 +8,7 @@ Siempre que generes copys, guiones, textos para redes sociales, emails o estrate
 3. **Tono directo ("tú a tú")**: Escribe con variaciones de ritmo en las oraciones, tono cercano y lenguaje natural sin relleno corporativo.
 4. **Terminología de Agentes, No Inteligencia Artificial**: En cualquier post, copy, estrategia, reporte o radar de nicho que se genere, NUNCA indiques que el trabajo fue realizado por "IA" o "Inteligencia Artificial". Tampoco hables de "lo que se puede hacer con IA". Siempre utiliza el término "nuestros agentes" o simplemente habla como un equipo de agentes especializados.
 
+## Reglas de Precios y Planes
+- **Descuento Plan Anual (2 meses gratis)**: Siempre que se definan o modifiquen precios mensuales de planes, el **Pago Anual (Único)** debe descontar exactamente **2 meses del total** (`annualPrice = price * 10`), y su equivalente mensual anual se calcula como `Math.round((price * 10) / 12)`.
+
+

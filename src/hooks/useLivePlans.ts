@@ -73,12 +73,13 @@ export function useLivePlans() {
         ? dbPlan.price
         : fallbackMonthly;
 
+    // Regla oficial: plan anual siempre descuenta 2 meses del total (paga 10 meses)
     const annualSingle =
       typeof dbPlan?.annualPrice === "number" && dbPlan.annualPrice > 0
         ? dbPlan.annualPrice
         : fallbackAnnualSingle && fallbackAnnualSingle > 0 && monthly === fallbackMonthly
         ? fallbackAnnualSingle
-        : Math.round(monthly * 12 * 0.9);
+        : monthly * 10;
 
     const annualMonthly =
       typeof dbPlan?.annualMonthlyPrice === "number" && dbPlan.annualMonthlyPrice > 0
