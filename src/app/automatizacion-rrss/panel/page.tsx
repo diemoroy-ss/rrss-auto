@@ -105,19 +105,12 @@ export default function RrssDashboard() {
   const [isUploadingBaseImage, setIsUploadingBaseImage] = useState(false);
   const [isGeneratingStyledImage, setIsGeneratingStyledImage] = useState(false);
 
-  // Posts para la vista de calendario: incluye siempre los publicados (respetando filtro de red)
+  // Posts para la vista de calendario: muestra siempre confirmados, borradores, publicados y con error (respetando filtro de red)
   const calendarPosts = useMemo(() => {
     const seen = new Set<string>();
     const result: SocialPost[] = [];
-    for (const p of dashboard.statusAndNetworkPosts) {
-      if (!seen.has(p.id)) {
-        seen.add(p.id);
-        result.push(p);
-      }
-    }
     for (const p of dashboard.combinedPosts) {
       if (seen.has(p.id)) continue;
-      if (getPostStatusBucket(p) !== "published") continue;
       if (dashboard.networkFilter !== "all") {
         const nets = getPostNetworks(p);
         if (!nets.includes(dashboard.networkFilter)) continue;
@@ -126,7 +119,7 @@ export default function RrssDashboard() {
       result.push(p);
     }
     return result;
-  }, [dashboard.statusAndNetworkPosts, dashboard.combinedPosts, dashboard.networkFilter]);
+  }, [dashboard.combinedPosts, dashboard.networkFilter]);
 
   // --- Hook de acciones ---
   const actions = usePostActions({
