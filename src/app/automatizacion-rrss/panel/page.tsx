@@ -4,7 +4,8 @@ import { useState, useEffect, useMemo } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { format } from "date-fns";
 import { CalendarDays, LayoutGrid } from "lucide-react";
-import { auth } from "../../../lib/firebase";
+import { auth, db } from "../../../lib/firebase";
+import { deleteDoc, doc } from "firebase/firestore";
 import { useProfile } from "../../../contexts/ProfileContext";
 
 // Hooks
@@ -303,11 +304,59 @@ export default function RrssDashboard() {
                 Tarjetas
               </button>
             </div>
-            <span className="text-[11px] font-bold text-slate-400">
-              {viewMode === "calendar"
-                ? "Arrastra tus posts entre fechas o edita la hora directamente"
-                : `${dashboard.filteredPosts.length} ${dashboard.filteredPosts.length === 1 ? "publicación" : "publicaciones"}`}
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              {(() => {
+                const pendingOrErrorPosts = dashboard.posts.filter(
+                  (p) => p.status !== "published"
+                );
+                if (pendingOrErrorPosts.length === 0) return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmModalState({
+                        title: "Limpiar programados y con error",
+                        message: `¿Seguro que quieres eliminar las ${pendingOrErrorPosts.length} publicaciones programadas sin ejecutar y con error? Las publicaciones ya publicadas no se verán afectadas.`,
+                        type: "error",
+                        confirmText: `Eliminar (${pendingOrErrorPosts.length})`,
+                        onConfirm: async () => {
+                          setConfirmModalState(null);
+                          try {
+                            await Promise.all(
+                              pendingOrErrorPosts.map((p) =>
+                                deleteDoc(doc(db, "social_posts", p.id))
+                              )
+                            );
+                            pendingOrErrorPosts.forEach((p) =>
+                              dashboard.removePostFromCache(p.id, false)
+                            );
+                            setMessage({
+                              type: "success",
+                              text: `Se eliminaron ${pendingOrErrorPosts.length} publicaciones pendientes/con error.`,
+                            });
+                          } catch (err) {
+                            console.error("Error cleaning pending/error posts:", err);
+                            setMessage({
+                              type: "error",
+                              text: "No se pudieron eliminar algunas publicaciones. Intenta nuevamente.",
+                            });
+                          }
+                        },
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-black transition-all cursor-pointer"
+                  >
+                    <span>🗑️</span>
+                    Limpiar pendientes / con error ({pendingOrErrorPosts.length})
+                  </button>
+                );
+              })()}
+              <span className="text-[11px] font-bold text-slate-400">
+                {viewMode === "calendar"
+                  ? "Arrastra tus posts entre fechas o edita la hora directamente"
+                  : `${dashboard.filteredPosts.length} ${dashboard.filteredPosts.length === 1 ? "publicación" : "publicaciones"}`}
+              </span>
+            </div>
           </div>
 
           {/* Vista Calendario o Grid único de posts */}
