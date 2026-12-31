@@ -619,3 +619,145 @@ export async function enhanceVideoBufferWithTextAndSubtitles(params: {
     }
   }
 }
+
+export interface CarouselSlideshowParams {
+  postId: string;
+  userId?: string;
+  imageUrls: string[];
+  secondsPerSlide?: number;
+  rubro?: string;
+}
+
+/**
+ * Convierte 1 o más imágenes (carrusel o post estático) en un video MP4 vertical 9:16
+ * con fondo difuminado, transiciones suaves y música de fondo, listo para TikTok (FILE_UPLOAD)
+ * y YouTube Shorts sin requerir verificación de dominios en TikTok Developers.
+ */
+export async function buildCarouselSlideshowVideo(params: CarouselSlideshowParams): Promise<string> {
+  const { postId, userId, imageUrls, secondsPerSlide = 3 } = params;
+  const cleanUrls = (imageUrls || []).filter((u) => typeof u === 'string' && u.startsWith('http'));
+  if (cleanUrls.length === 0) {
+    throw new Error('Se requiere al menos una imagen válida para generar el video slideshow.');
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `tenvika-slideshow-${postId}-`));
+  try {
+    const localImages: string[] = [];
+    for (let i = 0; i < cleanUrls.length; i++) {
+      const res = await fetch(cleanUrls[i]);
+      if (!res.ok) {
+        throw new Error(`No se pudo descargar la imagen ${i + 1} para slideshow (HTTP ${res.status})`);
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      const contentType = res.headers.get('content-type') || '';
+      const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg';
+      const imgPath = path.join(tmpDir, `slide_${i}.${ext}`);
+      fs.writeFileSync(imgPath, buf);
+      localImages.push(imgPath);
+    }
+
+    // Buscar música de fondo opcional en public/audio
+    const audioDir = path.join(process.cwd(), 'public', 'audio');
+    const audioFiles = listFilesByExt(audioDir, ['.mp3', '.m4a', '.wav', '.aac']);
+    const bgAudioPath = audioFiles.length > 0 ? audioFiles[Math.floor(Math.random() * audioFiles.length)] : null;
+
+    const slideDur = Math.max(2, Math.min(6, secondsPerSlide));
+    const fadeDur = localImages.length > 1 ? 0.5 : 0;
+    const totalDuration =
+      localImages.length === 1
+        ? Math.max(5, slideDur)
+        : localImages.length * slideDur - (localImages.length - 1) * fadeDur;
+
+    const args: string[] = ['-y'];
+    for (const imgPath of localImages) {
+      args.push('-loop', '1', '-t', String(localImages.length === 1 ? totalDuration : slideDur), '-i', imgPath);
+    }
+
+    const audioInputIdx = localImages.length;
+    if (bgAudioPath) {
+      args.push('-stream_loop', '-1', '-i', bgAudioPath);
+    } else {
+      args.push('-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100');
+    }
+
+    // Cada imagen se compone en 1080x1920 con fondo blur + imagen centrada nítida (sin barras negras)
+    const filterParts: string[] = [];
+    for (let i = 0; i < localImages.length; i++) {
+      filterParts.push(
+        `[${i}:v]split=2[bg${i}][fg${i}];` +
+          `[bg${i}]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5,setsar=1[bgb${i}];` +
+          `[fg${i}]scale=1080:1920:force_original_aspect_ratio=decrease,setsar=1[fgs${i}];` +
+          `[bgb${i}][fgs${i}]overlay=(W-w)/2:(H-h)/2,fps=30,format=yuv420p[v${i}]`
+      );
+    }
+
+    let finalVideoLabel = '[v0]';
+    if (localImages.length > 1) {
+      let prevLabel = '[v0]';
+      for (let i = 1; i < localImages.length; i++) {
+        const offset = Number((i * (slideDur - fadeDur)).toFixed(2));
+        const outLabel = i === localImages.length - 1 ? '[vout]' : `[vx${i}]`;
+        filterParts.push(
+          `${prevLabel}[v${i}]xfade=transition=fade:duration=${fadeDur}:offset=${offset}${outLabel}`
+        );
+        prevLabel = outLabel;
+      }
+      finalVideoLabel = '[vout]';
+    }
+
+    const fadeOutStart = Math.max(0, Number((totalDuration - 1.0).toFixed(2)));
+    const audioFilter = bgAudioPath
+      ? `[${audioInputIdx}:a]volume=0.35,afade=t=out:st=${fadeOutStart}:d=1.0[aout]`
+      : `[${audioInputIdx}:a]anull[aout]`;
+    filterParts.push(audioFilter);
+
+    const outPath = path.join(tmpDir, 'slideshow.mp4');
+    args.push(
+      '-filter_complex',
+      filterParts.join(';'),
+      '-map',
+      finalVideoLabel,
+      '-map',
+      '[aout]',
+      '-t',
+      String(Number(totalDuration.toFixed(2))),
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-crf',
+      '22',
+      '-pix_fmt',
+      'yuv420p',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '128k',
+      '-movflags',
+      '+faststart',
+      outPath
+    );
+
+    await execFileAsync('ffmpeg', args);
+    const mp4Buffer = fs.readFileSync(outPath);
+
+    const bucket = adminStorage.bucket();
+    const safeUser = userId || 'anon';
+    const storagePath = `users/${safeUser}/slideshows/${postId}_${Date.now()}.mp4`;
+    const file = bucket.file(storagePath);
+    await file.save(mp4Buffer, {
+      metadata: {
+        contentType: 'video/mp4',
+        cacheControl: 'public, max-age=31536000',
+      },
+    });
+    await file.makePublic();
+    return `https://storage.googleapis.com/${bucket.name}/${storagePath}`;
+  } finally {
+    try {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      // Ignorar limpieza temporal
+    }
+  }
+}

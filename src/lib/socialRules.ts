@@ -33,6 +33,13 @@ export const DEFAULT_SOCIAL_RULES: SocialRules = {
           max_chars: 4000,
           max_hashtags: 5,
           video_max_duration_sec: 600
+        },
+        carousel: {
+          label: "Carrusel (Video Automático)",
+          allowed_media: ["image"],
+          aspect_ratio: ["9:16", "4:5", "3:4", "1:1"],
+          max_chars: 4000,
+          max_hashtags: 5
         }
       }
     },

@@ -11,6 +11,7 @@ export default function NetworkSwitcher() {
     profiles,
     setActiveProfile,
     addProfile,
+    deleteProfile,
     isBusiness,
     loading,
     planConfig,
@@ -74,6 +75,11 @@ export default function NetworkSwitcher() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Deletion state
+  const [profileToDelete, setProfileToDelete] = useState<{ id: string; name: string; icon?: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
   const emojis = [
     '🏢', '🚀', '⚡', '🎯', '💼', '🛍️',
     '🍽️', '☕', '🍕', '🍰', '🍔', '🍷',
@@ -97,6 +103,20 @@ export default function NetworkSwitcher() {
         setError(e?.message || "Error al crear la cuenta. Inténtalo nuevamente.");
      } finally {
         setIsSubmitting(false);
+     }
+  };
+
+  const handleConfirmDelete = async () => {
+     if (!profileToDelete) return;
+     setIsDeleting(true);
+     setDeleteError("");
+     try {
+        await deleteProfile(profileToDelete.id);
+        setProfileToDelete(null);
+     } catch (e: any) {
+        setDeleteError(e?.message || "Error al eliminar la cuenta. Inténtalo nuevamente.");
+     } finally {
+        setIsDeleting(false);
      }
   };
 
@@ -168,24 +188,42 @@ export default function NetworkSwitcher() {
                   
                   <div className="flex flex-wrap items-center justify-center gap-6 md:gap-10">
                     {displayProfiles.map(p => (
-                        <button 
-                          key={p.id}
-                          onClick={() => { setActiveProfile(p.id); setIsOpen(false); }}
-                          className="group flex flex-col items-center gap-6 transition-all hover:-translate-y-2"
-                        >
-                          <div className={`w-32 h-32 md:w-44 md:h-44 rounded-[2rem] flex items-center justify-center text-6xl md:text-7xl shadow-2xl transition-all border-4 relative overflow-hidden ${
-                            effectiveActiveProfile.id === p.id 
-                            ? 'bg-indigo-600 border-indigo-400 shadow-indigo-600/50 scale-105' 
-                            : 'bg-slate-800 border-slate-700/50 group-hover:border-slate-500 shadow-xl opacity-80 group-hover:opacity-100'
-                          }`}>
-                            {/* Glow effect for active profile */}
-                            {effectiveActiveProfile.id === p.id && <div className="absolute inset-0 bg-white/20 animate-pulse mix-blend-overlay"></div>}
-                            <span className="relative z-10">{p.icon || '🏢'}</span>
-                          </div>
-                          <span className={`text-lg md:text-xl font-bold tracking-tight transition-colors line-clamp-1 max-w-[140px] md:max-w-[200px] text-center px-2 ${effectiveActiveProfile.id === p.id ? 'text-white' : 'text-slate-400 group-hover:text-white'}`}>
-                            {p.name}
-                          </span>
-                        </button>
+                        <div key={p.id} className="relative group flex flex-col items-center gap-6 transition-all hover:-translate-y-2">
+                          <button 
+                            type="button"
+                            onClick={() => { setActiveProfile(p.id); setIsOpen(false); }}
+                            className="flex flex-col items-center gap-6 cursor-pointer"
+                          >
+                            <div className={`w-32 h-32 md:w-44 md:h-44 rounded-[2rem] flex items-center justify-center text-6xl md:text-7xl shadow-2xl transition-all border-4 relative overflow-hidden ${
+                              effectiveActiveProfile.id === p.id 
+                              ? 'bg-indigo-600 border-indigo-400 shadow-indigo-600/50 scale-105' 
+                              : 'bg-slate-800 border-slate-700/50 group-hover:border-slate-500 shadow-xl opacity-80 group-hover:opacity-100'
+                            }`}>
+                              {/* Glow effect for active profile */}
+                              {effectiveActiveProfile.id === p.id && <div className="absolute inset-0 bg-white/20 animate-pulse mix-blend-overlay"></div>}
+                              <span className="relative z-10">{p.icon || '🏢'}</span>
+                            </div>
+                            <span className={`text-lg md:text-xl font-bold tracking-tight transition-colors line-clamp-1 max-w-[140px] md:max-w-[200px] text-center px-2 ${effectiveActiveProfile.id === p.id ? 'text-white' : 'text-slate-400 group-hover:text-white'}`}>
+                              {p.name}
+                            </span>
+                          </button>
+
+                          {/* Botón eliminar cuenta (no permite eliminar la cuenta principal ni la última cuenta) */}
+                          {p.id !== "default" && displayProfiles.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteError("");
+                                setProfileToDelete({ id: p.id, name: p.name, icon: p.icon });
+                              }}
+                              title={`Eliminar cuenta ${p.name}`}
+                              className="absolute -top-2 -right-2 z-20 w-8 h-8 rounded-full bg-slate-900/90 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-600 hover:border-rose-400 flex items-center justify-center text-sm font-bold shadow-lg opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+                            >
+                              🗑️
+                            </button>
+                          )}
+                        </div>
                     ))}
 
                     {/* Botón de Agregar (para cuentas multi-marca y administradores, sin contar demos) */}
@@ -353,6 +391,53 @@ export default function NetworkSwitcher() {
                 </div>
               )}
            </div>
+        </div>
+      )}
+
+      {/* MODAL DE CONFIRMACIÓN PARA ELIMINAR CUENTA */}
+      {profileToDelete && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 p-6 md:p-8 shadow-2xl text-center">
+            <div className="mx-auto mb-4 w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-3xl">
+              {profileToDelete.icon || "🏢"}
+            </div>
+            <h3 className="text-2xl font-black text-white mb-2">
+              ¿Eliminar &ldquo;{profileToDelete.name}&rdquo;?
+            </h3>
+            <p className="text-sm text-slate-300 mb-6">
+              Esta cuenta se quitará de tu selector de perfiles. Esta acción no se puede deshacer.
+            </p>
+            {deleteError && (
+              <div className="mb-4 rounded-xl bg-rose-500/20 border border-rose-500/40 px-4 py-2.5 text-xs font-semibold text-rose-200">
+                {deleteError}
+              </div>
+            )}
+            <div className="flex gap-3">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => {
+                  setProfileToDelete(null);
+                  setDeleteError("");
+                }}
+                className="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+                className="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:bg-rose-800 text-white font-black text-sm shadow-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isDeleting ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  "Sí, eliminar"
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

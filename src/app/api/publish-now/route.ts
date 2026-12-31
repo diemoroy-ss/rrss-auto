@@ -504,6 +504,40 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
     );
     let videoUrl = post.videoUrl || post.mediaUrl || (isDirectVideoMedia ? post.imageUrl : (isReel ? null : imageUrl));
 
+    // Si el post es de imágenes (carrusel o imagen única) y se publicará en TikTok o YouTube Shorts,
+    // convertimos automáticamente las imágenes en un video MP4 vertical 9:16 con FFmpeg.
+    const needsSlideshowVideo = Boolean(
+        !isReel &&
+        !isDirectVideoMedia &&
+        (post.networks?.includes('tiktok') || post.networks?.includes('youtube'))
+    );
+    if (needsSlideshowVideo) {
+        const slideshowImages: string[] = Array.isArray(post.imageUrls) && post.imageUrls.length > 0
+            ? post.imageUrls.filter((u: any) => typeof u === 'string' && u.startsWith('http'))
+            : (imageUrl && typeof imageUrl === 'string' && imageUrl.startsWith('http') ? [imageUrl] : []);
+
+        if (slideshowImages.length > 0) {
+            try {
+                console.log(`[publishInBackground] Post ${postId}: Generando video slideshow 9:16 (${slideshowImages.length} imágenes) para TikTok/YouTube Shorts...`);
+                infoLog += `Convirtiendo ${slideshowImages.length} imagen(es) a video slideshow 9:16 para TikTok/YouTube... `;
+                const { buildCarouselSlideshowVideo } = await import('../../../lib/video-ffmpeg-builder');
+                const generatedSlideshowUrl = await buildCarouselSlideshowVideo({
+                    postId,
+                    userId: creds.uid,
+                    imageUrls: slideshowImages,
+                    secondsPerSlide: 3,
+                    rubro: targetProfile?.rubro || ''
+                });
+                videoUrl = generatedSlideshowUrl;
+                await postRef.update({ videoUrl: generatedSlideshowUrl, autoSlideshowGenerated: true });
+                console.log(`[publishInBackground] Slideshow 9:16 listo: ${generatedSlideshowUrl}`);
+            } catch (slideErr: any) {
+                console.error(`[publishInBackground] Error generando slideshow FFmpeg:`, slideErr);
+                infoLog += `Advertencia slideshow FFmpeg: ${slideErr.message}. `;
+            }
+        }
+    }
+
     try {
         if (isReel) {
             const isAlreadyFullyRendered = Boolean(
@@ -1633,7 +1667,7 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                         cleanTitle = post.title.trim();
                     } else {
                         const firstLine = (caption || '').split('\n')[0].trim();
-                        cleanTitle = firstLine || 'Video de Santisoft';
+                        cleanTitle = firstLine || 'Video de Tenvika';
                     }
 
                     cleanTitle = cleanTitle.replace(/^["']|["']$/g, '').trim();
@@ -1650,14 +1684,14 @@ async function publishInBackground(postId: string, post: any, targetProfile: any
                     // 2. Descripción completa con el copy persuasivo, datos de contacto y hashtags
                     let descText = (caption || post.copy || post.text || '').trim();
                     if (!descText.toLowerCase().includes('#shorts')) {
-                        descText += '\n\n#Shorts #SantisoftAI';
+                        descText += '\n\n#Shorts #Tenvika';
                     }
 
                     const metadata = {
                         snippet: {
                             title: titleText,
                             description: descText,
-                            tags: ['Shorts', 'SantisoftAI', 'MarketingDigital'],
+                            tags: ['Shorts', 'Tenvika', 'MarketingDigital'],
                             categoryId: '22',
                         },
                         status: {

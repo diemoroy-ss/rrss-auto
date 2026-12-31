@@ -219,6 +219,7 @@ type ProfileContextType = {
   profiles: BusinessProfile[];
   setActiveProfile: (profileId: string) => void;
   addProfile: (name: string, icon: string) => Promise<void>;
+  deleteProfile: (profileId: string) => Promise<void>;
   updateActiveProfile: (updates: Partial<BusinessProfile>) => Promise<void>;
   updateProfileById: (profileId: string, updates: Partial<BusinessProfile>) => Promise<void>;
   loadProfiles: () => Promise<void>;
@@ -246,6 +247,7 @@ const ProfileContext = createContext<ProfileContextType>({
   profiles: [],
   setActiveProfile: () => {},
   addProfile: async () => {},
+  deleteProfile: async () => {},
   updateActiveProfile: async () => {},
   updateProfileById: async () => {},
   loadProfiles: async () => {},
@@ -579,6 +581,35 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
      }
   };
 
+  const deleteProfile = async (profileId: string) => {
+     if (!auth.currentUser) return;
+     const targetUid = effectiveUserId || auth.currentUser.uid;
+     if (profileId === "default") {
+        throw new Error("No puedes eliminar tu cuenta principal.");
+     }
+     const userDocRef = doc(db, "users", targetUid);
+     const userDoc = await getDoc(userDocRef);
+     if (!userDoc.exists()) {
+        throw new Error("Usuario no encontrado.");
+     }
+     const data = userDoc.data();
+     const userProfiles: BusinessProfile[] = data.profiles || [];
+     const realProfiles = userProfiles.filter((p) => !p.isTestProfile && !p.id.startsWith("prof_test_"));
+     if (realProfiles.length <= 1) {
+        throw new Error("Debes mantener al menos una cuenta activa.");
+     }
+     const updatedProfiles = userProfiles.filter((p) => p.id !== profileId);
+     await updateDoc(userDocRef, { profiles: updatedProfiles });
+
+     if (activeProfileState?.id === profileId) {
+        const nextReal = updatedProfiles.find((p) => !p.isTestProfile && !p.id.startsWith("prof_test_")) || updatedProfiles[0];
+        if (nextReal) {
+           localStorage.setItem(`activeProfile_${targetUid}`, nextReal.id);
+        }
+     }
+     await loadProfiles();
+  };
+
   const stripUndefinedDeep = (value: any): any => {
     if (Array.isArray(value)) {
       return value
@@ -653,7 +684,8 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
       activeProfile: activeProfileState, 
       profiles, 
       setActiveProfile, 
-      addProfile, 
+      addProfile,
+      deleteProfile, 
       updateActiveProfile,
       updateProfileById,
       loadProfiles, 

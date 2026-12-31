@@ -113,6 +113,8 @@ export default function CalendarView({
 
   // Drag & Drop state
   const [draggedPostId, setDraggedPostId] = useState<string | null>(null);
+  const [expandedDateKey, setExpandedDateKey] = useState<string | null>(null);
+  const MAX_VISIBLE_PER_DAY = 2;
   const [dragOverDateKey, setDragOverDateKey] = useState<string | null>(null);
   const [savingPostId, setSavingPostId] = useState<string | null>(null);
 
@@ -376,9 +378,9 @@ export default function CalendarView({
                     </div>
                   )}
 
-                  {/* Lista de posts del día */}
+                  {/* Lista de posts del día (máx 2 visibles para no deformar la grilla) */}
                   <div className="flex flex-col gap-1.5 flex-1">
-                    {dayPosts.map((post) => {
+                    {dayPosts.slice(0, MAX_VISIBLE_PER_DAY).map((post) => {
                       const postDate = getPostRelevantDate(post);
                       const timeStr = postDate ? format(postDate, "HH:mm") : "--:--";
                       const statusBucket = getPostStatusBucket(post);
@@ -530,6 +532,16 @@ export default function CalendarView({
                         </div>
                       );
                     })}
+
+                    {dayPosts.length > MAX_VISIBLE_PER_DAY && (
+                      <button
+                        type="button"
+                        onClick={() => setExpandedDateKey(dateKey)}
+                        className="w-full py-1.5 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 text-indigo-700 text-[11px] font-black transition-colors cursor-pointer flex items-center justify-center gap-1 shadow-2xs"
+                      >
+                        +{dayPosts.length - MAX_VISIBLE_PER_DAY} más en este día
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -559,6 +571,167 @@ export default function CalendarView({
           Tip: arrastra cualquier tarjeta a otro día para reagendar al instante
         </span>
       </div>
+
+      {/* Modal de día expandido cuando hay más de 2 publicaciones */}
+      {expandedDateKey && (() => {
+        const modalPosts = postsByDateKey.get(expandedDateKey) ?? [];
+        const [yr, mo, dy] = expandedDateKey.split("-").map(Number);
+        const modalDateObj = new Date(yr, (mo || 1) - 1, dy || 1);
+        return (
+          <div
+            className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+            onClick={() => setExpandedDateKey(null)}
+          >
+            <div
+              className="w-full max-w-2xl max-h-[82vh] bg-white rounded-3xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <CalendarIcon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-slate-900 capitalize">
+                      {format(modalDateObj, "EEEE d 'de' MMMM yyyy", { locale: es })}
+                    </h3>
+                    <p className="text-xs font-medium text-slate-500">
+                      {modalPosts.length} {modalPosts.length === 1 ? "publicación" : "publicaciones"} · Haz clic en la hora para editar o en una tarjeta para abrir
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExpandedDateKey(null)}
+                  className="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                  title="Cerrar"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {modalPosts.map((post) => {
+                  const postDate = getPostRelevantDate(post);
+                  const timeStr = postDate ? format(postDate, "HH:mm") : "--:--";
+                  const statusBucket = getPostStatusBucket(post);
+                  const isEditable = statusBucket !== "published" && savingPostId !== post.id;
+                  const isSaving = savingPostId === post.id;
+                  const isEditingTime = editingTimePostId === post.id;
+                  const accent = getPostFormatAccent(post);
+                  const thumb = getPostThumbnail(post);
+                  const networks = getPostNetworks(post);
+
+                  return (
+                    <div
+                      key={post.id}
+                      onClick={() => !isEditingTime && onClickPost(post)}
+                      className={`group relative rounded-2xl border p-3 transition-all shadow-2xs hover:shadow-md cursor-pointer ${accent.border} ${accent.bg}`}
+                    >
+                      {isSaving && (
+                        <div className="absolute inset-0 bg-white/80 backdrop-blur-[1px] rounded-2xl flex items-center justify-center z-20">
+                          <Loader2 className="w-4 h-4 text-indigo-600 animate-spin" />
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        {isEditingTime ? (
+                          <form
+                            onSubmit={(e) => saveTimeEditor(e, post)}
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center gap-1 z-10"
+                          >
+                            <input
+                              type="time"
+                              value={editingTimeValue}
+                              onChange={(e) => setEditingTimeValue(e.target.value)}
+                              autoFocus
+                              className="w-[82px] text-xs font-bold text-slate-800 bg-white border border-indigo-400 rounded-md px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                            />
+                            <button
+                              type="submit"
+                              title="Guardar hora"
+                              className="p-1 rounded bg-indigo-600 text-white hover:bg-indigo-700"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelTimeEditor}
+                              title="Cancelar"
+                              className="p-1 rounded bg-slate-200 text-slate-600 hover:bg-slate-300"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </form>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) =>
+                              isEditable ? openTimeEditor(e, post) : e.stopPropagation()
+                            }
+                            title={isEditable ? "Haz clic para cambiar la hora" : "Hora de publicación"}
+                            className={`inline-flex items-center gap-1 text-xs font-black px-2 py-0.5 rounded-lg transition-colors ${
+                              statusBucket === "published"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-white/90 text-slate-700 hover:bg-indigo-100 hover:text-indigo-700 border border-slate-200/70"
+                            }`}
+                          >
+                            <Clock className="w-3 h-3" />
+                            {timeStr}
+                          </button>
+                        )}
+
+                        <div className="flex items-center gap-1">
+                          {networks.slice(0, 4).map((net) => (
+                            <NetworkIcon key={net} network={net} postId={post.id} />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-2.5">
+                        {thumb && (
+                          <img
+                            src={thumb}
+                            alt=""
+                            className="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200/70 bg-slate-100"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-slate-800 line-clamp-2 leading-snug">
+                            {post.idea || post.title || post.postText || "Sin título"}
+                          </p>
+                          <div className="flex items-center justify-between mt-1.5">
+                            <span className="text-[10px] font-bold text-slate-500">
+                              {getPostTypeLabel(post)}
+                            </span>
+                            {isEditable ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onOpenRescheduleModal(post);
+                                }}
+                                className="text-[10px] font-black text-indigo-600 hover:underline cursor-pointer"
+                              >
+                                Mover fecha
+                              </button>
+                            ) : statusBucket === "published" ? (
+                              <span className="text-[10px] font-black text-emerald-600">
+                                ✓ Publicado
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
