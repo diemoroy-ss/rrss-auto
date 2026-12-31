@@ -1973,7 +1973,7 @@ function VideoPoCContent() {
                         <span>Video Premium (Omni)</span>
                       </div>
                       <p className={`text-[10px] mt-0.5 leading-tight ${videoRenderMode === "omni" ? "text-slate-900 font-semibold" : "text-slate-400"}`}>
-                        Video cinematográfico generativo (usa cuota premium del plan).
+                        Video cinematográfico (usa cuota premium). Al agotarse, nuestros agentes continúan generando Reels animados.
                       </p>
                     </button>
 

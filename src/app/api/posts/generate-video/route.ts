@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '../../../../lib/firebase-admin';
 import { generatePremiumVideoWithAgent } from '../../../../lib/agents/agent-video-premium';
-import { isAdminAdmin } from '../../../../lib/quota-admin';
+import { generateReelWithAgent } from '../../../../lib/agents/agent-reel';
+import { isAdminAdmin, logAiGenerationAdmin } from '../../../../lib/quota-admin';
+import { validateManualVideoGeneration } from '../../../../lib/video-schedule-guard';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -52,6 +54,78 @@ export async function POST(req: NextRequest) {
       profiles[0] ||
       {};
 
+    const requestedEngine: 'auto' | 'omni' | 'ffmpeg' =
+      videoEngine === 'ffmpeg' ? 'ffmpeg' : videoEngine === 'omni' ? 'omni' : 'auto';
+
+    // Validar cuota mensual del usuario + capacidad diaria (RPD) + capacidad del momento (RPM)
+    const validation = await validateManualVideoGeneration({
+      userId: post.userId,
+      userEmail: isAdmin ? decoded.email : userData.email || decoded.email || '',
+      userPlan: userData.plan || 'free',
+      requestedEngine,
+    });
+
+    if (!validation.allowed) {
+      // Fallback automático a Remotion cuando se agotó la cuota mensual de Video Premium
+      const isQuotaExhausted =
+        validation.code === 'QUOTA_EXCEEDED' ||
+        validation.code === 'MONTHLY_LIMIT_REACHED' ||
+        validation.httpStatus === 403 ||
+        validation.httpStatus === 429;
+
+      if (isQuotaExhausted) {
+        await postRef.update({ isGeneratingImage: true });
+        try {
+          const { videoUrl } = await generateReelWithAgent({
+            postId,
+            post,
+            targetProfile,
+            userId: post.userId,
+          });
+          await postRef.update({
+            imageUrl: videoUrl,
+            videoUrl,
+            isGeneratingImage: false,
+            videoEngineUsed: 'remotion',
+          });
+          return NextResponse.json({
+            success: true,
+            videoUrl,
+            engineUsed: 'remotion',
+            fallbackNotice:
+              'Ya utilizaste tu cuota mensual de Video Premium. Este video fue generado con nuestros agentes en formato Reel animado.',
+          });
+        } catch (remotionErr: any) {
+          await postRef.update({ isGeneratingImage: false });
+          return NextResponse.json(
+            {
+              error:
+                remotionErr?.message ||
+                'No se pudo generar el video con nuestros agentes en este momento.',
+            },
+            { status: 500 }
+          );
+        }
+      }
+
+      return NextResponse.json(
+        {
+          error: validation.error || 'No hay capacidad disponible para generar este video en este momento.',
+          code: validation.code,
+          retryAfterSeconds: validation.retryAfterSeconds,
+          quota: validation.quota,
+        },
+        {
+          status: validation.httpStatus || 429,
+          headers: validation.retryAfterSeconds
+            ? { 'Retry-After': String(validation.retryAfterSeconds) }
+            : undefined,
+        }
+      );
+    }
+
+    const effectiveEngine = validation.resolvedEngine;
+
     await postRef.update({ isGeneratingImage: true });
 
     try {
@@ -77,7 +151,7 @@ export async function POST(req: NextRequest) {
         imageUrl: resolvedBaseImage,
         promptOverride: post.videoPrompt || undefined,
         motionStyle: post.videoCommand || post.videoMotionStyle || 'cinematic_slow_push_in',
-        videoEngine: videoEngine === 'ffmpeg' ? 'ffmpeg' : videoEngine === 'omni' ? 'omni' : 'auto',
+        videoEngine: effectiveEngine,
       });
 
       await postRef.update({
@@ -87,9 +161,25 @@ export async function POST(req: NextRequest) {
         isGeneratingImage: false,
         publishError: null,
         videoGeneratedAt: new Date().toISOString(),
+        videoEngine: effectiveEngine,
       });
 
-      return NextResponse.json({ success: true, videoUrl });
+      if (effectiveEngine === 'omni' && post.userId && post.userId !== 'system') {
+        await logAiGenerationAdmin(post.userId, post.profileId || 'default', 'video', {
+          postId,
+          videoUrl,
+          videoEngine: effectiveEngine,
+          source: 'posts/generate-video',
+        }).catch((err) => console.warn('[api/posts/generate-video] Error logging video quota:', err));
+      }
+
+      return NextResponse.json({
+        success: true,
+        videoUrl,
+        videoEngine: effectiveEngine,
+        fallbackReason: validation.fallbackReason || null,
+        quota: validation.quota,
+      });
     } catch (genErr: any) {
       await postRef.update({ isGeneratingImage: false }).catch(() => {});
       throw genErr;

@@ -35,12 +35,12 @@ export async function renderAndUploadReel(post: any, userId: string, postId: str
         ignoreRegisterRootWarning: true,
     } as any);
 
-    // 2.1 Calcular duración requerida por la locución para evitar cortes (máximo 10s estricto)
+    // 2.1 Calcular duración requerida por la locución para evitar cortes (hasta 30s en Remotion)
     const wordCount = (post.audioScript || '').trim().split(/\s+/).filter(Boolean).length;
-    const estimatedAudioSec = wordCount > 0 ? Math.min(10, Math.ceil((wordCount / 2.2) + 1.5)) : 9.5;
-    const rawSceneSec = Math.min(10, (post.scenes || []).reduce((acc: number, s: any) => acc + (s.duration || 3.2), 0) || 9.5);
-    // Duración máxima estricta de 10 segundos
-    const finalTotalSec = Math.min(10, Math.max(rawSceneSec, estimatedAudioSec));
+    const estimatedAudioSec = wordCount > 0 ? Math.min(30, Math.ceil((wordCount / 2.2) + 1.8)) : 9.5;
+    const rawSceneSec = Math.min(30, (post.scenes || []).reduce((acc: number, s: any) => acc + (s.duration || 3.2), 0) || 9.5);
+    // Ajustar duración al audio real (máximo 30 segundos para evitar cortes de voz)
+    const finalTotalSec = Math.min(30, Math.max(rawSceneSec, estimatedAudioSec));
 
     const sceneCount = (post.scenes || []).length || 1;
     const adjustedSceneDuration = Math.round((finalTotalSec / sceneCount) * 10) / 10;
@@ -48,7 +48,7 @@ export async function renderAndUploadReel(post: any, userId: string, postId: str
         ...s,
         duration: adjustedSceneDuration
     }));
-    const totalDurationInFrames = Math.min(300, Math.ceil(finalTotalSec * 30));
+    const totalDurationInFrames = Math.min(900, Math.ceil(finalTotalSec * 30));
 
     console.log(`[VideoRenderer] Duración calibrada: ${finalTotalSec}s (${totalDurationInFrames} frames) para ${wordCount} palabras.`);
 
