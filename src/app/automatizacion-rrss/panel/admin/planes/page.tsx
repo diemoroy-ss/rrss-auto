@@ -353,21 +353,21 @@ export default function AdminPlansPage() {
                                             type="text"
                                             value={activePlan.name}
                                             onChange={(e) => handleUpdatePlanValue(selectedPlanId, 'name', e.target.value)}
-                                            className="bg-transparent text-2xl font-black outline-none border-b-2 border-transparent focus:border-indigo-400 transition-all w-full"
+                                            className="bg-slate-800/70 !text-white placeholder:text-slate-400 text-2xl font-black outline-none border-b-2 border-slate-700 focus:border-indigo-400 rounded-lg px-2.5 py-1 transition-all w-full"
                                         />
                                     </div>
-                                    <span className="text-[10px] font-black bg-white/10 px-3 py-1 rounded-full">{selectedPlanId}</span>
+                                    <span className="text-[10px] font-black bg-white/10 text-white px-3 py-1 rounded-full">{selectedPlanId}</span>
                                 </div>
                                 <div className="flex flex-col gap-4 mt-2">
                                     <div>
                                         <p className="text-[10px] font-black text-indigo-300 uppercase tracking-widest mb-1">Pago Mensual (Recurrente)</p>
                                         <div className="flex items-baseline gap-2">
-                                            <span className="text-slate-400 text-sm">$</span>
+                                            <span className="text-slate-300 text-sm">$</span>
                                             <input
                                                 type="number"
                                                 value={activePlan.price}
                                                 onChange={(e) => handleUpdatePlanValue(selectedPlanId, 'price', parseInt(e.target.value) || 0)}
-                                                className="bg-transparent text-3xl font-black outline-none focus:text-indigo-400 transition-all w-40"
+                                                className="bg-slate-800/70 !text-white text-3xl font-black outline-none border border-slate-700 focus:border-indigo-400 rounded-lg px-2.5 py-1 transition-all w-44"
                                             />
                                         </div>
                                     </div>
@@ -375,12 +375,12 @@ export default function AdminPlansPage() {
                                     <div>
                                         <p className="text-[10px] font-black text-emerald-300 uppercase tracking-widest mb-1">Pago Anual (Único)</p>
                                         <div className="flex items-baseline gap-2">
-                                            <span className="text-slate-400 text-sm">$</span>
+                                            <span className="text-slate-300 text-sm">$</span>
                                             <input
                                                 type="number"
                                                 value={activePlan.annualPrice || 0}
                                                 onChange={(e) => handleUpdatePlanValue(selectedPlanId, 'annualPrice', parseInt(e.target.value) || 0)}
-                                                className="bg-transparent text-2xl font-black outline-none focus:text-emerald-400 transition-all w-40 text-slate-300"
+                                                className="bg-slate-800/70 !text-emerald-200 text-2xl font-black outline-none border border-slate-700 focus:border-emerald-400 rounded-lg px-2.5 py-1 transition-all w-44"
                                             />
                                         </div>
                                     </div>
@@ -389,7 +389,7 @@ export default function AdminPlansPage() {
                                     type="text"
                                     value={activePlan.tagline}
                                     onChange={(e) => handleUpdatePlanValue(selectedPlanId, 'tagline', e.target.value)}
-                                    className="bg-transparent text-[10px] text-slate-400 font-black uppercase tracking-widest outline-none border-b border-transparent focus:border-slate-600 mt-1 w-full"
+                                    className="bg-slate-800/50 !text-slate-200 placeholder:text-slate-400 text-[10px] font-black uppercase tracking-widest outline-none border-b border-slate-700 focus:border-slate-400 rounded px-2 py-1 mt-3 w-full"
                                     placeholder="Ej: AL MES"
                                 />
                             </div>
