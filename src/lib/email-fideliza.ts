@@ -71,7 +71,7 @@ export async function sendFidelizaWelcomeEmail({
           </p>
           <hr style="border: none; border-top: 1px solid #e2e8f0; margin-top: 24px;" />
           <p style="text-align: center; color: #cbd5e1; font-size: 11px; margin-top: 12px;">
-            Powered by Fideliza &bull; Santisoft
+            Powered by Fideliza &bull; TENVIKA
           </p>
         </div>
       `,

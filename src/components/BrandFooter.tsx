@@ -21,7 +21,7 @@ export default function BrandFooter() {
 
           <div className="footer-ecosystem-badge rrss-badge-footer">
             <span className="rrss-dot-pulse"></span>
-            <span>PARTE DEL ECOSISTEMA SANTISOFT</span>
+            <span>PARTE DEL ECOSISTEMA TENVIKA</span>
           </div>
 
           {/* Iconos de Redes Sociales */}
@@ -44,7 +44,7 @@ export default function BrandFooter() {
               target="_blank"
               rel="noopener noreferrer"
               className="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-blue-600 text-slate-300 hover:text-white flex items-center justify-center transition-all shadow-sm group"
-              title="Facebook Santisoft"
+              title="Facebook TENVIKA"
               aria-label="Facebook"
             >
               <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">

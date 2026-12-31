@@ -20,9 +20,9 @@
     Fide<tspan fill="#FF922B">liza</tspan>
   </text>
 
-  <!-- Subtítulo BY SOCIALPILOT -->
+  <!-- Subtítulo BY TENVIKA -->
   <text x="65" y="47" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="800" fill="#94A3B8" letter-spacing="2.6">
-    BY SOCIAL<tspan fill="#FF6B00">PILOT</tspan>
+    BY <tspan fill="#FF6B00">TENVIKA</tspan>
   </text>
 
   <defs>
