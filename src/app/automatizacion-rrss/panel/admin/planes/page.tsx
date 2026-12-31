@@ -253,14 +253,17 @@ export default function AdminPlansPage() {
         }
     };
 
-    const sortedPlanIds = Object.keys(plans).sort((a, b) => {
-        const ai = PLAN_ORDER.indexOf(a);
-        const bi = PLAN_ORDER.indexOf(b);
-        if (ai === -1 && bi === -1) return 0;
-        if (ai === -1) return 1;
-        if (bi === -1) return -1;
-        return ai - bi;
-    });
+    const LEGACY_PLAN_ALIASES = new Set(["starter", "pro", "growth", "business", "agency", "presencia"]);
+    const sortedPlanIds = Object.keys(plans)
+        .filter((k) => !LEGACY_PLAN_ALIASES.has(k))
+        .sort((a, b) => {
+            const ai = PLAN_ORDER.indexOf(a);
+            const bi = PLAN_ORDER.indexOf(b);
+            if (ai === -1 && bi === -1) return 0;
+            if (ai === -1) return 1;
+            if (bi === -1) return -1;
+            return ai - bi;
+        });
 
     const activePlan = plans[selectedPlanId];
 
