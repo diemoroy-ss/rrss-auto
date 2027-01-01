@@ -9,6 +9,10 @@ module.exports = {
       env: {
         PORT: 3003,
         NODE_ENV: "production"
+      },
+      env_production: {
+        PORT: 3003,
+        NODE_ENV: "production"
       }
     }
   ]

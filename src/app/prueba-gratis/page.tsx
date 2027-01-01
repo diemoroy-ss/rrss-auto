@@ -21,6 +21,9 @@ import {
   Mail,
   Lock,
   Tag,
+  Megaphone,
+  QrCode,
+  Gift,
 } from "lucide-react";
 
 const RUBRO_OPTIONS = [
@@ -144,35 +147,40 @@ export default function PruebaGratisPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white flex flex-col">
+    <div
+      className="theme-coral min-h-screen bg-[#F6F4EF] text-[#181715] flex flex-col selection:bg-[#E04F26]/15 selection:text-[#E04F26]"
+      style={{ fontFamily: "var(--font-manrope), sans-serif" }}
+    >
       {/* Top Bar */}
-      <header className="w-full max-w-5xl mx-auto px-5 py-6 flex items-center justify-between">
-        <Link href="/" className="hover:opacity-90 transition-opacity">
-          <TENVIKALogo height={32} width={145} />
-        </Link>
-        <Link
-          href="/login"
-          className="text-xs font-bold text-slate-300 hover:text-white transition-colors"
-        >
-          ¿Ya tienes cuenta? Iniciar sesión →
-        </Link>
+      <header className="w-full border-b border-[#DFDAD0] bg-white/90 backdrop-blur-md">
+        <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="hover:opacity-90 transition-opacity shrink-0">
+            <TENVIKALogo variant="light" height={38} width={180} priority />
+          </Link>
+          <Link
+            href="/login"
+            className="text-xs sm:text-sm font-bold text-[#635E57] hover:text-[#181715] transition-colors"
+          >
+            ¿Ya tienes cuenta? <span className="text-[#E04F26]">Iniciar sesión →</span>
+          </Link>
+        </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 flex items-center justify-center px-4 py-6 pb-16">
+      <main className="flex-1 flex items-center justify-center px-4 py-8 pb-16">
         <div className="w-full max-w-2xl">
           {/* Header Badge */}
           <div className="text-center mb-8">
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-500/20 border border-orange-400/40 text-orange-300 text-xs font-black uppercase tracking-widest mb-4">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E04F26]/10 border border-[#E04F26]/25 text-[#E04F26] text-xs font-black uppercase tracking-widest mb-4">
               <Sparkles className="w-3.5 h-3.5" />
               Prueba Gratis · 7 Días sin tarjeta
             </span>
-            <h1 className="text-3xl md:text-4xl font-black tracking-tight">
+            <h1 className="text-3xl md:text-4xl font-black tracking-tight text-[#181715]">
               {step === 1
                 ? "Activa tu prueba gratis en 1 minuto"
                 : "Elige qué quieres probar gratis"}
             </h1>
-            <p className="text-slate-300 text-sm md:text-base mt-2 max-w-lg mx-auto">
+            <p className="text-[#635E57] text-sm md:text-base mt-2 max-w-lg mx-auto">
               {step === 1
                 ? "Cuéntanos de tu negocio y deja todo listo para probar TENVIKA sin compromiso."
                 : "Puedes activar una solución, combinar dos o probar los 3 módulos completos."}
@@ -182,20 +190,20 @@ export default function PruebaGratisPage() {
           {/* Stepper */}
           <div className="flex items-center justify-center gap-3 mb-8 text-xs font-bold">
             <div
-              className={`px-3.5 py-1.5 rounded-full ${
+              className={`px-3.5 py-1.5 rounded-full transition-colors ${
                 step === 1
-                  ? "bg-orange-500 text-white"
-                  : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                  ? "bg-[#E04F26] text-white shadow-sm"
+                  : "bg-emerald-50 text-emerald-700 border border-emerald-200"
               }`}
             >
               1. Tu Negocio
             </div>
-            <div className="w-8 h-[2px] bg-slate-700" />
+            <div className="w-8 h-[2px] bg-[#DFDAD0]" />
             <div
-              className={`px-3.5 py-1.5 rounded-full ${
+              className={`px-3.5 py-1.5 rounded-full transition-colors ${
                 step === 2
-                  ? "bg-orange-500 text-white"
-                  : "bg-slate-800 text-slate-400"
+                  ? "bg-[#E04F26] text-white shadow-sm"
+                  : "bg-[#ECE8E0] text-[#635E57] border border-[#DFDAD0]"
               }`}
             >
               2. Módulos a Probar
@@ -203,7 +211,7 @@ export default function PruebaGratisPage() {
           </div>
 
           {/* Card */}
-          <div className="bg-white text-slate-900 rounded-3xl p-6 md:p-8 shadow-2xl border border-slate-200">
+          <div className="bg-white text-[#181715] rounded-3xl p-6 md:p-8 shadow-sm border border-[#DFDAD0]">
             {error && (
               <div className="mb-5 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
                 {error}
@@ -316,7 +324,7 @@ export default function PruebaGratisPage() {
 
                 <button
                   type="submit"
-                  className="w-full mt-2 py-4 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-black text-base flex items-center justify-center gap-2 shadow-lg shadow-orange-600/25 transition-all cursor-pointer"
+                  className="w-full mt-2 py-4 rounded-2xl bg-[#E04F26] hover:bg-[#c8431e] text-white font-black text-base flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
                 >
                   Continuar y elegir módulos
                   <ArrowRight className="w-4 h-4" />
@@ -327,24 +335,28 @@ export default function PruebaGratisPage() {
                 {[
                   {
                     key: "marketing" as const,
-                    icon: "📣",
+                    Icon: Megaphone,
+                    iconBg: "bg-[#E04F26]/10 text-[#E04F26]",
                     title: "TENVIKA Marketing",
                     desc: "Calendario editorial, gráficas comerciales, Reels y publicación automática en tus redes con nuestros agentes.",
                   },
                   {
                     key: "qr" as const,
-                    icon: "📱",
+                    Icon: QrCode,
+                    iconBg: "bg-emerald-50 text-emerald-700",
                     title: "TENVIKA Carta QR",
                     desc: "Carta digital interactiva con fotos, precios, carga masiva, disponibilidad en vivo y QR imprimible.",
                   },
                   {
                     key: "fideliza" as const,
-                    icon: "🎁",
+                    Icon: Gift,
+                    iconBg: "bg-amber-50 text-amber-700",
                     title: "TENVIKA Fideliza",
                     desc: "Club VIP de sellos y puntos sin descargar apps + Terminal de Caja con PIN antifraude.",
                   },
                 ].map((item) => {
                   const active = modules[item.key];
+                  const IconComponent = item.Icon;
                   return (
                     <button
                       key={item.key}
@@ -352,23 +364,27 @@ export default function PruebaGratisPage() {
                       onClick={() => toggleModule(item.key)}
                       className={`w-full text-left p-4 rounded-2xl border-2 transition-all flex items-start gap-4 cursor-pointer ${
                         active
-                          ? "border-orange-500 bg-orange-50/70 shadow-sm"
-                          : "border-slate-200 bg-slate-50/60 hover:border-slate-300"
+                          ? "border-[#E04F26] bg-[#FFF8F5] shadow-xs"
+                          : "border-[#DFDAD0] bg-[#FAF8F4] hover:border-[#C5BEB2]"
                       }`}
                     >
-                      <span className="text-3xl shrink-0">{item.icon}</span>
+                      <span
+                        className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${item.iconBg}`}
+                      >
+                        <IconComponent className="w-5 h-5" />
+                      </span>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-base font-black text-slate-900">
+                          <span className="text-base font-black text-[#181715]">
                             {item.title}
                           </span>
                           <CheckCircle2
                             className={`w-5 h-5 shrink-0 ${
-                              active ? "text-orange-600" : "text-slate-300"
+                              active ? "text-[#E04F26]" : "text-[#C5BEB2]"
                             }`}
                           />
                         </div>
-                        <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                        <p className="text-xs text-[#635E57] mt-1 leading-relaxed">
                           {item.desc}
                         </p>
                       </div>
@@ -380,7 +396,7 @@ export default function PruebaGratisPage() {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="px-5 py-3.5 rounded-2xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-sm flex items-center gap-1.5 cursor-pointer"
+                    className="px-5 py-3.5 rounded-2xl border border-[#DFDAD0] text-[#635E57] hover:bg-[#F6F4EF] font-bold text-sm flex items-center gap-1.5 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     Volver
@@ -389,7 +405,7 @@ export default function PruebaGratisPage() {
                     type="button"
                     disabled={loading || selectedCount === 0}
                     onClick={handleSubmit}
-                    className="flex-1 py-3.5 rounded-2xl bg-slate-900 hover:bg-orange-600 disabled:bg-slate-300 text-white font-black text-sm md:text-base flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
+                    className="flex-1 py-3.5 rounded-2xl bg-[#181715] hover:bg-[#E04F26] disabled:bg-slate-300 text-white font-black text-sm md:text-base flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
                   >
                     {loading
                       ? "Creando tu cuenta..."

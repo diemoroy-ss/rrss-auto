@@ -32,14 +32,28 @@ jobs:
             echo "Descargando últimos cambios de GitHub y limpiando espacio de trabajo..."
             git fetch https://x-access-token:${GITHUB_TOKEN}@github.com/diemoroy-ss/rrss-auto.git main
             git reset --hard FETCH_HEAD
-            git clean -fd -e .env.local
+            git clean -fd -e .env.local -e .next -e .next_backup
             
             echo "Instalando dependencias..."
             npm install
             
+            echo "Respaldando build actual (.next) antes de compilar..."
+            rm -rf .next_backup
+            if [ -f .next/BUILD_ID ]; then
+              cp -a .next .next_backup
+            fi
+
             echo "Construyendo la aplicación..."
-            # Limitamos la memoria de Node.js para evitar el swapping y congelamiento en VPS de bajos recursos
-            NODE_OPTIONS="--max-old-space-size=768" npm run build
+            if ! NODE_OPTIONS="--max-old-space-size=1536" npm run build; then
+              echo "ERROR: Falló npm run build. Restaurando build anterior para evitar caída 502..."
+              if [ -f .next_backup/BUILD_ID ]; then
+                rm -rf .next
+                mv .next_backup .next
+              fi
+              exit 1
+            fi
+
+            rm -rf .next_backup
             
             echo "Reiniciando PM2..."
             pm2 reload ecosystem.config.js --env production || pm2 start ecosystem.config.js --env production
