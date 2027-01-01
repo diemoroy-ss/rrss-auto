@@ -372,6 +372,7 @@ export default function CatalogoPage() {
       </div>
 
       {/* ── Banner de Habilitación de Carta Menú Digital & QR ── */}
+      {contractedModules.qr && (
       <div className={`mb-6 p-5 sm:p-6 rounded-3xl border-2 transition-all ${
         isMenuEnabled 
           ? "bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-indigo-500/10 border-emerald-200/80 shadow-sm"
@@ -438,6 +439,7 @@ export default function CatalogoPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* ── VIÑETAS PRINCIPALES: PRODUCTOS & SERVICIOS vs PROMOCIONES ── */}
       <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200/80 mb-6 w-full sm:w-fit">
@@ -497,7 +499,11 @@ export default function CatalogoPage() {
             <span className="text-6xl mb-4">📦</span>
             <h3 className="text-xl font-black text-slate-700 mb-2">Aún no tienes productos ni servicios</h3>
             <p className="text-slate-400 text-sm font-medium mb-6 max-w-md">
-              Agrega tus platos, productos o servicios clave para asociarlos a promociones y usarlos en tus planificaciones.
+              {!contractedModules.marketing && contractedModules.fideliza && !contractedModules.qr
+                ? "Agrega tus productos o servicios clave para usarlos como premios y recompensas en tu Club Fideliza."
+                : !contractedModules.marketing && contractedModules.qr
+                ? "Agrega tus platos, productos o servicios clave para mostrarlos en tu Carta Digital QR."
+                : "Agrega tus platos, productos o servicios clave para asociarlos a promociones y usarlos en tus planificaciones."}
             </p>
             <button
               onClick={() => openCreate('producto')}
