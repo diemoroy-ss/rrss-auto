@@ -9,74 +9,54 @@ import {
   CheckCircle2,
   ArrowRight,
   Sparkles,
-  Phone,
-  MapPin,
-  FileText,
   QrCode,
   Gift,
   Share2,
 } from "lucide-react";
 
-export default function BienvenidaPruebaGratisPage() {
+export default function BienvenidaExpressPruebaGratisPage() {
   const router = useRouter();
-  const { activeProfile, contractedModules, updateActiveProfile, loading } = useProfile();
+  const { activeProfile, contractedModules, planConfig, updateActiveProfile, loading } =
+    useProfile();
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [description, setDescription] = useState("");
+  const [pitch, setPitch] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [address, setAddress] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [creatingPosts, setCreatingPosts] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
   const [resultMsg, setResultMsg] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (activeProfile) {
-      setDescription(activeProfile.businessDescription || "");
-      setWhatsapp(activeProfile.whatsapp || activeProfile.phone || "");
-      setAddress(activeProfile.address || "");
+    if (loading) return;
+    // Esta pantalla Express es exclusiva para usuarios de Prueba Gratis (plan === 'free')
+    const currentPlan = String(planConfig?.planId || "free").toLowerCase();
+    if (currentPlan !== "free") {
+      router.replace("/automatizacion-rrss/panel");
+      return;
     }
-  }, [activeProfile]);
+    if (activeProfile) {
+      setPitch(activeProfile.businessDescription || "");
+      setWhatsapp(activeProfile.whatsapp || activeProfile.phone || "");
+    }
+  }, [loading, planConfig, activeProfile, router]);
 
   const fbConnected = Boolean(activeProfile?.facebookToken_enc || activeProfile?.facebookPageId);
   const igConnected = Boolean(activeProfile?.instagramToken_enc || activeProfile?.instagramAccountId);
   const hasAnySocial = fbConnected || igConnected;
 
-  const handleSaveBusinessInfo = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    setError("");
-    try {
-      await updateActiveProfile({
-        businessDescription: description.trim(),
-        whatsapp: whatsapp.trim(),
-        phone: whatsapp.trim(),
-        address: address.trim(),
-      });
-
-      // Si tiene Marketing, pasamos al paso 2 (Conectar FB/IG).
-      // Si NO tiene Marketing y tiene Carta QR, lo derivamos directo a cargar productos.
-      if (contractedModules.marketing) {
-        setStep(2);
-      } else if (contractedModules.qr) {
-        router.replace("/automatizacion-rrss/panel/catalogo");
-      } else if (contractedModules.fideliza) {
-        router.replace("/automatizacion-rrss/panel/fidelizacion");
-      } else {
-        router.replace("/automatizacion-rrss/panel");
-      }
-    } catch (err: any) {
-      setError(err?.message || "No se pudieron guardar los datos del negocio.");
-    } finally {
-      setSaving(false);
-    }
+  const saveQuickContextIfNeeded = async () => {
+    if (!pitch.trim() && !whatsapp.trim()) return;
+    await updateActiveProfile({
+      ...(pitch.trim() ? { businessDescription: pitch.trim() } : {}),
+      ...(whatsapp.trim() ? { whatsapp: whatsapp.trim(), phone: whatsapp.trim() } : {}),
+    });
   };
 
-  const handleCreate3StarterPosts = async () => {
+  const handleCreate3PostsExpress = async () => {
     if (!auth.currentUser) return;
-    setCreatingPosts(true);
+    setBusyAction("marketing");
     setError("");
     try {
+      await saveQuickContextIfNeeded();
       const token = await auth.currentUser.getIdToken();
       const res = await fetch("/api/onboarding/trial-posts", {
         method: "POST",
@@ -87,57 +67,67 @@ export default function BienvenidaPruebaGratisPage() {
         body: JSON.stringify({
           businessName: activeProfile?.businessName || activeProfile?.name,
           rubro: activeProfile?.rubro,
-          description,
-          whatsapp,
+          description: pitch.trim(),
+          whatsapp: whatsapp.trim(),
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Error al crear publicaciones");
+      if (!res.ok) throw new Error(data.error || "No se pudieron crear las publicaciones");
 
       setResultMsg(
         data.scheduled
-          ? `¡Listo! Creamos y agendamos ${data.createdCount} publicaciones en tu calendario.`
-          : `¡Listo! Creamos ${data.createdCount} publicaciones en borrador para que las revises y publiques cuando conectes tus redes.`
+          ? `¡Listo! Creamos y agendamos ${data.createdCount} posts en tu calendario.`
+          : `¡Listo! Creamos ${data.createdCount} posts en borrador para que los revises ahora.`
       );
 
       setTimeout(() => {
-        if (contractedModules.qr) {
-          router.replace("/automatizacion-rrss/panel/catalogo");
-        } else {
-          router.replace("/automatizacion-rrss/panel");
-        }
-      }, 1800);
+        router.replace("/automatizacion-rrss/panel");
+      }, 1300);
     } catch (err: any) {
       setError(err?.message || "No se pudieron crear las publicaciones.");
     } finally {
-      setCreatingPosts(false);
+      setBusyAction(null);
+    }
+  };
+
+  const handleGoToModule = async (targetPath: string, key: string) => {
+    setBusyAction(key);
+    setError("");
+    try {
+      await saveQuickContextIfNeeded();
+      router.replace(targetPath);
+    } catch (err: any) {
+      setError(err?.message || "Error al guardar.");
+      setBusyAction(null);
     }
   };
 
   if (loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center text-slate-400 font-bold">
-        Preparando tu espacio...
+        Preparando tu prueba gratis...
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto py-8 px-4 space-y-6">
+    <div className="max-w-xl mx-auto py-8 px-4 space-y-5">
+      {/* Header compacto */}
       <div className="text-center space-y-2">
-        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-black uppercase tracking-wider">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-[11px] font-black uppercase tracking-wider">
           <Sparkles className="w-3.5 h-3.5" />
-          Configuración rápida · Prueba Gratis
+          Prueba Gratis Express · 7 Días
         </span>
         <h1 className="text-2xl md:text-3xl font-black text-slate-900">
-          {step === 1 && `Cuéntanos un poco más sobre ${activeProfile?.name || "tu negocio"}`}
-          {step === 2 && "Conecta tus redes sociales (Opcional)"}
-          {step === 3 && "¿Creamos tus primeras 3 publicaciones?"}
+          ¡Hola, {activeProfile?.name || "bienvenido"}!
         </h1>
+        <p className="text-sm text-slate-500 font-medium">
+          En menos de 1 minuto deja lista tu primera muestra real en TENVIKA.
+        </p>
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+        <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
           {error}
         </div>
       )}
@@ -149,198 +139,119 @@ export default function BienvenidaPruebaGratisPage() {
         </div>
       )}
 
-      {/* PASO 1: Consulta rápida del negocio */}
-      {step === 1 && (
-        <form
-          onSubmit={handleSaveBusinessInfo}
-          className="bg-white rounded-3xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-5"
-        >
+      {/* 1 sola tarjeta compacta */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+        {/* Contexto ultra-breve opcional */}
+        <div className="space-y-3">
           <div>
-            <label className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1.5">
-              ¿Qué vendes o qué hace especial a tu negocio?
+            <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
+              ¿Qué vendes o cuál es tu producto estrella? (1 frase · opcional)
             </label>
-            <div className="relative">
-              <FileText className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-              <textarea
-                rows={3}
-                required
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Ej: Cafetería de especialidad con pastelería artesanal y almuerzos caseros en Providencia."
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-orange-500 outline-none text-sm font-medium"
-              />
-            </div>
+            <input
+              type="text"
+              value={pitch}
+              onChange={(e) => setPitch(e.target.value)}
+              placeholder="Ej: Hamburguesas artesanales y papas trufadas en Providencia"
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-orange-500 outline-none text-sm font-medium"
+            />
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1.5">
-                WhatsApp de contacto (Opcional)
-              </label>
-              <div className="relative">
-                <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                <input
-                  type="text"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  placeholder="+56 9 1234 5678"
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-orange-500 outline-none text-sm font-semibold"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-1.5">
-                Ciudad o Dirección (Opcional)
-              </label>
-              <div className="relative">
-                <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Ej: Santiago, Chile"
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-orange-500 outline-none text-sm font-semibold"
-                />
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="w-full py-4 rounded-2xl bg-slate-900 hover:bg-orange-600 text-white font-black text-sm md:text-base flex items-center justify-center gap-2 transition-all cursor-pointer"
-          >
-            {saving
-              ? "Guardando..."
-              : contractedModules.marketing
-              ? "Continuar a Redes Sociales"
-              : contractedModules.qr
-              ? "Guardar e ir a cargar mis productos para Carta QR"
-              : "Guardar e ir a configurar Fideliza"}
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </form>
-      )}
-
-      {/* PASO 2: Conectar Facebook e Instagram (Solo esas 2 en Prueba Gratis) */}
-      {step === 2 && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-5">
-          <p className="text-sm text-slate-600">
-            En la Prueba Gratis puedes conectar <strong>Facebook e Instagram</strong> para agendar publicaciones automáticas. Si prefieres, puedes saltar este paso y conectarlas después.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div
-              className={`p-4 rounded-2xl border-2 flex items-center justify-between ${
-                fbConnected ? "border-emerald-300 bg-emerald-50/60" : "border-slate-200 bg-slate-50"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="text-2xl">📘</span>
-                <div>
-                  <div className="text-sm font-black text-slate-900">Facebook</div>
-                  <div className="text-xs text-slate-500">
-                    {fbConnected ? "Conectado ✓" : "Sin conectar"}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div
-              className={`p-4 rounded-2xl border-2 flex items-center justify-between ${
-                igConnected ? "border-emerald-300 bg-emerald-50/60" : "border-slate-200 bg-slate-50"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="text-2xl">📸</span>
-                <div>
-                  <div className="text-sm font-black text-slate-900">Instagram</div>
-                  <div className="text-xs text-slate-500">
-                    {igConnected ? "Conectado ✓" : "Sin conectar"}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <Link
-              href="/automatizacion-rrss/panel/configuracion?tab=conexiones"
-              className="flex-1 py-3.5 px-4 rounded-2xl border-2 border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black text-sm flex items-center justify-center gap-2 transition-all"
-            >
-              <Share2 className="w-4 h-4" />
-              Conectar Facebook / Instagram
-            </Link>
-            <button
-              type="button"
-              onClick={() => setStep(3)}
-              className="flex-1 py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-orange-600 text-white font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              {hasAnySocial ? "Continuar" : "Seguir sin conectar por ahora"}
-              <ArrowRight className="w-4 h-4" />
-            </button>
+          <div>
+            <label className="block text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">
+              WhatsApp de contacto (opcional)
+            </label>
+            <input
+              type="text"
+              value={whatsapp}
+              onChange={(e) => setWhatsapp(e.target.value)}
+              placeholder="+56 9 1234 5678"
+              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-orange-500 outline-none text-sm font-semibold"
+            />
           </div>
         </div>
-      )}
 
-      {/* PASO 3: Ofrecer crear 3 publicaciones de prueba */}
-      {step === 3 && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-5 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center text-3xl mx-auto">
-            🚀
-          </div>
-          <h2 className="text-xl font-black text-slate-900">
-            ¿Quieres que nuestros agentes creen 3 publicaciones para {activeProfile?.name || "tu negocio"}?
-          </h2>
-          <p className="text-sm text-slate-600 max-w-md mx-auto">
-            {hasAnySocial
-              ? "Como ya conectaste tus redes, dejaremos las 3 publicaciones creadas y agendadas automáticamente en tu calendario (dentro de tu cuota gratis)."
-              : "Como aún no conectaste redes sociales, dejaremos las 3 publicaciones creadas en borrador para que las revises y las publiques cuando conectes Facebook o Instagram."}
-          </p>
+        {/* Acciones directas según módulos seleccionados */}
+        <div className="space-y-3 pt-2 border-t border-slate-100">
+          {contractedModules.marketing && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-slate-600">
+                  {hasAnySocial
+                    ? "✅ Facebook / Instagram conectados"
+                    : "Facebook e Instagram (opcional en Prueba Gratis)"}
+                </span>
+                <Link
+                  href="/automatizacion-rrss/panel/configuracion?tab=conexiones"
+                  className="inline-flex items-center gap-1 font-black text-indigo-600 hover:underline"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  {hasAnySocial ? "Ver conexiones" : "Conectar ahora"}
+                </Link>
+              </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <button
-              type="button"
-              disabled={creatingPosts}
-              onClick={handleCreate3StarterPosts}
-              className="flex-1 py-4 px-5 rounded-2xl bg-orange-600 hover:bg-orange-500 disabled:bg-slate-300 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
-            >
-              {creatingPosts
-                ? "Creando tus 3 publicaciones..."
-                : hasAnySocial
-                ? "✨ Sí, crear y agendar 3 posts"
-                : "✨ Sí, crear 3 posts de prueba"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (contractedModules.qr) {
-                  router.replace("/automatizacion-rrss/panel/catalogo");
-                } else {
-                  router.replace("/automatizacion-rrss/panel");
-                }
-              }}
-              className="px-5 py-4 rounded-2xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-sm cursor-pointer"
-            >
-              Ahora no, ir al panel
-            </button>
-          </div>
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={handleCreate3PostsExpress}
+                className="w-full py-4 px-5 rounded-2xl bg-orange-600 hover:bg-orange-500 disabled:bg-slate-300 text-white font-black text-sm md:text-base flex items-center justify-center gap-2 shadow-lg shadow-orange-600/20 transition-all cursor-pointer"
+              >
+                {busyAction === "marketing"
+                  ? "Creando tus 3 posts..."
+                  : hasAnySocial
+                  ? "✨ Crear y agendar mis 3 posts gratis"
+                  : "✨ Crear mis 3 posts gratis ahora"}
+                {busyAction !== "marketing" && <ArrowRight className="w-4 h-4" />}
+              </button>
+            </div>
+          )}
 
           {contractedModules.qr && (
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-500 font-semibold">
-              <QrCode className="w-4 h-4 text-orange-500" />
-              Luego te llevaremos a cargar tus productos para ver tu Carta QR lista.
-            </div>
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={() => handleGoToModule("/automatizacion-rrss/panel/catalogo", "qr")}
+              className={`w-full py-3.5 px-5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                contractedModules.marketing
+                  ? "bg-slate-900 hover:bg-slate-800 text-white"
+                  : "bg-orange-600 hover:bg-orange-500 text-white shadow-lg shadow-orange-600/20"
+              }`}
+            >
+              <QrCode className="w-4 h-4" />
+              {busyAction === "qr"
+                ? "Abriendo catálogo..."
+                : "Cargar mi primer producto y ver mi Carta QR"}
+              <ArrowRight className="w-4 h-4" />
+            </button>
           )}
-          {!contractedModules.qr && contractedModules.fideliza && (
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-500 font-semibold">
-              <Gift className="w-4 h-4 text-indigo-500" />
-              También tienes activo tu Club Fideliza en el menú lateral.
-            </div>
+
+          {contractedModules.fideliza && (
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={() => handleGoToModule("/automatizacion-rrss/panel/fidelizacion", "fideliza")}
+              className={`w-full py-3.5 px-5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                contractedModules.marketing || contractedModules.qr
+                  ? "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200"
+                  : "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20"
+              }`}
+            >
+              <Gift className="w-4 h-4" />
+              {busyAction === "fideliza"
+                ? "Abriendo Fideliza..."
+                : "Configurar mi Tarjeta VIP de sellos"}
+              <ArrowRight className="w-4 h-4" />
+            </button>
           )}
         </div>
-      )}
+
+        <div className="text-center pt-1">
+          <Link
+            href="/automatizacion-rrss/panel"
+            className="text-xs font-bold text-slate-400 hover:text-slate-600 transition-colors"
+          >
+            Saltar e ir directo al panel →
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
