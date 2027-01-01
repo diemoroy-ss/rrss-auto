@@ -126,12 +126,7 @@ export default function PruebaGratisPage() {
         createdAt: serverTimestamp(),
       });
 
-      const primaryRoute = getPrimaryModuleRoute(modules);
-      const targetUrl = primaryRoute.startsWith("/panel")
-        ? `/automatizacion-rrss${primaryRoute}`
-        : "/automatizacion-rrss/panel";
-
-      router.replace(targetUrl);
+      router.replace("/automatizacion-rrss/panel/bienvenida");
     } catch (err: any) {
       console.error("[PRUEBA GRATIS] Error creating account:", err);
       if (err?.code === "auth/email-already-in-use") {
