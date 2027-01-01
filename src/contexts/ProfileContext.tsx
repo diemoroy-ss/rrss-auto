@@ -671,8 +671,18 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const contractedModules = useMemo<ContractedModules>(() => {
+    const hasExplicitProfileModules =
+      activeProfileState?.contractedModules &&
+      typeof activeProfileState.contractedModules === "object" &&
+      (typeof activeProfileState.contractedModules.marketing === "boolean" ||
+        typeof activeProfileState.contractedModules.qr === "boolean" ||
+        typeof activeProfileState.contractedModules.fideliza === "boolean");
     const isAdminUser = isGeneralAdmin(userRootMeta?.email, userRootMeta?.role);
-    return resolveContractedModules(userRootMeta, activeProfileState, isAdminUser);
+    return resolveContractedModules(
+      userRootMeta,
+      activeProfileState,
+      isAdminUser && !hasExplicitProfileModules
+    );
   }, [userRootMeta, activeProfileState]);
 
   const hasModule = (moduleId: SaasModuleId): boolean => {
