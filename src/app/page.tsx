@@ -20,10 +20,21 @@ export default function Home() {
     >
       <PageTracker page="landing" />
 
-      {/* 1. Slim Announcement Bar */}
-      <div className="bg-[#181715] text-[#F6F4EF] py-2 px-4 text-center text-xs font-mono">
-        Tarifa de lanzamiento activa: congela -$10.000/mes mientras sigas activo — 7 días gratis sin tarjeta y carga inicial asistida (10 cupos por semana)
-      </div>
+      {/* 1. Banner Superior de Prueba Gratis */}
+      <Link
+        href="/prueba-gratis"
+        className="block bg-gradient-to-r from-[#181715] via-[#2a1a14] to-[#181715] hover:from-[#E04F26] hover:to-[#c2410c] text-[#F6F4EF] py-2.5 px-4 text-center text-xs md:text-sm font-bold transition-all"
+      >
+        <span className="inline-flex flex-wrap items-center justify-center gap-2">
+          <span className="px-2 py-0.5 rounded-full bg-[#E04F26] text-white text-[10px] font-black uppercase tracking-wider">
+            PRUEBA GRATIS
+          </span>
+          <span>
+            Prueba Marketing, Carta QR o Fideliza (¡o los 3!) gratis por 7 días sin tarjeta
+          </span>
+          <span className="underline font-black">Activar ahora →</span>
+        </span>
+      </Link>
 
       {/* 2. Unified Barra Switcher */}
       <ProductEcosystemBar
@@ -33,8 +44,8 @@ export default function Home() {
         accentColorClass="text-[#E04F26]"
         accentBgClass="bg-[#E04F26]/10"
         accentBorderClass="border-[#E04F26]/25"
-        ctaLabel="Crear cuenta gratis"
-        ctaHref="/registro"
+        ctaLabel="Prueba gratis"
+        ctaHref="/prueba-gratis"
         secondaryAction={{
           label: "Ver demo",
           href: "/demo-plan-mania",
