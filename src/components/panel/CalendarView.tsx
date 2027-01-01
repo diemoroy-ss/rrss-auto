@@ -35,6 +35,8 @@ interface CalendarViewProps {
   onOpenRescheduleModal: (post: SocialPost) => void;
   currentMonth?: Date;
   onMonthChange?: (date: Date) => void;
+  selectedPostIds?: string[];
+  onToggleSelectPost?: (postId: string) => void;
 }
 
 const WEEKDAYS = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
@@ -99,6 +101,8 @@ export default function CalendarView({
   onOpenRescheduleModal,
   currentMonth: controlledMonth,
   onMonthChange,
+  selectedPostIds = [],
+  onToggleSelectPost,
 }: CalendarViewProps) {
   const [internalMonth, setInternalMonth] = useState<Date>(() => new Date());
   const activeMonth = controlledMonth ?? internalMonth;
@@ -401,8 +405,25 @@ export default function CalendarView({
                           onClick={() => !isEditingTime && onClickPost(post)}
                           className={`group relative rounded-xl border p-2 transition-all shadow-2xs ${accent.border} ${accent.bg} ${
                             isDraggable ? "cursor-grab active:cursor-grabbing hover:shadow-md hover:border-indigo-300" : "cursor-pointer hover:shadow-sm"
-                          } ${isDragging ? "opacity-40 scale-95" : "opacity-100"}`}
+                          } ${isDragging ? "opacity-40 scale-95" : "opacity-100"} ${
+                            selectedPostIds.includes(post.id) ? "ring-2 ring-indigo-500 border-indigo-500" : ""
+                          }`}
                         >
+                          {/* Checkbox de selección para posts pendientes o con error */}
+                          {onToggleSelectPost && bucket !== "published" && (
+                            <label
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute top-1.5 right-1.5 z-10 flex items-center justify-center w-5 h-5 rounded-md bg-white/95 border border-slate-300 shadow-xs cursor-pointer hover:border-indigo-500"
+                              title="Seleccionar para eliminar o confirmar en lote"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selectedPostIds.includes(post.id)}
+                                onChange={() => onToggleSelectPost(post.id)}
+                                className="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                              />
+                            </label>
+                          )}
                           {/* Overlay de guardado */}
                           {isSaving && (
                             <div className="absolute inset-0 bg-white/80 backdrop-blur-[1px] rounded-xl flex items-center justify-center z-20">
@@ -626,8 +647,24 @@ export default function CalendarView({
                     <div
                       key={post.id}
                       onClick={() => !isEditingTime && onClickPost(post)}
-                      className={`group relative rounded-2xl border p-3 transition-all shadow-2xs hover:shadow-md cursor-pointer ${accent.border} ${accent.bg}`}
+                      className={`group relative rounded-2xl border p-3 transition-all shadow-2xs hover:shadow-md cursor-pointer ${accent.border} ${accent.bg} ${
+                        selectedPostIds.includes(post.id) ? "ring-2 ring-indigo-500 border-indigo-500" : ""
+                      }`}
                     >
+                      {onToggleSelectPost && bucket !== "published" && (
+                        <label
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute top-2.5 right-2.5 z-10 flex items-center justify-center w-6 h-6 rounded-lg bg-white/95 border border-slate-300 shadow-xs cursor-pointer hover:border-indigo-500"
+                          title="Seleccionar para eliminar o confirmar en lote"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedPostIds.includes(post.id)}
+                            onChange={() => onToggleSelectPost(post.id)}
+                            className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                          />
+                        </label>
+                      )}
                       {isSaving && (
                         <div className="absolute inset-0 bg-white/80 backdrop-blur-[1px] rounded-2xl flex items-center justify-center z-20">
                           <Loader2 className="w-4 h-4 text-indigo-600 animate-spin" />
