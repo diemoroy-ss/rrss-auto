@@ -447,9 +447,9 @@ function PanelLayoutContent({
             </div>
           )}
 
-          {/* Desktop header */}
-          <div className="hidden md:flex items-center justify-end p-8 absolute top-0 right-0 z-50 w-full pointer-events-none print:hidden">
-            <div className="pointer-events-auto flex items-center">
+          {/* Desktop header (en flujo normal debajo de cualquier banner de prueba para que nunca se tapen) */}
+          <div className="hidden md:flex items-center justify-end px-8 pt-5 pb-2 relative z-50 w-full print:hidden">
+            <div className="flex items-center">
               <NetworkSwitcher />
               <div className="scale-110 ml-2 border-l pl-6 border-slate-200 flex items-center h-12">
                 <ProfileMenu user={user} userDoc={userDoc} />
@@ -466,7 +466,7 @@ function PanelLayoutContent({
                 href={isAdminRoute ? PANEL_ROUTES.admin : PANEL_ROUTES.home}
                 className="flex items-center gap-2 flex-1 min-w-0 overflow-hidden mr-2"
               >
-                <TENVIKALogo height={28} width={122} />
+                <TENVIKALogo variant="dark" height={28} width={122} />
                 {currentLink && (
                   <span className="text-[10px] text-slate-400 font-medium ml-2 truncate hidden sm:inline">{currentLink.icon} {currentLink.label}</span>
                 )}
@@ -601,7 +601,7 @@ function PanelLayoutContent({
           )}
 
           {/* Page content */}
-          <div className={`p-4 sm:p-6 md:p-12 pt-6 md:pt-24 mx-auto print:p-0 print:m-0 print:max-w-none ${isAdminRoute ? 'w-full max-w-none' : 'max-w-[1400px]'}`}>
+          <div className={`p-4 sm:p-6 md:px-12 md:pb-12 pt-6 md:pt-4 mx-auto print:p-0 print:m-0 print:max-w-none ${isAdminRoute ? 'w-full max-w-none' : 'max-w-[1400px]'}`}>
             {!isAdminRoute && expiredSocialNetworks.length > 0 && (
               <div className="mb-6 rounded-2xl border-2 border-rose-300 bg-rose-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
                 <div className="flex items-start gap-3">
