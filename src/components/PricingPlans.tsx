@@ -183,7 +183,7 @@ export default function PricingPlans({ theme = "legacy" }: PricingPlansProps) {
     return {
       ...mod,
       priceMonthly: live.monthly,
-      compareAtPrice: live.originalPrice ?? mod.compareAtPrice,
+      listPrice: live.originalPrice ?? mod.listPrice,
       badge: live.launchPromoLabel || mod.badge,
     };
   });

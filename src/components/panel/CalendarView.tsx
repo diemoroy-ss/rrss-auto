@@ -410,7 +410,7 @@ export default function CalendarView({
                           }`}
                         >
                           {/* Checkbox de selección para posts pendientes o con error */}
-                          {onToggleSelectPost && bucket !== "published" && (
+                          {onToggleSelectPost && getPostStatusBucket(post) !== "published" && (
                             <label
                               onClick={(e) => e.stopPropagation()}
                               className="absolute top-1.5 right-1.5 z-10 flex items-center justify-center w-5 h-5 rounded-md bg-white/95 border border-slate-300 shadow-xs cursor-pointer hover:border-indigo-500"
@@ -651,7 +651,7 @@ export default function CalendarView({
                         selectedPostIds.includes(post.id) ? "ring-2 ring-indigo-500 border-indigo-500" : ""
                       }`}
                     >
-                      {onToggleSelectPost && bucket !== "published" && (
+                      {onToggleSelectPost && getPostStatusBucket(post) !== "published" && (
                         <label
                           onClick={(e) => e.stopPropagation()}
                           className="absolute top-2.5 right-2.5 z-10 flex items-center justify-center w-6 h-6 rounded-lg bg-white/95 border border-slate-300 shadow-xs cursor-pointer hover:border-indigo-500"
