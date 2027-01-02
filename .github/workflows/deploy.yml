@@ -5,7 +5,7 @@ on:
     branches:
       - main
 
-# Evitar que dos push seguidos ejecuten dos builds simultáneos en el mismo VPS
+# Evitar que dos push seguidos ejecuten dos despliegues simultáneos en el mismo VPS
 concurrency:
   group: deploy-santisoft-auto
   cancel-in-progress: false
@@ -15,7 +15,45 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy to Server via SSH
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Configure SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Fetch .env.local from VPS for build-time NEXT_PUBLIC vars
+        run: |
+          scp -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no \
+            "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/santisoft-auto/.env.local" \
+            .env.local
+
+      - name: Install dependencies & Build Next.js on GitHub Runner (7GB RAM)
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NODE_OPTIONS: "--max-old-space-size=4096"
+        run: |
+          npm install
+          npm run build
+          test -f .next/BUILD_ID
+          tar -czf next-build.tar.gz .next
+
+      - name: Upload compiled .next bundle to VPS
+        run: |
+          scp -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no \
+            next-build.tar.gz \
+            "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/var/www/santisoft-auto/next-build.tar.gz"
+
+      - name: Deploy prebuilt bundle on VPS
         uses: appleboy/ssh-action@v1.0.3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -24,62 +62,38 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           envs: GITHUB_TOKEN
-          command_timeout: 20m
+          command_timeout: 10m
           script: |
             set -euo pipefail
-            # Doble candado en el VPS para impedir despliegues concurrentes
             exec 200>/tmp/santisoft-auto-deploy.lock
             flock -x 200
 
-            # Cargar NVM y Node.js para entorno SSH no interactivo
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
-            # Ruta de producción en Lightsail
             cd /var/www/santisoft-auto
 
-            BUILD_OK=0
-            cleanup() {
-              if [ "$BUILD_OK" -ne 1 ] && [ -f .next_backup/BUILD_ID ]; then
-                echo "Restaurando .next_backup automáticamente tras fallo de build..."
-                rm -rf .next
-                mv .next_backup .next
-                pm2 restart ecosystem.config.js --env production || true
-              fi
-            }
-            trap cleanup EXIT
-
-            echo "Descargando últimos cambios de GitHub y limpiando espacio de trabajo..."
+            echo "Actualizando código desde GitHub..."
             git fetch https://x-access-token:${GITHUB_TOKEN}@github.com/diemoroy-ss/rrss-auto.git main
             git reset --hard FETCH_HEAD
-            git clean -fd -e .env.local -e .next -e .next_backup
+            git clean -fd -e .env.local -e .next -e next-build.tar.gz
 
-            echo "Instalando dependencias..."
-            npm install
+            echo "Instalando dependencias en VPS..."
+            npm install --omit=dev
 
-            echo "Respaldando build actual (.next) antes de compilar..."
-            rm -rf .next_backup
-            if [ -f .next/BUILD_ID ]; then
-              cp -a .next .next_backup
-            fi
-
-            echo "Deteniendo temporalmente santisoft-automatizacion para liberar RAM y evitar bucle PM2 durante el build..."
-            pm2 stop santisoft-automatizacion || true
-
-            echo "Memoria disponible antes del build:"
-            free -m || true
-            echo "Construyendo la aplicación (reutilizando caché .next para menor uso de RAM y mayor velocidad)..."
-            NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS="--max-old-space-size=1280" npm run build
-
-            if [ ! -f .next/BUILD_ID ]; then
-              echo "ERROR: .next/BUILD_ID no existe tras el build."
+            echo "Reemplazando .next con el build precompilado..."
+            rm -rf .next_new
+            mkdir -p .next_new
+            tar -xzf next-build.tar.gz -C .next_new
+            if [ ! -f .next_new/.next/BUILD_ID ]; then
+              echo "ERROR: BUILD_ID no encontrado en el paquete subido."
               exit 1
             fi
+            rm -rf .next
+            mv .next_new/.next .next
+            rm -rf .next_new next-build.tar.gz
 
-            BUILD_OK=1
-            rm -rf .next_backup
-
-            echo "Levantando PM2 con configuración actualizada..."
+            echo "Reiniciando PM2..."
             pm2 delete santisoft-automatizacion || true
             pm2 start ecosystem.config.js --env production
             pm2 save || true
