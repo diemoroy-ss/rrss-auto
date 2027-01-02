@@ -1,12 +1,6 @@
 <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="g" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFB000"/>
-      <stop offset="0.5" stop-color="#FF6B00"/>
-      <stop offset="1" stop-color="#FF3D00"/>
-    </linearGradient>
-  </defs>
-  <ellipse cx="32" cy="32" rx="29.5" ry="11" transform="rotate(-30 32 32)" stroke="url(#g)" stroke-width="2.6" opacity="0.88"/>
-  <path d="M44 17H24L17 24.5L24 32H40L47 39.5L40 47H20" stroke="url(#g)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="57.2" cy="17.5" r="4.3" fill="url(#g)"/>
+  <rect width="64" height="64" rx="16" fill="#0F172A"/>
+  <text x="10" y="45" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="34" font-weight="900" fill="#FFFFFF" letter-spacing="-1">T</text>
+  <text x="31" y="45" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="34" font-weight="900" fill="#FF6B00" letter-spacing="-1">K</text>
+  <circle cx="53" cy="14" r="4" fill="#FF6B00"/>
 </svg>
