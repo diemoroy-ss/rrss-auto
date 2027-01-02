@@ -5,6 +5,11 @@ on:
     branches:
       - main
 
+# Evitar que dos push seguidos ejecuten dos builds simultáneos en el mismo VPS
+concurrency:
+  group: deploy-santisoft-auto
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -21,41 +26,60 @@ jobs:
           envs: GITHUB_TOKEN
           command_timeout: 20m
           script: |
-            set -e
+            set -euo pipefail
+            # Doble candado en el VPS para impedir despliegues concurrentes
+            exec 200>/tmp/santisoft-auto-deploy.lock
+            flock -x 200
+
             # Cargar NVM y Node.js para entorno SSH no interactivo
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
             # Ruta de producción en Lightsail
             cd /var/www/santisoft-auto
-            
+
+            BUILD_OK=0
+            cleanup() {
+              if [ "$BUILD_OK" -ne 1 ] && [ -f .next_backup/BUILD_ID ]; then
+                echo "Restaurando .next_backup automáticamente tras fallo de build..."
+                rm -rf .next
+                mv .next_backup .next
+                pm2 restart ecosystem.config.js --env production || true
+              fi
+            }
+            trap cleanup EXIT
+
             echo "Descargando últimos cambios de GitHub y limpiando espacio de trabajo..."
             git fetch https://x-access-token:${GITHUB_TOKEN}@github.com/diemoroy-ss/rrss-auto.git main
             git reset --hard FETCH_HEAD
             git clean -fd -e .env.local -e .next -e .next_backup
-            
+
             echo "Instalando dependencias..."
             npm install
-            
+
             echo "Respaldando build actual (.next) antes de compilar..."
             rm -rf .next_backup
             if [ -f .next/BUILD_ID ]; then
               cp -a .next .next_backup
             fi
 
+            echo "Deteniendo temporalmente santisoft-automatizacion para liberar RAM y evitar bucle PM2 durante el build..."
+            pm2 stop santisoft-automatizacion || true
+
             echo "Construyendo la aplicación..."
-            if ! NODE_OPTIONS="--max-old-space-size=1536" npm run build; then
-              echo "ERROR: Falló npm run build. Restaurando build anterior para evitar caída 502..."
-              if [ -f .next_backup/BUILD_ID ]; then
-                rm -rf .next
-                mv .next_backup .next
-              fi
+            NODE_OPTIONS="--max-old-space-size=1280" npm run build
+
+            if [ ! -f .next/BUILD_ID ]; then
+              echo "ERROR: .next/BUILD_ID no existe tras el build."
               exit 1
             fi
 
+            BUILD_OK=1
             rm -rf .next_backup
-            
-            echo "Reiniciando PM2..."
-            pm2 reload ecosystem.config.js --env production || pm2 start ecosystem.config.js --env production
-            
+
+            echo "Levantando PM2 con configuración actualizada..."
+            pm2 delete santisoft-automatizacion || true
+            pm2 start ecosystem.config.js --env production
+            pm2 save || true
+
             echo "¡Despliegue completado con éxito!"
