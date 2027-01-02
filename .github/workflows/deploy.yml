@@ -66,8 +66,9 @@ jobs:
             echo "Deteniendo temporalmente santisoft-automatizacion para liberar RAM y evitar bucle PM2 durante el build..."
             pm2 stop santisoft-automatizacion || true
 
-            echo "Construyendo la aplicación..."
-            NODE_OPTIONS="--max-old-space-size=1280" npm run build
+            echo "Limpiando caché .next anterior (ya respaldado en .next_backup) y construyendo la aplicación..."
+            rm -rf .next
+            NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS="--max-old-space-size=1152" npm run build
 
             if [ ! -f .next/BUILD_ID ]; then
               echo "ERROR: .next/BUILD_ID no existe tras el build."

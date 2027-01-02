@@ -9,6 +9,8 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
+    workerThreads: false,
+    cpus: 1,
     serverComponentsExternalPackages: [
       '@google-cloud/tasks',
       '@remotion/bundler',
