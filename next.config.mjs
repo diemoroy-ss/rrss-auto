@@ -8,9 +8,8 @@ const nextConfig = {
     // También ignoramos ESLint para ganar velocidad en el VPS
     ignoreDuringBuilds: true,
   },
+  productionBrowserSourceMaps: false,
   experimental: {
-    workerThreads: false,
-    cpus: 1,
     serverComponentsExternalPackages: [
       '@google-cloud/tasks',
       '@remotion/bundler',
