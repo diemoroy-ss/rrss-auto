@@ -257,8 +257,11 @@ function PlanesPageContent() {
   const allModulesActive =
     contractedModules.marketing && contractedModules.qr && contractedModules.fideliza;
 
-  // Mostrar solo los planes locales correspondientes a módulos que todavía NO están activos
+  // Si el usuario está en Prueba Gratuita (free), mostrar TODOS los planes locales para que pueda contratar el que está probando.
+  // Si ya tiene un plan pago, mostrar solo los módulos locales que aún no tiene activos.
+  const isFreeTrial = normalizedUserPlan === "free";
   const availableLocalPlans = LOCAL_PLANS_ORDER.filter((localPlanId) => {
+    if (isFreeTrial) return true;
     if (localPlanId === "carta_qr") return !contractedModules.qr;
     if (localPlanId === "fideliza") return !contractedModules.fideliza;
     if (localPlanId === "qr_fideliza") return !contractedModules.qr && !contractedModules.fideliza;
